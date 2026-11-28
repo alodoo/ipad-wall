@@ -46,7 +46,7 @@ function applyAmbient() {
   }
   ambient.setScene(scene);
 }
-window.wallDebug = { strike: () => ambient.strike() };
+window.wallDebug = { strike: () => ambient.strike(), lastBolt: () => ambient.lastBolt() };
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /* ---------- weather ---------- */

@@ -232,17 +232,18 @@ export function createAmbient(canvas) {
 
   /* ---------- lightning ---------- */
   function newBolt() {
-    const x0 = rand(0.32, 0.95) * w, y0 = rand(0.1, 0.26) * h;
-    const x1 = x0 + rand(-0.14, 0.14) * w, y1 = rand(0.7, 1) * h;
+    // enters above the top edge and leaves below the bottom edge, so neither end is visible
+    const x0 = rand(0.38, 0.92) * w, y0 = -0.08 * h;
+    const x1 = x0 + rand(-0.18, 0.18) * w, y1 = 1.08 * h;
     const main = jag(x0, y0, x1, y1, w * 0.07, 6);
     const branches = [];
     const nb = 1 + Math.floor(Math.random() * 3);
     for (let i = 0; i < nb; i++) {
-      const [sx, sy] = main[Math.floor(rand(0.18, 0.6) * main.length)];
+      const [sx, sy] = main[Math.floor(rand(0.2, 0.6) * main.length)];
       const len = rand(0.12, 0.3) * h, dir = Math.random() < 0.5 ? -1 : 1;
       branches.push(jag(sx, sy, sx + dir * len * rand(0.4, 0.9), sy + len, w * 0.03, 4));
     }
-    return { main, branches, t: 0, x0 };
+    return { main, branches, t: 0, x0: Math.min(Math.max(x0, 0), w) };
   }
 
   function strike(cloudOnly = false) {
@@ -328,6 +329,16 @@ export function createAmbient(canvas) {
     ctx.stroke();
   }
 
+  // branches fade towards their tip, so they never end abruptly
+  function strokeFading(pts, lw, rgb, alpha) {
+    ctx.lineWidth = lw;
+    const n = pts.length - 1;
+    for (let i = 1; i <= n; i++) {
+      ctx.strokeStyle = rgba(rgb, alpha * (1 - (i - 1) / n));
+      ctx.beginPath(); ctx.moveTo(pts[i - 1][0], pts[i - 1][1]); ctx.lineTo(pts[i][0], pts[i][1]); ctx.stroke();
+    }
+  }
+
   function drawLightning() {
     const glow = bolt ? boltVis(bolt.t) : flash;
     if (glow <= 0) return;
@@ -340,11 +351,11 @@ export function createAmbient(canvas) {
     ctx.fillStyle = `rgba(220,226,255,${0.1 * glow})`; ctx.fillRect(0, 0, w, h);
     if (!bolt) return;
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const layers = [[12, `rgba(160,170,255,${0.2 * glow})`], [5, `rgba(205,212,255,${0.6 * glow})`], [2, `rgba(255,255,255,${0.97 * glow})`]];
-    for (const [lw, col] of layers) {
-      ctx.strokeStyle = col;
+    const layers = [[12, [160, 170, 255], 0.2], [5, [205, 212, 255], 0.6], [2, [255, 255, 255], 0.97]];
+    for (const [lw, rgb, a] of layers) {
+      ctx.strokeStyle = rgba(rgb, a * glow);
       ctx.lineWidth = lw; strokePath(bolt.main);
-      ctx.lineWidth = lw * 0.55; for (const br of bolt.branches) strokePath(br);
+      for (const br of bolt.branches) strokeFading(br, lw * 0.55, rgb, a * glow);
     }
   }
 
@@ -459,5 +470,7 @@ export function createAmbient(canvas) {
     resume() { if (!paused) return; paused = false; start(); },
     /** Fire one bolt now (used to preview and in tests). */
     strike() { strike(false); if (reduced || paused || !raf) still(); },
+    /** Top and bottom of the current bolt in CSS px (tests). */
+    lastBolt() { return bolt ? { top: bolt.main[0][1], bottom: bolt.main[bolt.main.length - 1][1], height: h } : null; },
   };
 }

@@ -188,6 +188,9 @@ def main():
             if mode.startswith('tormenta'):
                 page.evaluate('() => window.wallDebug.strike()')
                 page.wait_for_timeout(30)
+                b = page.evaluate('() => window.wallDebug.lastBolt()')
+                assert b and b['top'] < 0 and b['bottom'] > b['height'], f'bolt must cross the screen: {b}'
+                results[f'bolt_{mode}'] = 'cruza la pantalla'
             path = OUT / f'escena-{mode}.png'
             page.screenshot(path=str(path))
             shots.append((mode, path))
