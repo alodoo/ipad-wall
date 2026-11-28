@@ -79,10 +79,11 @@ const isRainCode = (code) => code >= 51 && code <= 99 && !(code >= 71 && code <=
 export function rainOutlook(f, now) {
   const slot = 15 * 60000;
   const nowSlot = f.minutely.find((s) => s.time <= now && now < s.time.getTime() + slot);
-  if ((f.current.precip ?? 0) >= RAIN_MM || (nowSlot && nowSlot.precip >= RAIN_MM) || isRainCode(f.current.code)) {
-    const dry = f.minutely.find((s) => s.time > now && s.precip < RAIN_MM);
-    const stillRaining = f.minutely.filter((s) => s.time > now).every((s) => s.precip >= RAIN_MM);
-    if (dry && !stillRaining && dry.time - now <= 60 * 60000) return `Está lloviendo. Parará hacia las ${fmtTime(dry.time)}.`;
+  const measuredNow = (f.current.precip ?? 0) >= RAIN_MM || (nowSlot && nowSlot.precip >= RAIN_MM);
+  if (measuredNow || isRainCode(f.current.code)) {
+    // only predict the end when the 15-minute data actually shows rain now
+    const dry = measuredNow && f.minutely.find((s) => s.time > now && s.precip < RAIN_MM);
+    if (dry && dry.time - now <= 60 * 60000) return `Está lloviendo. Parará hacia las ${fmtTime(dry.time)}.`;
     return 'Está lloviendo ahora.';
   }
   const soon = f.minutely.find((s) => s.time > now && s.time - now <= 60 * 60000 && s.precip >= RAIN_MM);

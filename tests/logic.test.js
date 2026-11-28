@@ -136,6 +136,13 @@ test('rainOutlook: raining now', () => {
   assert.match(rainOutlook(forecastAround(now, { currentPrecip: 0.4 }), now), /lloviendo/);
 });
 
+test('rainOutlook: rain code without measured rain does not promise when it stops', () => {
+  const now = at('2026-11-28T18:07:00');
+  const f = forecastAround(now);
+  f.current.code = 63;
+  assert.equal(rainOutlook(f, now), 'Está lloviendo ahora.');
+});
+
 test('rainOutlook: rain starting in ~30 min', () => {
   const now = at('2026-11-28T18:07:00');
   assert.match(rainOutlook(forecastAround(now, { rainInMin: 30 }), now), /en unos \d+ min/);
