@@ -134,8 +134,12 @@ body.has-photos .scrim {
 /* Rotating card */
 .card-slot { display: grid; row-gap: 10px; text-shadow: none; }
 .card-slot[hidden] { display: none; }
-.card-stage { transition: opacity 0.35s ease; cursor: pointer; }
-.card-stage.out { opacity: 0; }
+.card-stage { transition: opacity 0.28s ease, transform 0.28s ease; cursor: grab; touch-action: pan-y; }
+.card-stage.dragging { transition: none; }
+.card-stage.out-left { opacity: 0; transform: translateX(-48px); }
+.card-stage.out-right { opacity: 0; transform: translateX(48px); }
+.card-stage.in-left { opacity: 0; transform: translateX(-48px); transition: none; }
+.card-stage.in-right { opacity: 0; transform: translateX(48px); transition: none; }
 .card {
   background: rgba(8, 14, 28, 0.42);
   border: 1px solid rgba(251, 250, 247, 0.16);
@@ -165,6 +169,7 @@ body.has-photos .scrim {
 .level.verde { background: #5fd38d; box-shadow: 0 0 10px rgba(95, 211, 141, 0.6); }
 .level.ambar { background: #f2c14e; box-shadow: 0 0 10px rgba(242, 193, 78, 0.6); }
 .level.rojo { background: #ef6a5b; box-shadow: 0 0 10px rgba(239, 106, 91, 0.6); }
+.level.none { background: rgba(251, 250, 247, 0.3); }
 .score { display: flex; gap: 10px; }
 .score i { width: 20px; height: 20px; border-radius: 50%; background: rgba(251, 250, 247, 0.2); }
 .score i.on { background: linear-gradient(135deg, #ffd27a, #ee8a5b); box-shadow: 0 0 12px rgba(238, 138, 91, 0.6); }

@@ -1,7 +1,7 @@
 // HTML for the rotating cards. Each builder returns null when it has nothing worth showing.
 import { fmtTime, fmtWeekday } from './time.js';
 import {
-  sunsetFor, boatDays, aqiLabel, uvLabel, uvWindow, pollenSummary,
+  sunsetFor, boatDays, aqiLabel, uvLabel, uvWindow, pollenSummary, aqiLevel, uvLevel, pollenLevel,
   priceSeries, cheapestWindow, priceLevel, countdowns,
 } from './extras.js';
 import { moonPhase } from './moon.js';
@@ -9,7 +9,6 @@ import { moonIcon } from './icons.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const euro = (v) => v.toFixed(2).replace('.', ',');
-const DIRS = { N: 'el norte', NE: 'el noreste', E: 'el este', SE: 'el sureste', S: 'el sur', SO: 'el suroeste', O: 'el oeste', NO: 'el noroeste' };
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 const head = (title, meta = '') => `<header class="card-head"><span class="card-title">${title}</span><span>${meta}</span></header>`;
@@ -23,7 +22,13 @@ export function sunsetCard(forecast, now) {
     <p class="card-big">${s.verdict}</p>
     <div class="score" aria-label="${s.score} de 4">${dots}</div>
     <p class="card-note">${s.reason}</p>
+    ${moonLine(s.tomorrow ? new Date(s.time) : now)}
   </article>`;
+}
+
+function moonLine(when) {
+  const m = moonPhase(when);
+  return `<p class="card-note moon">${moonIcon(m.fraction)}<span>${m.name}, ${Math.round(m.illumination * 100)} % iluminada</span></p>`;
 }
 
 const BOAT_WORDS = { verde: 'Buen día para salir', ambar: 'Con precaución', rojo: 'Mejor no salir' };
@@ -50,18 +55,18 @@ export function airCard(air, forecast, now) {
   const aqi = air?.european_aqi ?? null;
   if (aqi == null && uv == null) return null;
   const pollen = pollenSummary(air);
+  const items = [
+    aqi != null && { key: 'aire', label: 'Aire', value: aqiLabel(aqi), level: aqiLevel(aqi), name: 'el aire' },
+    uv != null && { key: 'uv', label: 'UV máximo', value: `${uv}, ${uvLabel(uv).toLowerCase()}`, level: uvLevel(uv), name: 'el sol' },
+    { key: 'polen', label: 'Polen', value: pollen ? `${pollen.name}, ${pollen.level}` : 'sin datos ahora', level: pollenLevel(pollen), name: `el polen${pollen ? ` de ${pollen.name}` : ''}` },
+  ].filter(Boolean);
+  const rank = { verde: 0, ambar: 1, rojo: 2 };
+  const worst = items.reduce((w, x) => (x.level && rank[x.level] > rank[w] ? x.level : w), 'verde');
+  const names = items.filter((x) => x.level === worst).map((x) => x.name);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}` : names[0];
+  const big = worst === 'verde' ? 'Sin avisos hoy' : worst === 'ambar' ? `Ojo con ${list}` : `Cuidado con ${list}`;
+  const rows = items.map((x) => `<div class="card-row"><span><i class="level ${x.level ?? 'none'}"></i>${x.label}</span><b>${x.value}</b></div>`).join('');
   const win = uvWindow(forecast?.hourly, now);
-  const rows = [];
-  if (aqi != null) rows.push(`<div class="card-row"><span>Aire</span><b>${aqiLabel(aqi)}</b></div>`);
-  if (uv != null) rows.push(`<div class="card-row"><span>UV máximo</span><b>${uv}, ${uvLabel(uv).toLowerCase()}</b></div>`);
-  rows.push(`<div class="card-row"><span>Polen</span><b>${pollen ? `${pollen.name}, ${pollen.level}` : 'sin datos ahora'}</b></div>`);
-  let big;
-  if (aqi != null && aqi > 60) big = 'Aire de mala calidad';
-  else if (uv != null && uv >= 6) big = 'Sol fuerte hoy';
-  else if (pollen?.level === 'alto') big = `Mucho polen de ${pollen.name}`;
-  else if (aqi != null && aqi > 40) big = 'Aire regular';
-  else if (aqi != null && aqi > 20) big = 'Aire aceptable';
-  else big = 'Aire limpio';
   let note = 'Hoy no hace falta crema.';
   if (win) {
     const [a, b] = win.split('–');
@@ -72,23 +77,9 @@ export function airCard(air, forecast, now) {
   }
   return `<article class="card card-air">
     ${head('Aire y sol', 'Hoy')}
-    <p class="card-big">${big}</p>
-    <div class="card-rows">${rows.join('')}</div>
+    <p class="card-big"><i class="level ${worst}"></i>${big}</p>
+    <div class="card-rows">${rows}</div>
     <p class="card-note">${note}</p>
-  </article>`;
-}
-
-export function skyCard(planets, now) {
-  if (!planets) return null;
-  const moon = moonPhase(now);
-  const list = planets.slice(0, 3).map((p) => `<div class="card-row planet"><b>${p.name}</b><span>${p.open ? `desde las ${fmtTime(p.from)}` : `${fmtTime(p.from)}–${fmtTime(p.to)}`}</span></div>
-      <p class="card-sub">Hacia ${DIRS[p.dir]}${p.west ? ', y luego por el oeste' : ''}</p>`).join('');
-  const big = planets.length ? `${planets[0].name}${planets.length > 1 ? ` y ${planets.length - 1} más` : ''}` : 'Sin planetas a la vista';
-  return `<article class="card card-sky">
-    ${head('Esta noche en el cielo')}
-    <p class="card-big">${big}</p>
-    <div class="card-rows">${list}</div>
-    <p class="card-note moon">${moonIcon(moon.fraction)}<span>${moon.name}, ${Math.round(moon.illumination * 100)} % iluminada</span></p>
   </article>`;
 }
 
@@ -133,11 +124,11 @@ export function countdownCard(events, now) {
 
 /** Order the cards so the one that matters now comes first. */
 export function cardOrder(now, sunset) {
-  const base = ['sunset', 'boat', 'air', 'prices', 'sky', 'countdown'];
+  const base = ['sunset', 'boat', 'air', 'prices', 'countdown'];
   const h = now.getHours();
   const first = [];
   if (sunset && sunset - now > 0 && sunset - now < 3 * 3600000) first.push('sunset');
-  if (h >= 19 || h < 6 || (sunset && now > sunset)) first.push('sky');
+  if (h >= 19 || h < 6 || (sunset && now > sunset)) first.push('sunset'); // tomorrow's sunset and tonight's moon
   if ((now.getDay() === 6 || now.getDay() === 0 || now.getDay() === 5) && h >= 7 && h < 14) first.push('boat');
   return [...new Set([...first, ...base])];
 }

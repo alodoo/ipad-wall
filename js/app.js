@@ -10,8 +10,8 @@ import { loadSettings, saveSettings } from './settings.js';
 import { icon, moonIcon } from './icons.js';
 import { sceneFor, presetScene } from './scene.js';
 import { createAmbient } from './ambient.js';
-import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices, planetsTonight } from './extras.js';
-import { sunsetCard, boatCard, airCard, skyCard, pricesCard, countdownCard, cardOrder } from './cards.js';
+import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
+import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, cardOrder } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
@@ -32,7 +32,7 @@ const state = {
   photoUrl: null,
   front: 'A',
   wakeLock: null,
-  extras: { air: null, boat: null, prices: null, planets: null, planetsKey: '' },
+  extras: { air: null, boat: null, prices: null },
   cards: [],
   cardIndex: 0,
   cardTimer: null,
@@ -61,6 +61,7 @@ window.wallDebug = {
   lastBolt: () => ambient.lastBolt(),
   cards: () => state.cards.map((c) => c.id),
   showCard: (id) => { const i = state.cards.findIndex((c) => c.id === id); if (i >= 0) showCard(i, false); return i >= 0; },
+  current: () => state.cards[state.cardIndex]?.id,
 };
 
 /* ---------- weather ---------- */
@@ -132,21 +133,6 @@ async function refreshWeather() {
 
 /* ---------- cards ---------- */
 
-let astronomy = null;
-async function updatePlanets() {
-  const { lat, lon } = state.settings.place;
-  const t = now();
-  const key = `${lat},${lon},${t.getFullYear()}-${t.getMonth()}-${t.getDate()}-${t.getHours()}`;
-  if (state.extras.planetsKey === key) return;
-  try {
-    astronomy ??= await import('./vendor/astronomy.min.js');
-    state.extras.planets = planetsTonight(astronomy, lat, lon, t);
-    state.extras.planetsKey = key;
-  } catch (e) {
-    console.warn('Planets unavailable', e);
-  }
-}
-
 async function refreshExtras() {
   const { lat, lon } = state.settings.place;
   const on = state.settings.cards;
@@ -155,7 +141,6 @@ async function refreshExtras() {
     on.air ? fetchAir(lat, lon).then((v) => { state.extras.air = v; }) : null,
     on.boat ? fetchBoat(marina()).then((v) => { state.extras.boat = boatFromData(v); }) : null,
     on.prices ? fetchPrices(t).then((v) => { state.extras.prices = v; }) : null,
-    on.sky ? updatePlanets() : null,
   ]);
   buildCards();
 }
@@ -168,7 +153,6 @@ function buildCards() {
     boat: () => on.boat && boatCard(state.extras.boat, marina(), t),
     air: () => on.air && airCard(state.extras.air, state.forecast, t),
     prices: () => on.prices && pricesCard(state.extras.prices, t),
-    sky: () => on.sky && skyCard(state.extras.planets, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
   };
   const [today] = todayAndTomorrow(t);
@@ -186,7 +170,7 @@ function buildCards() {
   showCard(keep >= 0 ? keep : 0, false);
 }
 
-function showCard(i, animate = true) {
+function showCard(i, animate = true, dir = 'left') {
   const n = state.cards.length;
   if (!n) return;
   state.cardIndex = ((i % n) + n) % n;
@@ -195,14 +179,56 @@ function showCard(i, animate = true) {
     stage.innerHTML = state.cards[state.cardIndex].html;
     stage.dataset.card = state.cards[state.cardIndex].id;
     $('cardDots').innerHTML = n > 1 ? state.cards.map((_, k) => `<span class="${k === state.cardIndex ? 'on' : ''}"></span>`).join('') : '';
-    stage.classList.remove('out');
   };
-  if (animate && stage.innerHTML) { stage.classList.add('out'); setTimeout(paint, 350); } else paint();
+  stage.style.transform = '';
+  stage.classList.remove('dragging', 'out-left', 'out-right', 'in-left', 'in-right');
+  if (animate && stage.innerHTML) {
+    // slide out the way the finger went, slide the next one in from the other side
+    stage.classList.add(dir === 'left' ? 'out-left' : 'out-right');
+    setTimeout(() => {
+      paint();
+      stage.classList.remove('out-left', 'out-right');
+      stage.classList.add(dir === 'left' ? 'in-right' : 'in-left');
+      void stage.offsetWidth;
+      stage.classList.remove('in-left', 'in-right');
+    }, 280);
+  } else paint();
   clearTimeout(state.cardTimer);
   state.cardTimer = setTimeout(() => showCard(state.cardIndex + 1), CARD_EVERY);
 }
 
-$('cardStage').addEventListener('click', () => showCard(state.cardIndex + 1));
+/* swipe left = next, swipe right = previous, a plain tap = next */
+{
+  const stage = $('cardStage');
+  let start = null;
+  stage.addEventListener('pointerdown', (e) => {
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    stage.setPointerCapture?.(e.pointerId);
+    stage.classList.add('dragging');
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x;
+    stage.style.transform = `translateX(${dx * 0.6}px)`;
+    stage.style.opacity = String(Math.max(0.35, 1 - Math.abs(dx) / 400));
+  });
+  const end = (e, cancelled) => {
+    if (!start || e.pointerId !== start.id) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    start = null;
+    stage.style.opacity = '';
+    if (!cancelled && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+      showCard(state.cardIndex + (dx < 0 ? 1 : -1), true, dx < 0 ? 'left' : 'right');
+    } else if (!cancelled && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
+      showCard(state.cardIndex + 1, true, 'left');
+    } else {
+      stage.classList.remove('dragging');
+      stage.style.transform = '';
+    }
+  };
+  stage.addEventListener('pointerup', (e) => end(e, false));
+  stage.addEventListener('pointercancel', (e) => end(e, true));
+}
 
 /* ---------- clock, sky, sun ---------- */
 
@@ -447,7 +473,6 @@ async function runPlaceSearch() {
         list.innerHTML = '';
         $('placeQuery').value = '';
         state.forecast = null;
-        state.extras.planetsKey = '';
         refreshWeather();
         refreshExtras();
       });

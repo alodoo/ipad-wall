@@ -49,3 +49,10 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
   countdowns entered in settings. Each card can be switched off; the marina is selectable.
 - Night mode: the time fills ~94 % of the width (two lines in portrait).
 - Hourly reload (not daily) so updates reach the wall within ~1 h.
+
+## v3 (29 Nov 2026)
+- Removed the "planets tonight" card (and astronomy-engine); the moon phase moved to the sunset card.
+- Boat traffic light: verde ≤ 18 kn gusts and ≤ 0.6 m waves; ámbar ≤ 25 kn and ≤ 1.2 m (builder's call); rojo above.
+- Air card has the same traffic lights per row: air (≤40 verde, ≤60 ámbar), UV (<3, <6), pollen (bajo/moderado/alto);
+  the headline names whatever is worst.
+- Cards can be swiped: left = next, right = previous, tap = next.

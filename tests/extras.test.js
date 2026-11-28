@@ -1,9 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import * as Astronomy from '../js/vendor/astronomy.min.js';
 import {
   sunsetScore, sunsetFor, boatLevel, boatDays, aqiLabel, uvLabel, uvWindow, pollenSummary,
-  priceSeries, cheapestWindow, priceLevel, countdowns, planetsTonight, hourlyStrip, MARINAS,
+  priceSeries, cheapestWindow, priceLevel, countdowns, hourlyStrip, MARINAS, aqiLevel, uvLevel, pollenLevel,
 } from '../js/extras.js';
 import { normalizeForecast } from '../js/weather.js';
 
@@ -74,12 +73,28 @@ test('hourlyStrip: starts with Ahora and slots the sunset in between hours', () 
   assert.equal(items.find((x) => x.label === '18').prob, 40);
 });
 
-test('boatLevel: thresholds in knots and metres', () => {
+test('boatLevel: green only up to 0.6 m waves and 18 kn gusts', () => {
   assert.equal(boatLevel({ gust: 14, wave: 0.5 }), 'verde');
-  assert.equal(boatLevel({ gust: 22, wave: 0.6 }), 'ambar');
-  assert.equal(boatLevel({ gust: 12, wave: 1.4 }), 'ambar');
-  assert.equal(boatLevel({ gust: 30, wave: 0.6 }), 'rojo');
-  assert.equal(boatLevel({ gust: 12, wave: 2.2 }), 'rojo');
+  assert.equal(boatLevel({ gust: 14, wave: 0.6 }), 'verde');
+  assert.equal(boatLevel({ gust: 14, wave: 0.7 }), 'ambar');
+  assert.equal(boatLevel({ gust: 22, wave: 0.4 }), 'ambar');
+  assert.equal(boatLevel({ gust: 12, wave: 1.2 }), 'ambar');
+  assert.equal(boatLevel({ gust: 30, wave: 0.4 }), 'rojo');
+  assert.equal(boatLevel({ gust: 12, wave: 1.3 }), 'rojo');
+});
+
+test('air traffic lights: air quality, UV and pollen', () => {
+  assert.equal(aqiLevel(15), 'verde');
+  assert.equal(aqiLevel(38), 'verde');
+  assert.equal(aqiLevel(55), 'ambar');
+  assert.equal(aqiLevel(75), 'rojo');
+  assert.equal(uvLevel(2), 'verde');
+  assert.equal(uvLevel(4), 'ambar');
+  assert.equal(uvLevel(7), 'rojo');
+  assert.equal(pollenLevel({ level: 'bajo' }), 'verde');
+  assert.equal(pollenLevel({ level: 'moderado' }), 'ambar');
+  assert.equal(pollenLevel({ level: 'alto' }), 'rojo');
+  assert.equal(pollenLevel(null), null);
 });
 
 test('boatDays: daytime maxima per day', () => {
@@ -133,19 +148,6 @@ test('countdowns: upcoming only, soonest first, with friendly words', () => {
   assert.equal(list[0].text, 'Es hoy');
   assert.equal(list[1].text, 'Mañana');
   assert.equal(list[2].text, 'Faltan 22 días');
-});
-
-test('planetsTonight: returns visible planets with times and directions', () => {
-  const list = planetsTonight(Astronomy, 39.50, -0.44, at('2026-11-28T15:00:00+01:00'));
-  assert.ok(Array.isArray(list));
-  for (const p of list) {
-    assert.ok(['Mercurio', 'Venus', 'Marte', 'Júpiter', 'Saturno'].includes(p.name));
-    assert.ok(p.from instanceof Date && p.to instanceof Date && p.to >= p.from);
-    assert.match(p.dir, /^(N|NE|E|SE|S|SO|O|NO)$/);
-    assert.equal(typeof p.open, 'boolean');
-  }
-  for (let i = 1; i < list.length; i++) assert.ok(list[i].from >= list[i - 1].from, 'earliest first');
-  console.log('tonight:', list.map((p) => `${p.name} ${p.dir} ${p.from.toTimeString().slice(0, 5)}-${p.to.toTimeString().slice(0, 5)} west=${p.west}`).join(' | '));
 });
 
 test('marinas list starts with the Real Club Náutico de Valencia', () => {

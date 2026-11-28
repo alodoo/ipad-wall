@@ -87,10 +87,10 @@ export const MARINAS = [
 const CARDINAL = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
 export const cardinal = (deg) => CARDINAL[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
 
-/** verde: gusts ≤ 18 kn and waves ≤ 1 m; ambar: ≤ 25 kn and ≤ 1.8 m; rojo: more. */
+/** verde: gusts ≤ 18 kn and waves ≤ 0.6 m; ambar: ≤ 25 kn and ≤ 1.2 m; rojo: more. */
 export function boatLevel({ gust = 0, wave = 0 }) {
-  if (gust <= 18 && wave <= 1) return 'verde';
-  if (gust <= 25 && wave <= 1.8) return 'ambar';
+  if (gust <= 18 && wave <= 0.6) return 'verde';
+  if (gust <= 25 && wave <= 1.2) return 'ambar';
   return 'rojo';
 }
 
@@ -132,6 +132,11 @@ export function uvLabel(uv) {
   if (uv < 11) return 'Muy alto';
   return 'Extremo';
 }
+
+// traffic lights, same colours as the boat card
+export const aqiLevel = (aqi) => (aqi == null ? null : aqi <= 40 ? 'verde' : aqi <= 60 ? 'ambar' : 'rojo');
+export const uvLevel = (uv) => (uv == null ? null : uv < 3 ? 'verde' : uv < 6 ? 'ambar' : 'rojo');
+export const pollenLevel = (p) => (!p ? null : p.level === 'bajo' ? 'verde' : p.level === 'moderado' ? 'ambar' : 'rojo');
 
 /** Hours today with UV ≥ 3, as "11:00–16:00", or null. */
 export function uvWindow(hourly, now) {
@@ -199,52 +204,6 @@ export function countdowns(events, now) {
     .filter((e) => e.name && e.days >= 0)
     .sort((a, b) => a.days - b.days)
     .map((e) => ({ ...e, text: e.days === 0 ? 'Es hoy' : e.days === 1 ? 'Mañana' : `Faltan ${e.days} días` }));
-}
-
-/* ---------- planets tonight ---------- */
-
-const PLANETS = [['Mercury', 'Mercurio'], ['Venus', 'Venus'], ['Mars', 'Marte'], ['Jupiter', 'Júpiter'], ['Saturn', 'Saturno']];
-
-/**
- * Planets above 8° in a dark sky (sun below −6°) between dusk and ~7 h later.
- * `west` marks planets that are low in the west at some point (sunset side).
- */
-export function planetsTonight(A, lat, lon, now) {
-  const obs = new A.Observer(lat, lon, 0);
-  const sunAlt = (t) => { const e = A.Equator(A.Body.Sun, t, obs, true, true); return A.Horizon(t, obs, e.ra, e.dec, 'normal').altitude; };
-  let start = new Date(now);
-  if (sunAlt(start) > -6) {
-    const set = A.SearchRiseSet(A.Body.Sun, obs, -1, now, 1);
-    if (!set) return [];
-    start = new Date(set.date.getTime() + 35 * 60000);
-  }
-  const rise = A.SearchRiseSet(A.Body.Sun, obs, +1, start, 1);
-  const end = new Date(Math.min(rise ? rise.date.getTime() - 35 * 60000 : start.getTime() + 7 * 3600000, start.getTime() + 7 * 3600000));
-  const out = [];
-  for (const [body, name] of PLANETS) {
-    let from = null, to = null, maxAlt = -90, dir = null, west = false;
-    for (let t = start.getTime(); t <= end.getTime(); t += 10 * 60000) {
-      const time = new Date(t);
-      if (sunAlt(time) > -6) continue;
-      const eq = A.Equator(A.Body[body], time, obs, true, true);
-      const hor = A.Horizon(time, obs, eq.ra, eq.dec, 'normal');
-      if (hor.altitude > 8) {
-        if (!from) { from = time; dir = cardinal(hor.azimuth); }
-        to = time;
-        if (hor.altitude > maxAlt) maxAlt = hor.altitude;
-        if (hor.azimuth >= 200 && hor.azimuth <= 340 && hor.altitude < 45) west = true;
-      }
-    }
-    if (from) {
-      out.push({
-        name, from, to, dir, maxAlt: Math.round(maxAlt), west,
-        open: end - to < 15 * 60000, // still up when we stop looking, so no real end time
-        mag: A.Illumination(A.Body[body], from).mag,
-      });
-    }
-  }
-  // the ones you can see first come first; brighter wins a tie
-  return out.sort((a, b) => a.from - b.from || a.mag - b.mag);
 }
 
 /* ---------- fetchers with a small cache ---------- */

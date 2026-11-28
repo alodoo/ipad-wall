@@ -197,7 +197,7 @@ def main():
 
         # cards: every one renders, countdown appears once an event exists
         ctx, page = open_at(day)
-        page.wait_for_function("window.wallDebug.cards().length >= 5", timeout=15000)
+        page.wait_for_function("window.wallDebug.cards().length >= 4", timeout=15000)
         results['cards'] = page.evaluate('() => window.wallDebug.cards()')
         card_shots = []
         for cid in results['cards']:
@@ -206,6 +206,20 @@ def main():
             pth = OUT / f'tarjeta-{cid}.png'
             page.screenshot(path=str(pth))
             card_shots.append(pth)
+        # swipe left = next, swipe right = previous, tap = next
+        page.evaluate("() => window.wallDebug.showCard('sunset')")
+        page.wait_for_timeout(100)
+        box = page.locator('#cardStage').bounding_box()
+        cx, cy = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+        swipes = []
+        for dx in (-150, 150):
+            page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx + dx, cy, steps=6); page.mouse.up()
+            page.wait_for_timeout(450)
+            swipes.append(page.evaluate('() => window.wallDebug.current()'))
+        page.mouse.click(cx, cy)
+        page.wait_for_timeout(450)
+        swipes.append(page.evaluate('() => window.wallDebug.current()'))
+        results['swipe'] = swipes
         page.mouse.click(300, 300)
         page.click('#openSettings')
         page.fill('#eventName', 'Vacaciones')
@@ -303,7 +317,8 @@ def main():
           and results['stored_photo_w_h_bytes'][0] == 2160
           and results['auto_scene_for_rain_code'] == 'lluvia' and results['auto_scene_clear_night'] == 'estrellas'
           and results['scene_off'] == 'nada'
-          and set(['sunset', 'boat', 'air', 'prices', 'sky']) <= set(results['cards'])
+          and set(['sunset', 'boat', 'air', 'prices']) <= set(results['cards']) and 'sky' not in results['cards']
+          and results['swipe'] == ['boat', 'sunset', 'boat']
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')
