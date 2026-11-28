@@ -36,9 +36,17 @@ const ambient = createAmbient($('ambient'));
 function applyAmbient() {
   const mode = state.settings.ambient;
   const c = state.forecast?.current;
-  const scene = mode === 'auto' ? (c ? sceneFor(c.code, c.isDay, c.precip) : presetScene('off')) : presetScene(mode);
+  let scene = presetScene(mode === 'auto' ? 'off' : mode);
+  if (mode === 'auto' && c) {
+    const t = Date.now();
+    const nextHour = Math.max(0, ...state.forecast.minutely
+      .filter((m) => m.time.getTime() >= t - 15 * 60000 && m.time.getTime() <= t + 60 * 60000)
+      .map((m) => m.precip));
+    scene = sceneFor(c.code, c.isDay, c.precip ?? 0, nextHour);
+  }
   ambient.setScene(scene);
 }
+window.wallDebug = { strike: () => ambient.strike() };
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /* ---------- weather ---------- */
@@ -168,6 +176,7 @@ async function setupPhotos() {
   let ids = [];
   try { ids = await listPhotoIds(); } catch (e) { console.warn('Photos unavailable', e); }
   document.body.classList.toggle('has-photos', ids.length > 0);
+  ambient.setPhotoMode(ids.length > 0);
   if (!ids.length) {
     $('photoA').classList.remove('on');
     $('photoB').classList.remove('on');

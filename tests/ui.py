@@ -181,17 +181,20 @@ def main():
         ctx.close()
         ctx, page = open_at(day)
         shots = []
-        for mode in ['sol', 'nubes', 'lluvia', 'tormenta', 'nieve', 'niebla', 'estrellas']:
+        for mode in ['sol', 'sol-nubes', 'nublado', 'lluvia', 'tormenta', 'tormenta-electrica', 'nieve', 'niebla', 'estrellas']:
             page.evaluate("m => { const s = document.getElementById('ambientMode'); s.value = m; s.dispatchEvent(new Event('change')); }", mode)
             page.wait_for_timeout(700)
             assert page.get_attribute('#ambient', 'data-scene') == mode, mode
+            if mode.startswith('tormenta'):
+                page.evaluate('() => window.wallDebug.strike()')
+                page.wait_for_timeout(30)
             path = OUT / f'escena-{mode}.png'
             page.screenshot(path=str(path))
             shots.append((mode, path))
         page.evaluate("() => { const s = document.getElementById('ambientMode'); s.value = 'off'; s.dispatchEvent(new Event('change')); }")
         results['scene_off'] = page.get_attribute('#ambient', 'data-scene')
         ctx.close()
-        sheet = Image.new('RGB', (1080 * 2, 810 * 4), (0, 0, 0))
+        sheet = Image.new('RGB', (1080 * 2, 810 * 5), (0, 0, 0))
         for i, (mode, path) in enumerate(shots):
             im = Image.open(path).resize((1080, 810))
             sheet.paste(im, ((i % 2) * 1080, (i // 2) * 810))

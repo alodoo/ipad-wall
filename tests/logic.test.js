@@ -7,6 +7,9 @@ import { skyColors, sunProgress } from '../js/sky.js';
 import { weatherText, rainOutlook, normalizeForecast, staleNote, buildUrl } from '../js/weather.js';
 import { sceneFor, presetScene } from '../js/scene.js';
 
+const at = (iso) => new Date(iso);
+const unix = (d) => Math.floor(d.getTime() / 1000);
+
 test('scene: clear day is sun, clear night is stars', () => {
   assert.equal(sceneFor(0, true).name, 'sol');
   assert.equal(sceneFor(0, true).sun, true);
@@ -14,37 +17,57 @@ test('scene: clear day is sun, clear night is stars', () => {
   assert.equal(sceneFor(0, false).sun, false);
 });
 
-test('scene: rain intensity follows the code', () => {
+test('scene: partly cloudy is sun with clouds, overcast hides the sun', () => {
+  const partly = sceneFor(2, true);
+  assert.equal(partly.name, 'sol-nubes');
+  assert.equal(partly.sun, true);
+  assert.ok(partly.clouds.count >= 4);
+  const over = sceneFor(3, true);
+  assert.equal(over.name, 'nublado');
+  assert.equal(over.sun, false);
+  assert.ok(over.clouds.count > partly.clouds.count);
+  assert.ok(over.tint.a > partly.tint.a);
+});
+
+test('scene: rain intensity follows the code and rain has a cloud deck', () => {
   assert.equal(sceneFor(61, true).rain, 1);
   assert.equal(sceneFor(63, true).rain, 2);
   assert.equal(sceneFor(82, true).rain, 3);
   assert.equal(sceneFor(63, true).name, 'lluvia');
+  assert.equal(sceneFor(63, true).clouds.deck, true);
 });
 
-test('scene: storm has lightning, snow and fog are their own scenes', () => {
-  const storm = sceneFor(95, true);
-  assert.equal(storm.lightning, true);
+test('scene: storm with rain vs dry electric storm', () => {
+  const storm = sceneFor(95, true, null);
   assert.equal(storm.name, 'tormenta');
+  assert.equal(storm.rain, 3);
+  assert.equal(storm.bolts, 'some');
+  const dry = sceneFor(95, true, 0, 0);
+  assert.equal(dry.name, 'tormenta-electrica');
+  assert.equal(dry.rain, 0);
+  assert.equal(dry.bolts, 'many');
+  assert.equal(sceneFor(95, true, 0, 0.6).name, 'tormenta');
+});
+
+test('scene: snow and fog are their own scenes; night is flagged', () => {
   assert.equal(sceneFor(73, true).name, 'nieve');
   assert.equal(sceneFor(45, true).name, 'niebla');
-  assert.equal(sceneFor(3, true).name, 'nubes');
+  assert.equal(sceneFor(3, false).night, true);
 });
 
 test('scene: measured rain overrides a dry code; unknown codes are calm', () => {
   assert.equal(sceneFor(2, true, 0.4).rain, 1);
-  assert.equal(sceneFor(1234, true).name, 'nubes');
+  assert.equal(sceneFor(1234, true).name, 'nublado');
   assert.equal(sceneFor(undefined, true).name, 'nada');
 });
 
 test('presetScene: every option in settings maps to a scene', () => {
-  for (const [opt, name] of [['sol', 'sol'], ['nubes', 'nubes'], ['lluvia', 'lluvia'], ['tormenta', 'tormenta'],
-    ['nieve', 'nieve'], ['niebla', 'niebla'], ['estrellas', 'estrellas'], ['off', 'nada']]) {
-    assert.equal(presetScene(opt).name, name, opt);
+  for (const name of ['sol', 'sol-nubes', 'nublado', 'lluvia', 'tormenta', 'tormenta-electrica', 'nieve', 'niebla', 'estrellas']) {
+    assert.equal(presetScene(name).name, name, name);
   }
+  assert.equal(presetScene('off').name, 'nada');
+  assert.equal(presetScene('nubes').name, 'nublado');
 });
-
-const at = (iso) => new Date(iso);
-const unix = (d) => Math.floor(d.getTime() / 1000);
 
 test('moon: reference new moon has age ~0', () => {
   const m = moonPhase(at('2000-01-06T18:14:00Z'));
