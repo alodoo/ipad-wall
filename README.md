@@ -15,7 +15,7 @@ Pantalla de pared para un iPad que está siempre enchufado: reloj, tiempo (con a
 - Web estática (HTML, CSS y JavaScript sin dependencias), publicada con GitHub Pages.
 - El tiempo viene de [Open-Meteo](https://open-meteo.com/) (gratis, sin clave). Se actualiza cada 15 minutos.
 - Las fotos se reducen a 2160 px y se guardan **solo en el iPad** (IndexedDB). No se suben a ningún sitio.
-- Cada día a las 04:00 la página se recarga sola para coger cualquier cambio.
+- Cada hora la página se recarga sola para coger cualquier cambio (nunca con los ajustes abiertos).
 
 ## Desarrollo
 

@@ -33,7 +33,7 @@ tomorrow, photos rotating in the background. "Don't overcomplicate it."
   repo doesn't contain his home town.
 - Without photos the background is the sky colour for the real sun position at his location.
 - Night mode on a schedule (default 23:30–07:30): black screen, dim clock; tap wakes it for a minute.
-- Keep awake with Screen Wake Lock where supported; daily reload at 04:00 to pick up updates.
+- Keep awake with Screen Wake Lock where supported; hourly reload to pick up updates (skipped while settings are open).
 - Add to Home Screen → full-screen app (manifest + apple meta tags).
 
 ## Left to the builder

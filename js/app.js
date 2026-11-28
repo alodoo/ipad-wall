@@ -1,4 +1,4 @@
-import { fmtTime, fmtDate, fmtWeekday, fmtIn, isNight } from './time.js';
+import { fmtTime, fmtDate, fmtWeekday, fmtIn, isNight, shouldReload } from './time.js';
 import { skyColors, sunProgress } from './sky.js';
 import { moonPhase } from './moon.js';
 import {
@@ -372,6 +372,8 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- start ---------- */
 
+const loadedAt = new Date();
+
 function start() {
   const cached = loadCachedForecast();
   const { lat, lon } = state.settings.place;
@@ -390,9 +392,8 @@ function start() {
   setInterval(() => {
     renderSky();
     renderNight();
-    const t = now();
-    // fresh start every night, picks up any update to the app
-    if (t.getHours() === 4 && t.getMinutes() === 0 && performance.now() > 3600000) location.reload();
+    // fresh start every hour, picks up any update to the app
+    if (shouldReload(now(), loadedAt, dialog.open)) location.reload();
   }, 1000);
   setInterval(refreshWeather, WEATHER_EVERY);
   setInterval(renderWeather, 60000); // rain sentence moves with time

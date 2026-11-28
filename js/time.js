@@ -37,3 +37,14 @@ export function fmtIn(ms) {
   const h = Math.floor(mins / 60), r = mins % 60;
   return r ? `en ${h} h ${r} min` : `en ${h} h`;
 }
+
+/**
+ * Reload once each new hour so the wall picks up app updates.
+ * Waits at least 10 minutes after loading and never while settings are open.
+ */
+export function shouldReload(now, loadedAt, settingsOpen) {
+  if (settingsOpen) return false;
+  if (now - loadedAt < 10 * 60000) return false;
+  const hourStart = (d) => Math.floor(d.getTime() / 3600000);
+  return hourStart(now) !== hourStart(loadedAt);
+}

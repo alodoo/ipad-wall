@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { moonPhase } from '../js/moon.js';
-import { isNight, fmtTime, fmtDate } from '../js/time.js';
+import { isNight, fmtTime, fmtDate, shouldReload } from '../js/time.js';
 import { skyColors, sunProgress } from '../js/sky.js';
 import { weatherText, rainOutlook, normalizeForecast, staleNote, buildUrl } from '../js/weather.js';
 import { sceneFor, presetScene } from '../js/scene.js';
@@ -200,4 +200,13 @@ test('buildUrl asks for unix times and the fields we use', () => {
   assert.equal(u.searchParams.get('timeformat'), 'unixtime');
   assert.match(u.searchParams.get('daily'), /sunset/);
   assert.match(u.searchParams.get('minutely_15'), /precipitation/);
+});
+
+test('shouldReload: once per new hour, never right after loading or with settings open', () => {
+  const loaded = at('2026-11-28T23:28:00');
+  assert.equal(shouldReload(at('2026-11-28T23:59:00'), loaded, false), false);
+  assert.equal(shouldReload(at('2026-11-29T00:00:05'), loaded, false), true);
+  assert.equal(shouldReload(at('2026-11-29T00:00:05'), loaded, true), false);
+  assert.equal(shouldReload(at('2026-11-28T23:00:30'), at('2026-11-28T22:55:00'), false), false);
+  assert.equal(shouldReload(at('2026-11-28T23:06:00'), at('2026-11-28T22:55:00'), false), true);
 });
