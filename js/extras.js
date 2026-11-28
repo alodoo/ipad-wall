@@ -31,7 +31,9 @@ export function sunsetScore({ low = 0, mid = 0, high = 0, prob = 0 }) {
   else if (low >= 30) reason = 'Algunas nubes bajas en el horizonte.';
   else if (score >= 3) reason = 'Nubes altas y horizonte despejado.';
   else reason = 'Algunas nubes para dar color.';
-  return { score, verdict: SUNSET_VERDICTS[score], reason };
+  let verdict = SUNSET_VERDICTS[score];
+  if (score === 1 && canvas > 90) verdict = 'Tapado, poco color';
+  return { score, verdict, reason };
 }
 
 /** Today's sunset if it is still ahead, otherwise tomorrow's. */
@@ -133,7 +135,7 @@ export function uvLabel(uv) {
 
 /** Hours today with UV ≥ 3, as "11:00–16:00", or null. */
 export function uvWindow(hourly, now) {
-  const hrs = (hourly ?? []).filter((x) => sameDay(x.time, now) && (x.uv ?? 0) >= 3);
+  const hrs = (hourly ?? []).filter((x) => sameDay(x.time, now) && Math.round(x.uv ?? 0) >= 3);
   if (!hrs.length) return null;
   const end = new Date(hrs[hrs.length - 1].time.getTime() + 3600000);
   return `${fmtTime(hrs[0].time)}–${fmtTime(end)}`;

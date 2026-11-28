@@ -45,6 +45,13 @@ function forecastWithClouds(now, { low = 0, mid = 0, high = 0 } = {}) {
   });
 }
 
+test('sunsetScore: an overcast sky above is not called clean', () => {
+  const r = sunsetScore({ low: 0, mid: 10, high: 100, prob: 0 });
+  assert.equal(r.score, 1);
+  assert.doesNotMatch(r.verdict, /Limpio/);
+  assert.match(r.reason, /cubierto/);
+});
+
 test('sunsetFor: today before sunset, tomorrow after it', () => {
   const f = forecastWithClouds(at('2026-11-28T15:00:00'), { high: 50, mid: 20 });
   const today = sunsetFor(f, at('2026-11-28T15:00:00'));
@@ -95,6 +102,7 @@ test('air, UV and pollen labels', () => {
   assert.equal(uvLabel(7), 'Alto');
   const f = forecastWithClouds(at('2026-11-28T09:00:00'));
   assert.equal(uvWindow(f.hourly, at('2026-11-28T09:00:00')), '11:00–16:00');
+  assert.equal(uvLabel(Math.round(2.8)), 'Moderado');
   assert.equal(pollenSummary({ grass_pollen: 3, olive_pollen: 60 }).name, 'olivo');
   assert.equal(pollenSummary({ grass_pollen: 3, olive_pollen: 60 }).level, 'alto');
   assert.equal(pollenSummary({ grass_pollen: null, olive_pollen: null }), null);

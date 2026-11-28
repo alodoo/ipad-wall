@@ -46,16 +46,22 @@ export function boatCard(boat, marina, now) {
 
 export function airCard(air, forecast, now) {
   const today = forecast?.daily?.find((x) => sameDay(x.date, now));
-  const uv = today?.uvMax ?? null;
+  const uv = today?.uvMax == null ? null : Math.round(today.uvMax);
   const aqi = air?.european_aqi ?? null;
   if (aqi == null && uv == null) return null;
   const pollen = pollenSummary(air);
   const win = uvWindow(forecast?.hourly, now);
   const rows = [];
   if (aqi != null) rows.push(`<div class="card-row"><span>Aire</span><b>${aqiLabel(aqi)}</b></div>`);
-  if (uv != null) rows.push(`<div class="card-row"><span>UV máximo</span><b>${Math.round(uv)}, ${uvLabel(uv).toLowerCase()}</b></div>`);
+  if (uv != null) rows.push(`<div class="card-row"><span>UV máximo</span><b>${uv}, ${uvLabel(uv).toLowerCase()}</b></div>`);
   rows.push(`<div class="card-row"><span>Polen</span><b>${pollen ? `${pollen.name}, ${pollen.level}` : 'sin datos ahora'}</b></div>`);
-  const big = aqi != null && aqi > 60 ? 'Aire de mala calidad' : uv != null && uv >= 6 ? 'Sol fuerte hoy' : pollen?.level === 'alto' ? `Mucho polen de ${pollen.name}` : 'Aire limpio';
+  let big;
+  if (aqi != null && aqi > 60) big = 'Aire de mala calidad';
+  else if (uv != null && uv >= 6) big = 'Sol fuerte hoy';
+  else if (pollen?.level === 'alto') big = `Mucho polen de ${pollen.name}`;
+  else if (aqi != null && aqi > 40) big = 'Aire regular';
+  else if (aqi != null && aqi > 20) big = 'Aire aceptable';
+  else big = 'Aire limpio';
   let note = 'Hoy no hace falta crema.';
   if (win) {
     const [a, b] = win.split('–');
