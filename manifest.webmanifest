@@ -1,0 +1,16 @@
+{
+  "name": "Pared",
+  "short_name": "Pared",
+  "description": "Reloj, tiempo, puesta de sol y fotos para el iPad de la pared.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0c1830",
+  "theme_color": "#0c1830",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

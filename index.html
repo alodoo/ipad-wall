@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>Pared</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pared">
+  <meta name="theme-color" content="#0c1830">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="bg" aria-hidden="true">
+    <div class="sky" id="sky"></div>
+    <div class="photo" id="photoA"></div>
+    <div class="photo" id="photoB"></div>
+    <div class="scrim"></div>
+  </div>
+
+  <main class="wall" id="wall">
+    <header class="time">
+      <p class="date" id="date"></p>
+      <p class="clock" id="clock">--:--</p>
+    </header>
+
+    <section class="now" aria-live="polite">
+      <p class="temp"><span class="deg" id="temp">--</span><span class="cond" id="cond">Cargando el tiempo…</span></p>
+      <p class="rain" id="rain"></p>
+      <p class="feels" id="feels"></p>
+      <p class="tomorrow" id="tomorrow"></p>
+      <p class="stale" id="stale"></p>
+    </section>
+
+    <ol class="week" id="week" aria-label="Próximos días"></ol>
+
+    <footer class="horizon" id="horizon">
+      <div class="line" id="line">
+        <span class="sun" id="sun"></span>
+      </div>
+      <div class="ends">
+        <span id="rise"></span>
+        <span class="sunnote" id="sunnote"></span>
+        <span id="set"></span>
+      </div>
+    </footer>
+  </main>
+
+  <div class="night" id="night" hidden>
+    <p class="night-clock" id="nightClock"></p>
+  </div>
+
+  <button class="open-settings" id="openSettings" type="button" hidden>Ajustes</button>
+
+  <dialog class="settings" id="settings">
+    <form method="dialog" class="sheet" id="settingsForm">
+      <div class="sheet-head">
+        <h2>Ajustes</h2>
+        <button class="btn primary" value="done">Listo</button>
+      </div>
+
+      <section>
+        <h3>Ubicación</h3>
+        <p class="hint">Ahora: <strong id="placeNow"></strong></p>
+        <div class="row">
+          <input type="search" id="placeQuery" placeholder="Busca tu ciudad o pueblo" autocomplete="off" enterkeyhint="search">
+          <button class="btn" type="button" id="placeSearch">Buscar</button>
+        </div>
+        <ul class="results" id="placeResults"></ul>
+      </section>
+
+      <section>
+        <h3>Fotos de fondo</h3>
+        <p class="hint" id="photoCount">Sin fotos todavía. Se verá el color del cielo.</p>
+        <div class="row">
+          <label class="btn primary file">
+            Añadir fotos
+            <input type="file" id="photoInput" accept="image/*" multiple>
+          </label>
+          <button class="btn danger" type="button" id="photoClear">Borrar todas</button>
+        </div>
+        <p class="progress" id="photoProgress" role="status"></p>
+        <label class="field">Cambiar de foto cada
+          <select id="interval">
+            <option value="30">30 segundos</option>
+            <option value="60">1 minuto</option>
+            <option value="300">5 minutos</option>
+            <option value="900">15 minutos</option>
+          </select>
+        </label>
+        <p class="hint">Las fotos se guardan solo en este iPad. Desde Google Fotos: selecciónalas, compártelas con «Guardar imagen», añádelas aquí y luego puedes borrarlas del carrete.</p>
+      </section>
+
+      <section>
+        <h3>Modo noche</h3>
+        <label class="check"><input type="checkbox" id="nightOn"> Oscurecer la pantalla por la noche</label>
+        <div class="row">
+          <label class="field">Desde <input type="time" id="nightFrom"></label>
+          <label class="field">Hasta <input type="time" id="nightTo"></label>
+        </div>
+        <p class="hint">Toca la pantalla para verla un minuto entera.</p>
+      </section>
+
+      <section>
+        <h3>Para dejarlo en la pared</h3>
+        <p class="hint">Ajustes del iPad › Pantalla y brillo › Bloqueo automático › Nunca. Para que nadie salga de la app: Accesibilidad › Acceso guiado, y tres clics al botón de inicio.</p>
+      </section>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

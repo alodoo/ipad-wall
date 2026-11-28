@@ -1,0 +1,24 @@
+const KEY = 'ipad-wall:settings';
+
+export const DEFAULTS = {
+  place: { name: 'Valencia', region: 'Valencia, España', lat: 39.4699, lon: -0.3763 },
+  interval: 60,
+  night: { on: true, from: '23:30', to: '07:30' },
+};
+
+export function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY)) ?? {};
+    return {
+      place: s.place ?? DEFAULTS.place,
+      interval: Number(s.interval) || DEFAULTS.interval,
+      night: { ...DEFAULTS.night, ...(s.night ?? {}) },
+    };
+  } catch {
+    return structuredClone(DEFAULTS);
+  }
+}
+
+export function saveSettings(s) {
+  try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* ignore */ }
+}
