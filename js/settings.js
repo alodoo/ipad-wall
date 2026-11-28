@@ -3,6 +3,7 @@ const KEY = 'ipad-wall:settings';
 export const DEFAULTS = {
   place: { name: 'Valencia', region: 'Valencia, España', lat: 39.4699, lon: -0.3763 },
   interval: 60,
+  ambient: 'auto',
   night: { on: true, from: '23:30', to: '07:30' },
 };
 
@@ -12,6 +13,7 @@ export function loadSettings() {
     return {
       place: s.place ?? DEFAULTS.place,
       interval: Number(s.interval) || DEFAULTS.interval,
+      ambient: s.ambient ?? DEFAULTS.ambient,
       night: { ...DEFAULTS.night, ...(s.night ?? {}) },
     };
   } catch {

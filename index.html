@@ -20,6 +20,7 @@
     <div class="sky" id="sky"></div>
     <div class="photo" id="photoA"></div>
     <div class="photo" id="photoB"></div>
+    <canvas class="ambient" id="ambient"></canvas>
     <div class="scrim"></div>
   </div>
 
@@ -94,6 +95,24 @@
           </select>
         </label>
         <p class="hint">Las fotos se guardan solo en este iPad. Desde Google Fotos: selecciónalas, compártelas con «Guardar imagen», añádelas aquí y luego puedes borrarlas del carrete.</p>
+      </section>
+
+      <section>
+        <h3>Animación del tiempo</h3>
+        <label class="field">Mostrar
+          <select id="ambientMode">
+            <option value="auto">Según el tiempo que hace</option>
+            <option value="sol">Sol</option>
+            <option value="nubes">Nubes</option>
+            <option value="lluvia">Lluvia</option>
+            <option value="tormenta">Tormenta</option>
+            <option value="nieve">Nieve</option>
+            <option value="niebla">Niebla</option>
+            <option value="estrellas">Noche estrellada</option>
+            <option value="off">Sin animación</option>
+          </select>
+        </label>
+        <p class="hint">Elige una para verla. Para el uso diario, deja «Según el tiempo que hace».</p>
       </section>
 
       <section>

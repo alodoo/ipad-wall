@@ -8,6 +8,8 @@ import {
 import { addPhotos, listPhotoIds, getPhoto, countPhotos, clearPhotos, shuffled } from './photos.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { icon, moonIcon } from './icons.js';
+import { sceneFor, presetScene } from './scene.js';
+import { createAmbient } from './ambient.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
@@ -29,6 +31,14 @@ const state = {
 };
 
 const now = () => new Date();
+const ambient = createAmbient($('ambient'));
+
+function applyAmbient() {
+  const mode = state.settings.ambient;
+  const c = state.forecast?.current;
+  const scene = mode === 'auto' ? (c ? sceneFor(c.code, c.isDay, c.precip) : presetScene('off')) : presetScene(mode);
+  ambient.setScene(scene);
+}
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 /* ---------- weather ---------- */
@@ -67,6 +77,7 @@ function renderWeather() {
       </li>`)
     .join('');
   $('stale').textContent = staleNote(state.fetchedAt, t);
+  applyAmbient();
 }
 
 async function refreshWeather() {
@@ -141,6 +152,7 @@ function renderNight() {
   const el = $('night');
   if (dark !== !el.hidden) el.hidden = !dark;
   document.body.classList.toggle('is-night', dark);
+  if (dark) ambient.pause(); else ambient.resume();
 }
 
 $('night').addEventListener('pointerdown', (e) => {
@@ -222,6 +234,7 @@ function fillSettings() {
   const s = state.settings;
   $('placeNow').textContent = [s.place.name, s.place.region].filter(Boolean).join(', ');
   $('interval').value = String(s.interval);
+  $('ambientMode').value = s.ambient;
   $('nightOn').checked = s.night.on;
   $('nightFrom').value = s.night.from;
   $('nightTo').value = s.night.to;
@@ -302,6 +315,12 @@ $('photoClear').addEventListener('click', async () => {
   await setupPhotos();
 });
 
+$('ambientMode').addEventListener('change', (e) => {
+  state.settings.ambient = e.target.value;
+  saveSettings(state.settings);
+  applyAmbient();
+});
+
 $('interval').addEventListener('change', (e) => {
   state.settings.interval = Number(e.target.value);
   saveSettings(state.settings);
@@ -353,6 +372,7 @@ function start() {
   }
   renderSky(true);
   renderWeather();
+  applyAmbient();
   renderNight();
   refreshWeather();
   setupPhotos();

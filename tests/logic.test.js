@@ -5,6 +5,43 @@ import { moonPhase } from '../js/moon.js';
 import { isNight, fmtTime, fmtDate } from '../js/time.js';
 import { skyColors, sunProgress } from '../js/sky.js';
 import { weatherText, rainOutlook, normalizeForecast, staleNote, buildUrl } from '../js/weather.js';
+import { sceneFor, presetScene } from '../js/scene.js';
+
+test('scene: clear day is sun, clear night is stars', () => {
+  assert.equal(sceneFor(0, true).name, 'sol');
+  assert.equal(sceneFor(0, true).sun, true);
+  assert.equal(sceneFor(0, false).name, 'estrellas');
+  assert.equal(sceneFor(0, false).sun, false);
+});
+
+test('scene: rain intensity follows the code', () => {
+  assert.equal(sceneFor(61, true).rain, 1);
+  assert.equal(sceneFor(63, true).rain, 2);
+  assert.equal(sceneFor(82, true).rain, 3);
+  assert.equal(sceneFor(63, true).name, 'lluvia');
+});
+
+test('scene: storm has lightning, snow and fog are their own scenes', () => {
+  const storm = sceneFor(95, true);
+  assert.equal(storm.lightning, true);
+  assert.equal(storm.name, 'tormenta');
+  assert.equal(sceneFor(73, true).name, 'nieve');
+  assert.equal(sceneFor(45, true).name, 'niebla');
+  assert.equal(sceneFor(3, true).name, 'nubes');
+});
+
+test('scene: measured rain overrides a dry code; unknown codes are calm', () => {
+  assert.equal(sceneFor(2, true, 0.4).rain, 1);
+  assert.equal(sceneFor(1234, true).name, 'nubes');
+  assert.equal(sceneFor(undefined, true).name, 'nada');
+});
+
+test('presetScene: every option in settings maps to a scene', () => {
+  for (const [opt, name] of [['sol', 'sol'], ['nubes', 'nubes'], ['lluvia', 'lluvia'], ['tormenta', 'tormenta'],
+    ['nieve', 'nieve'], ['niebla', 'niebla'], ['estrellas', 'estrellas'], ['off', 'nada']]) {
+    assert.equal(presetScene(opt).name, name, opt);
+  }
+});
 
 const at = (iso) => new Date(iso);
 const unix = (d) => Math.floor(d.getTime() / 1000);

@@ -25,7 +25,7 @@ def ts(d):
     return int(d.timestamp())
 
 
-def forecast(now, rain_in_min=None):
+def forecast(now, rain_in_min=None, code=2):
     day0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
     base = now.replace(minute=(now.minute // 15) * 15, second=0, microsecond=0)
     m_t = [ts(base + dt.timedelta(minutes=15 * i)) for i in range(-2, 16)]
@@ -37,8 +37,9 @@ def forecast(now, rain_in_min=None):
     h_t = [ts(h0 + dt.timedelta(hours=i)) for i in range(48)]
     days = [day0 + dt.timedelta(days=i) for i in range(7)]
     return {
-        'current': {'time': ts(now), 'temperature_2m': 16.3, 'apparent_temperature': 14.8, 'weather_code': 2,
-                    'is_day': 1, 'precipitation': 0, 'wind_speed_10m': 11.2},
+        'current': {'time': ts(now), 'temperature_2m': 16.3, 'apparent_temperature': 14.8, 'weather_code': code,
+                    'is_day': 1 if now.replace(hour=8, minute=1) <= now < now.replace(hour=17, minute=52) else 0,
+                    'precipitation': 0, 'wind_speed_10m': 11.2},
         'minutely_15': {'time': m_t, 'precipitation': m_p},
         'hourly': {'time': h_t, 'temperature_2m': [15] * 48, 'weather_code': [2] * 48,
                    'precipitation_probability': [10] * 48, 'precipitation': [0] * 48},
@@ -87,7 +88,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False):
+        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                                       device_scale_factor=2, timezone_id='Europe/Madrid', locale='es-ES',
                                       has_touch=True)
@@ -98,7 +99,7 @@ def main():
             if offline:
                 page.route('https://api.open-meteo.com/**', lambda r: r.abort())
             else:
-                body = json.dumps(forecast(when, rain_in_min))
+                body = json.dumps(forecast(when, rain_in_min, code))
                 page.route('https://api.open-meteo.com/**',
                            lambda r: r.fulfill(status=200, content_type='application/json', body=body,
                                                headers={'access-control-allow-origin': '*'}))
@@ -169,6 +170,33 @@ def main():
         page.screenshot(path=str(OUT / '7-sin-conexion.png'))
         ctx.close()
 
+        # weather animations: automatic mapping, then every preset
+        ctx, page = open_at(day, code=63)
+        results['auto_scene_for_rain_code'] = page.get_attribute('#ambient', 'data-scene')
+        ctx.close()
+        ctx, page = open_at(dt.datetime(2026, 11, 28, 21, 0, tzinfo=TZ), code=0)
+        results['auto_scene_clear_night'] = page.get_attribute('#ambient', 'data-scene')
+        page.wait_for_timeout(600)
+        page.screenshot(path=str(OUT / 'escena-auto-noche.png'))
+        ctx.close()
+        ctx, page = open_at(day)
+        shots = []
+        for mode in ['sol', 'nubes', 'lluvia', 'tormenta', 'nieve', 'niebla', 'estrellas']:
+            page.evaluate("m => { const s = document.getElementById('ambientMode'); s.value = m; s.dispatchEvent(new Event('change')); }", mode)
+            page.wait_for_timeout(700)
+            assert page.get_attribute('#ambient', 'data-scene') == mode, mode
+            path = OUT / f'escena-{mode}.png'
+            page.screenshot(path=str(path))
+            shots.append((mode, path))
+        page.evaluate("() => { const s = document.getElementById('ambientMode'); s.value = 'off'; s.dispatchEvent(new Event('change')); }")
+        results['scene_off'] = page.get_attribute('#ambient', 'data-scene')
+        ctx.close()
+        sheet = Image.new('RGB', (1080 * 2, 810 * 4), (0, 0, 0))
+        for i, (mode, path) in enumerate(shots):
+            im = Image.open(path).resize((1080, 810))
+            sheet.paste(im, ((i % 2) * 1080, (i // 2) * 810))
+        sheet.save(OUT / 'escenas.png')
+
         ctx, page = open_at(day)
         overflow_l = page.evaluate("[...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
         results['landscape_overflow'] = overflow_l
@@ -184,7 +212,9 @@ def main():
     print('console errors:', real_errors or 'none')
     ok = (not real_errors and results['night_visible'] and not results['night_after_tap']
           and not results['portrait_overflow'] and not results['landscape_overflow']
-          and results['stored_photo_w_h_bytes'][0] == 2160)
+          and results['stored_photo_w_h_bytes'][0] == 2160
+          and results['auto_scene_for_rain_code'] == 'lluvia' and results['auto_scene_clear_night'] == 'estrellas'
+          and results['scene_off'] == 'nada')
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 

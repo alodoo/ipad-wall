@@ -40,7 +40,8 @@ html, body {
 p, h2, h3, ol, ul { margin: 0; }
 
 /* Background: sky colour for the real sun, photos on top when there are any */
-.bg, .sky, .photo, .scrim { position: fixed; inset: 0; }
+.bg, .sky, .photo, .ambient, .scrim { position: fixed; inset: 0; }
+.ambient { width: 100%; height: 100%; pointer-events: none; }
 .sky {
   background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
   transition: background 60s linear;
