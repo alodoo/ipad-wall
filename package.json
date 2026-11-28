@@ -1,0 +1,6 @@
+{
+  "name": "ipad-wall",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "TZ=Europe/Madrid node --test tests/*.test.js" }
+}
