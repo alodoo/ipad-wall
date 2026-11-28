@@ -34,11 +34,20 @@
       <p class="temp"><span class="deg" id="temp">--</span><span class="cond" id="cond">Cargando el tiempo…</span></p>
       <p class="rain" id="rain"></p>
       <p class="feels" id="feels"></p>
-      <p class="tomorrow" id="tomorrow"></p>
       <p class="stale" id="stale"></p>
     </section>
 
-    <ol class="week" id="week" aria-label="Próximos días"></ol>
+    <aside class="card-slot" id="cardSlot" hidden>
+      <div class="card-stage" id="cardStage"></div>
+      <div class="card-dots" id="cardDots" aria-hidden="true"></div>
+    </aside>
+
+    <ol class="hours" id="hours" aria-label="Próximas horas"></ol>
+
+    <section class="days" aria-label="Próximos días">
+      <div class="tomorrow" id="tomorrow"></div>
+      <ol class="week" id="week"></ol>
+    </section>
 
     <footer class="horizon" id="horizon">
       <div class="line" id="line">
@@ -95,6 +104,33 @@
           </select>
         </label>
         <p class="hint">Las fotos se guardan solo en este iPad. Desde Google Fotos: selecciónalas, compártelas con «Guardar imagen», añádelas aquí y luego puedes borrarlas del carrete.</p>
+      </section>
+
+      <section>
+        <h3>Tarjetas</h3>
+        <p class="hint">Van pasando solas cada 12 segundos. Toca la tarjeta para ver la siguiente.</p>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-card="sunset"> Puesta de sol</label>
+          <label class="check"><input type="checkbox" data-card="boat"> Día de barco</label>
+          <label class="check"><input type="checkbox" data-card="air"> Aire y sol</label>
+          <label class="check"><input type="checkbox" data-card="prices"> Precio de la luz</label>
+          <label class="check"><input type="checkbox" data-card="sky"> Cielo esta noche</label>
+          <label class="check"><input type="checkbox" data-card="countdown"> Cuenta atrás</label>
+        </div>
+        <label class="field">Puerto del barco
+          <select id="marina"></select>
+        </label>
+      </section>
+
+      <section>
+        <h3>Cuenta atrás</h3>
+        <ul class="events" id="events"></ul>
+        <div class="row">
+          <input type="text" id="eventName" placeholder="Vacaciones, cumpleaños…" maxlength="40" enterkeyhint="done">
+          <input type="date" id="eventDate">
+          <button class="btn primary" type="button" id="eventAdd">Añadir</button>
+        </div>
+        <p class="progress" id="eventMsg" role="status"></p>
       </section>
 
       <section>

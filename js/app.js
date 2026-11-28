@@ -2,7 +2,7 @@ import { fmtTime, fmtDate, fmtWeekday, fmtIn, isNight, shouldReload } from './ti
 import { skyColors, sunProgress } from './sky.js';
 import { moonPhase } from './moon.js';
 import {
-  weatherText, weatherKind, rainOutlook, tomorrowText, staleNote,
+  weatherText, weatherKind, rainOutlook, staleNote,
   fetchForecast, loadCachedForecast, searchPlaces,
 } from './weather.js';
 import { addPhotos, listPhotoIds, getPhoto, countPhotos, clearPhotos, shuffled } from './photos.js';
@@ -10,9 +10,13 @@ import { loadSettings, saveSettings } from './settings.js';
 import { icon, moonIcon } from './icons.js';
 import { sceneFor, presetScene } from './scene.js';
 import { createAmbient } from './ambient.js';
+import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices, planetsTonight } from './extras.js';
+import { sunsetCard, boatCard, airCard, skyCard, pricesCard, countdownCard, cardOrder } from './cards.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
+const EXTRAS_EVERY = 30 * 60000;
+const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
 
 const state = {
@@ -28,9 +32,15 @@ const state = {
   photoUrl: null,
   front: 'A',
   wakeLock: null,
+  extras: { air: null, boat: null, prices: null, planets: null, planetsKey: '' },
+  cards: [],
+  cardIndex: 0,
+  cardTimer: null,
 };
 
 const now = () => new Date();
+const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const marina = () => MARINAS.find((m) => m.id === state.settings.marina) ?? MARINAS[0];
 const ambient = createAmbient($('ambient'));
 
 function applyAmbient() {
@@ -46,15 +56,39 @@ function applyAmbient() {
   }
   ambient.setScene(scene);
 }
-window.wallDebug = { strike: () => ambient.strike(), lastBolt: () => ambient.lastBolt() };
-const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+window.wallDebug = {
+  strike: () => ambient.strike(),
+  lastBolt: () => ambient.lastBolt(),
+  cards: () => state.cards.map((c) => c.id),
+  showCard: (id) => { const i = state.cards.findIndex((c) => c.id === id); if (i >= 0) showCard(i, false); return i >= 0; },
+};
 
 /* ---------- weather ---------- */
 
 function todayAndTomorrow(t) {
   const days = state.forecast?.daily ?? [];
   const i = days.findIndex((d) => sameDay(d.date, t));
-  return i === -1 ? [null, null, []] : [days[i], days[i + 1] ?? null, days.slice(i + 1, i + 7)];
+  return i === -1 ? [null, null, []] : [days[i], days[i + 1] ?? null, days.slice(i + 2, i + 6)];
+}
+
+function renderHours(f, t) {
+  $('hours').innerHTML = hourlyStrip(f, t, 12).map((x) => (x.kind === 'sun'
+    ? `<li class="hsun"><span class="hl">${x.label}</span>${icon(x.event === 'Amanecer' ? 'sunrise' : 'sunset')}<span class="ht">${x.event === 'Amanecer' ? 'Amanecer' : 'Puesta'}</span><span class="hp"></span></li>`
+    : `<li><span class="hl">${x.label}</span>${icon(weatherKind(x.code, x.isDay))}<span class="ht">${x.temp}°</span><span class="hp">${x.prob >= 20 ? `${x.prob} %` : ''}</span></li>`)).join('');
+}
+
+function renderDays(t) {
+  const [, tomorrow, next] = todayAndTomorrow(t);
+  $('tomorrow').innerHTML = tomorrow ? `<p class="tl">Mañana</p>
+    <div class="tm">${icon(weatherKind(tomorrow.code, true))}
+      <span class="tmax">${tomorrow.max}°</span><span class="tmin">${tomorrow.min}°</span>
+      <span class="tc">${weatherText(tomorrow.code)}${tomorrow.prob >= 30
+        ? `<small>${tomorrow.prob} % de lluvia</small>` : '<small class="dry">Sin lluvia</small>'}</span>
+    </div>` : '';
+  $('week').innerHTML = next.map((d) => `<li>
+      <span class="day">${fmtWeekday(d.date)}${d.prob >= 30 ? `<span class="p">${d.prob} %</span>` : ''}</span>
+      <span class="temps">${icon(weatherKind(d.code, true))}<span class="hi">${d.max}°</span><span class="lo">${d.min}°</span></span>
+    </li>`).join('');
 }
 
 function renderWeather() {
@@ -74,16 +108,9 @@ function renderWeather() {
   const rain = rainOutlook(f, t);
   $('rain').textContent = rain;
   $('rain').classList.toggle('wet', !rain.startsWith('No se espera'));
-  $('feels').textContent = `Sensación de ${c.feels}°, viento de ${c.wind}\u00a0km/h.`;
-
-  const [, tomorrow, next] = todayAndTomorrow(t);
-  $('tomorrow').innerHTML = tomorrow ? `<b>Mañana.</b> ${tomorrowText(tomorrow)}` : '';
-  $('week').innerHTML = next
-    .map((d) => `<li>
-        <span class="day">${fmtWeekday(d.date)}${d.prob >= 30 ? `<span class="p">${d.prob}\u00a0%</span>` : ''}</span>
-        <span class="temps">${icon(weatherKind(d.code, true))}<span class="hi">${d.max}°</span><span class="lo">${d.min}°</span></span>
-      </li>`)
-    .join('');
+  $('feels').textContent = `Sensación de ${c.feels}°, viento de ${c.wind} km/h.`;
+  renderHours(f, t);
+  renderDays(t);
   $('stale').textContent = staleNote(state.fetchedAt, t);
   applyAmbient();
 }
@@ -100,7 +127,82 @@ async function refreshWeather() {
   state.triedFetch = true;
   renderWeather();
   renderSky(true);
+  buildCards();
 }
+
+/* ---------- cards ---------- */
+
+let astronomy = null;
+async function updatePlanets() {
+  const { lat, lon } = state.settings.place;
+  const t = now();
+  const key = `${lat},${lon},${t.getFullYear()}-${t.getMonth()}-${t.getDate()}-${t.getHours()}`;
+  if (state.extras.planetsKey === key) return;
+  try {
+    astronomy ??= await import('./vendor/astronomy.min.js');
+    state.extras.planets = planetsTonight(astronomy, lat, lon, t);
+    state.extras.planetsKey = key;
+  } catch (e) {
+    console.warn('Planets unavailable', e);
+  }
+}
+
+async function refreshExtras() {
+  const { lat, lon } = state.settings.place;
+  const on = state.settings.cards;
+  const t = now();
+  await Promise.allSettled([
+    on.air ? fetchAir(lat, lon).then((v) => { state.extras.air = v; }) : null,
+    on.boat ? fetchBoat(marina()).then((v) => { state.extras.boat = boatFromData(v); }) : null,
+    on.prices ? fetchPrices(t).then((v) => { state.extras.prices = v; }) : null,
+    on.sky ? updatePlanets() : null,
+  ]);
+  buildCards();
+}
+
+function buildCards() {
+  const t = now();
+  const on = state.settings.cards;
+  const make = {
+    sunset: () => on.sunset && sunsetCard(state.forecast, t),
+    boat: () => on.boat && boatCard(state.extras.boat, marina(), t),
+    air: () => on.air && airCard(state.extras.air, state.forecast, t),
+    prices: () => on.prices && pricesCard(state.extras.prices, t),
+    sky: () => on.sky && skyCard(state.extras.planets, t),
+    countdown: () => on.countdown && countdownCard(state.settings.events, t),
+  };
+  const [today] = todayAndTomorrow(t);
+  const currentId = state.cards[state.cardIndex]?.id;
+  const cards = [];
+  for (const id of cardOrder(t, today?.sunset)) {
+    let html = null;
+    try { html = make[id](); } catch (e) { console.warn('Card failed', id, e); }
+    if (html) cards.push({ id, html });
+  }
+  state.cards = cards;
+  $('cardSlot').hidden = cards.length === 0;
+  if (!cards.length) return;
+  const keep = cards.findIndex((c) => c.id === currentId);
+  showCard(keep >= 0 ? keep : 0, false);
+}
+
+function showCard(i, animate = true) {
+  const n = state.cards.length;
+  if (!n) return;
+  state.cardIndex = ((i % n) + n) % n;
+  const stage = $('cardStage');
+  const paint = () => {
+    stage.innerHTML = state.cards[state.cardIndex].html;
+    stage.dataset.card = state.cards[state.cardIndex].id;
+    $('cardDots').innerHTML = n > 1 ? state.cards.map((_, k) => `<span class="${k === state.cardIndex ? 'on' : ''}"></span>`).join('') : '';
+    stage.classList.remove('out');
+  };
+  if (animate && stage.innerHTML) { stage.classList.add('out'); setTimeout(paint, 350); } else paint();
+  clearTimeout(state.cardTimer);
+  state.cardTimer = setTimeout(() => showCard(state.cardIndex + 1), CARD_EVERY);
+}
+
+$('cardStage').addEventListener('click', () => showCard(state.cardIndex + 1));
 
 /* ---------- clock, sky, sun ---------- */
 
@@ -110,7 +212,7 @@ function renderSky(force = false) {
   state.lastMinute = t.getMinutes();
 
   $('clock').textContent = fmtTime(t);
-  $('nightClock').textContent = fmtTime(t);
+  renderNightClock(t);
   $('date').textContent = fmtDate(t);
 
   const [today, tomorrow] = todayAndTomorrow(t);
@@ -118,6 +220,8 @@ function renderSky(force = false) {
   const sky = skyColors(t, sunrise, sunset);
   document.documentElement.style.setProperty('--sky-top', sky.top);
   document.documentElement.style.setProperty('--sky-bottom', sky.bottom);
+
+  if (t.getMinutes() === 0) buildCards();
 
   const horizon = $('horizon');
   const p = sunProgress(t, sunrise, sunset);
@@ -138,27 +242,41 @@ function renderSky(force = false) {
   const moon = moonPhase(t);
   const moonText = `${moon.name}, ${Math.round(moon.illumination * 100)} %`;
   let note;
-  if (p < 0) {
-    note = `${moonIcon(moon.fraction)}<span>Amanece ${fmtIn(sunrise - t)}. ${moonText}.</span>`;
-  } else if (p > 1) {
-    const next = tomorrow?.sunrise ? ` Mañana amanece a las ${fmtTime(tomorrow.sunrise)}.` : '';
-    note = `${moonIcon(moon.fraction)}<span>${moonText}.${next}</span>`;
-  } else if (sunset - t <= 4 * 3600000) {
-    note = `<span>El sol se pone ${fmtIn(sunset - t)}</span>`;
-  } else {
+  if (p < 0) note = `${moonIcon(moon.fraction)}<span>Amanece ${fmtIn(sunrise - t)}. ${moonText}.</span>`;
+  else if (p > 1) note = `${moonIcon(moon.fraction)}<span>${moonText}.${tomorrow?.sunrise ? ` Mañana amanece a las ${fmtTime(tomorrow.sunrise)}.` : ''}</span>`;
+  else if (sunset - t <= 4 * 3600000) note = `<span>El sol se pone ${fmtIn(sunset - t)}</span>`;
+  else {
     const len = sunset - sunrise;
     note = `<span>Hoy hay ${Math.floor(len / 3600000)} h ${Math.round((len % 3600000) / 60000)} min de luz</span>`;
   }
   $('sunnote').innerHTML = note;
 }
 
-/* ---------- night mode ---------- */
+/* ---------- night mode: the time fills the screen ---------- */
+
+function renderNightClock(t = now()) {
+  const el = $('nightClock');
+  const [hh, mm] = fmtTime(t).split(':');
+  const portrait = innerHeight > innerWidth;
+  el.innerHTML = portrait ? `<span>${hh}</span><span>${mm}</span>` : `<span>${hh}:${mm}</span>`;
+  if ($('night').hidden) return;
+  // measure at 100px, then scale to ~94 % of the width, without going taller than the screen
+  el.style.fontSize = '100px';
+  const w = Math.max(...[...el.children].map((c) => c.getBoundingClientRect().width)) || 1;
+  const rows = portrait ? 2 : 1;
+  const byWidth = (100 * innerWidth * 0.94) / w;
+  const byHeight = (innerHeight * 0.96) / (0.82 * rows);
+  el.style.fontSize = `${Math.floor(Math.min(byWidth, byHeight))}px`;
+}
 
 function renderNight() {
   const { on, from, to } = state.settings.night;
   const dark = on && isNight(now(), from, to) && Date.now() > state.wakeUntil;
   const el = $('night');
-  if (dark !== !el.hidden) el.hidden = !dark;
+  if (dark !== !el.hidden) {
+    el.hidden = !dark;
+    if (dark) renderNightClock();
+  }
   document.body.classList.toggle('is-night', dark);
   if (dark) ambient.pause(); else ambient.resume();
 }
@@ -168,6 +286,7 @@ $('night').addEventListener('pointerdown', (e) => {
   state.wakeUntil = Date.now() + WAKE_FOR;
   renderNight();
 });
+addEventListener('resize', () => renderNightClock());
 
 /* ---------- photos ---------- */
 
@@ -237,7 +356,10 @@ dialog.addEventListener('close', () => {
   $('openSettings').hidden = true;
   $('placeResults').innerHTML = '';
   $('photoProgress').textContent = '';
+  $('eventMsg').textContent = '';
 });
+
+$('marina').innerHTML = MARINAS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
 
 function fillSettings() {
   const s = state.settings;
@@ -247,7 +369,53 @@ function fillSettings() {
   $('nightOn').checked = s.night.on;
   $('nightFrom').value = s.night.from;
   $('nightTo').value = s.night.to;
+  $('marina').value = s.marina;
+  for (const box of document.querySelectorAll('[data-card]')) box.checked = !!s.cards[box.dataset.card];
+  renderEvents();
 }
+
+function renderEvents() {
+  const list = [...state.settings.events].sort((a, b) => a.date.localeCompare(b.date));
+  $('events').innerHTML = list.length
+    ? list.map((e) => `<li><span>${escapeHtml(e.name)}<small>${new Date(`${e.date}T12:00`).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</small></span><button type="button" data-del="${escapeHtml(e.id)}">Quitar</button></li>`).join('')
+    : '<li class="hint" style="background:none;border:0;padding:0">Todavía no hay fechas. Añade la primera abajo.</li>';
+}
+
+$('events').addEventListener('click', (e) => {
+  const id = e.target.closest('[data-del]')?.dataset.del;
+  if (!id) return;
+  state.settings.events = state.settings.events.filter((x) => x.id !== id);
+  saveSettings(state.settings);
+  renderEvents();
+  buildCards();
+});
+
+$('eventAdd').addEventListener('click', () => {
+  const name = $('eventName').value.trim();
+  const date = $('eventDate').value;
+  if (!name || !date) { $('eventMsg').textContent = 'Escribe un nombre y elige la fecha.'; return; }
+  state.settings.events = [...state.settings.events, { id: String(Date.now()), name, date }];
+  saveSettings(state.settings);
+  $('eventName').value = ''; $('eventDate').value = '';
+  $('eventMsg').textContent = `Añadido: ${name}.`;
+  renderEvents();
+  buildCards();
+});
+
+for (const box of document.querySelectorAll('[data-card]')) {
+  box.addEventListener('change', () => {
+    state.settings.cards = { ...state.settings.cards, [box.dataset.card]: box.checked };
+    saveSettings(state.settings);
+    refreshExtras();
+  });
+}
+
+$('marina').addEventListener('change', (e) => {
+  state.settings.marina = e.target.value;
+  saveSettings(state.settings);
+  state.extras.boat = null;
+  refreshExtras();
+});
 
 async function updatePhotoCount() {
   let n = 0;
@@ -279,7 +447,9 @@ async function runPlaceSearch() {
         list.innerHTML = '';
         $('placeQuery').value = '';
         state.forecast = null;
+        state.extras.planetsKey = '';
         refreshWeather();
+        refreshExtras();
       });
       li.append(b);
       list.append(li);
@@ -386,6 +556,7 @@ function start() {
   applyAmbient();
   renderNight();
   refreshWeather();
+  refreshExtras();
   setupPhotos();
   keepAwake();
 
@@ -396,7 +567,8 @@ function start() {
     if (shouldReload(now(), loadedAt, dialog.open)) location.reload();
   }, 1000);
   setInterval(refreshWeather, WEATHER_EVERY);
-  setInterval(renderWeather, 60000); // rain sentence moves with time
+  setInterval(refreshExtras, EXTRAS_EVERY);
+  setInterval(() => { if (state.forecast) renderWeather(); }, 60000); // rain sentence moves with time
 }
 
 start();

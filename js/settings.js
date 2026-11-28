@@ -5,6 +5,9 @@ export const DEFAULTS = {
   interval: 60,
   ambient: 'auto',
   night: { on: true, from: '23:30', to: '07:30' },
+  marina: 'rcnv',
+  events: [],
+  cards: { sunset: true, boat: true, air: true, sky: true, prices: true, countdown: true },
 };
 
 export function loadSettings() {
@@ -15,6 +18,9 @@ export function loadSettings() {
       interval: Number(s.interval) || DEFAULTS.interval,
       ambient: s.ambient ?? DEFAULTS.ambient,
       night: { ...DEFAULTS.night, ...(s.night ?? {}) },
+      marina: s.marina ?? DEFAULTS.marina,
+      events: Array.isArray(s.events) ? s.events : [],
+      cards: { ...DEFAULTS.cards, ...(s.cards ?? {}) },
     };
   } catch {
     return structuredClone(DEFAULTS);

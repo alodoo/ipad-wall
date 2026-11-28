@@ -37,8 +37,8 @@ export function buildUrl(lat, lon) {
     longitude: lon.toFixed(4),
     current: 'temperature_2m,apparent_temperature,weather_code,is_day,precipitation,wind_speed_10m',
     minutely_15: 'precipitation',
-    hourly: 'temperature_2m,weather_code,precipitation_probability,precipitation',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset',
+    hourly: 'temperature_2m,weather_code,precipitation_probability,precipitation,is_day,cloud_cover_low,cloud_cover_mid,cloud_cover_high,uv_index',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset',
     timezone: 'auto',
     timeformat: 'unixtime',
     forecast_days: '7',
@@ -65,10 +65,14 @@ export function normalizeForecast(j) {
     hourly: h.time.map((t, i) => ({
       time: d(t), temp: r(h.temperature_2m?.[i]), code: h.weather_code?.[i],
       prob: h.precipitation_probability?.[i] ?? 0, precip: h.precipitation?.[i] ?? 0,
+      isDay: h.is_day ? h.is_day[i] !== 0 : null,
+      low: h.cloud_cover_low?.[i] ?? null, mid: h.cloud_cover_mid?.[i] ?? null, high: h.cloud_cover_high?.[i] ?? null,
+      uv: h.uv_index?.[i] ?? null,
     })),
     daily: dl.time.map((t, i) => ({
       date: d(t), code: dl.weather_code?.[i], max: r(dl.temperature_2m_max?.[i]), min: r(dl.temperature_2m_min?.[i]),
-      prob: dl.precipitation_probability_max?.[i] ?? 0, sunrise: d(dl.sunrise?.[i]), sunset: d(dl.sunset?.[i]),
+      prob: dl.precipitation_probability_max?.[i] ?? 0, uvMax: dl.uv_index_max?.[i] ?? null,
+      sunrise: d(dl.sunrise?.[i]), sunset: d(dl.sunset?.[i]),
     })),
   };
 }

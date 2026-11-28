@@ -38,3 +38,14 @@ tomorrow, photos rotating in the background. "Don't overcomplicate it."
 
 ## Left to the builder
 Visual design, copy, exact layout for 1080×810 landscape (portrait must still work).
+
+## v2 (29 Nov 2026, approved in chat)
+- Layout chosen by Alex: fixed weather (clock, now, iOS-style hourly strip with sunrise/sunset slots,
+  big "Mañana", next 4 days, sun line) plus one card on the right that rotates every 12 s (tap = next).
+  Considered and rejected: two alternating screens; one dense panel (too small to read across a room).
+- Cards: sunset quality (cloud layers at sunset), boat day at the Real Club Náutico de Valencia
+  (wind/gusts in knots + waves, verde ≤18 kn & ≤1 m, ámbar ≤25 kn & ≤1.8 m), air/UV/pollen,
+  planets tonight (astronomy-engine, computed on the iPad), PVPC price with cheapest 2-hour window,
+  countdowns entered in settings. Each card can be switched off; the marina is selectable.
+- Night mode: the time fills ~94 % of the width (two lines in portrait).
+- Hourly reload (not daily) so updates reach the wall within ~1 h.

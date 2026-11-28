@@ -41,18 +41,72 @@ def forecast(now, rain_in_min=None, code=2):
                     'is_day': 1 if now.replace(hour=8, minute=1) <= now < now.replace(hour=17, minute=52) else 0,
                     'precipitation': 0, 'wind_speed_10m': 11.2},
         'minutely_15': {'time': m_t, 'precipitation': m_p},
-        'hourly': {'time': h_t, 'temperature_2m': [15] * 48, 'weather_code': [2] * 48,
-                   'precipitation_probability': [10] * 48, 'precipitation': [0] * 48},
+        'hourly': {'time': h_t, 'temperature_2m': [16 - (i % 12) // 2 for i in range(48)],
+                   'weather_code': [2 if i < 3 else 61 if i < 5 else 3 for i in range(48)],
+                   'precipitation_probability': [10 if i < 3 else 60 if i < 5 else 15 for i in range(48)],
+                   'precipitation': [0] * 48,
+                   'is_day': [1 if 8 <= (h0 + dt.timedelta(hours=i)).hour < 18 else 0 for i in range(48)],
+                   'cloud_cover_low': [5] * 48, 'cloud_cover_mid': [20] * 48, 'cloud_cover_high': [50] * 48,
+                   'uv_index': [4 if 11 <= (h0 + dt.timedelta(hours=i)).hour <= 15 else 0.5 for i in range(48)]},
         'daily': {
             'time': [ts(d) for d in days],
             'weather_code': [2, 1, 61, 80, 3, 0, 1],
             'temperature_2m_max': [18.2, 19.4, 15.1, 16.0, 17.2, 20.1, 19.0],
             'temperature_2m_min': [9.1, 10.2, 11.0, 9.8, 8.4, 9.9, 10.5],
             'precipitation_probability_max': [5, 10, 80, 55, 20, 0, 5],
+            'uv_index_max': [4.2, 3.1, 1.5, 2.0, 3.3, 3.8, 3.0],
             'sunrise': [ts(d.replace(hour=8, minute=1)) for d in days],
             'sunset': [ts(d.replace(hour=17, minute=52)) for d in days],
         },
     }
+
+
+def wind_mock(now):
+    h0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    t = [ts(h0 + dt.timedelta(hours=i)) for i in range(72)]
+    return {'hourly': {'time': t, 'wind_speed_10m': [9 + (i % 24) // 3 for i in range(72)],
+                       'wind_gusts_10m': [14 + (i % 24) // 2 for i in range(72)], 'wind_direction_10m': [110] * 72}}
+
+
+def marine_mock(now):
+    h0 = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    t = [ts(h0 + dt.timedelta(hours=i)) for i in range(72)]
+    return {'hourly': {'time': t, 'wave_height': [0.5 + (i % 24) / 40 for i in range(72)]}}
+
+
+def air_mock():
+    return {'current': {'european_aqi': 18, 'grass_pollen': 2.0, 'olive_pollen': None, 'birch_pollen': 0.1,
+                        'alder_pollen': None, 'mugwort_pollen': 0.0, 'ragweed_pollen': 0.0}}
+
+
+def ree_mock(now):
+    day = now.strftime('%Y-%m-%d')
+    vals = []
+    for hh in range(24):
+        v = 95 if 13 <= hh < 16 else 240 if 19 <= hh < 22 else 160 - hh
+        vals.append({'value': v, 'percentage': 0.5, 'datetime': f'{day}T{hh:02d}:00:00.000+01:00'})
+    return {'included': [{'type': 'PVPC', 'attributes': {'values': vals}}]}
+
+
+def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
+    def fulfill(route, payload):
+        route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
+                      headers={'access-control-allow-origin': '*'})
+
+    def weather(route):
+        if offline:
+            return route.abort()
+        url = route.request.url
+        if 'wind_gusts_10m' in url:
+            return fulfill(route, wind_mock(when))
+        return fulfill(route, forecast(when, rain_in_min, code))
+
+    page.route('https://api.open-meteo.com/**', weather)
+    page.route('https://marine-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, marine_mock(when)))
+    page.route('https://air-quality-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, air_mock()))
+    page.route('https://apidatos.ree.es/**', lambda r: r.abort() if offline else fulfill(r, ree_mock(when)))
+    page.route('https://geocoding-api.open-meteo.com/**', lambda r: fulfill(r, {'results': [
+        {'name': 'Paterna', 'latitude': 39.50, 'longitude': -0.44, 'admin2': 'Valencia', 'country': 'España'}]}))
 
 
 def make_photo(path):
@@ -96,17 +150,7 @@ def main():
             page.on('console', lambda m: m.type == 'error' and errors.append(f'{when}: {m.text}'))
             page.on('pageerror', lambda e: errors.append(f'{when}: {e}'))
             page.clock.set_fixed_time(when)
-            if offline:
-                page.route('https://api.open-meteo.com/**', lambda r: r.abort())
-            else:
-                body = json.dumps(forecast(when, rain_in_min, code))
-                page.route('https://api.open-meteo.com/**',
-                           lambda r: r.fulfill(status=200, content_type='application/json', body=body,
-                                               headers={'access-control-allow-origin': '*'}))
-            page.route('https://geocoding-api.open-meteo.com/**', lambda r: r.fulfill(
-                status=200, content_type='application/json', headers={'access-control-allow-origin': '*'},
-                body=json.dumps({'results': [{'name': 'Paterna', 'latitude': 39.50, 'longitude': -0.44,
-                                              'admin2': 'Valencia', 'country': 'España'}]})))
+            mock_routes(page, when, rain_in_min, code, offline)
             page.goto(url)
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
             page.wait_for_timeout(400)
@@ -151,15 +195,53 @@ def main():
         results['evening_note'] = page.inner_text('#sunnote')
         ctx.close()
 
+        # cards: every one renders, countdown appears once an event exists
+        ctx, page = open_at(day)
+        page.wait_for_function("window.wallDebug.cards().length >= 5", timeout=15000)
+        results['cards'] = page.evaluate('() => window.wallDebug.cards()')
+        card_shots = []
+        for cid in results['cards']:
+            page.evaluate('id => window.wallDebug.showCard(id)', cid)
+            page.wait_for_timeout(150)
+            pth = OUT / f'tarjeta-{cid}.png'
+            page.screenshot(path=str(pth))
+            card_shots.append(pth)
+        page.mouse.click(300, 300)
+        page.click('#openSettings')
+        page.fill('#eventName', 'Vacaciones')
+        page.fill('#eventDate', '2026-12-20')
+        page.click('#eventAdd')
+        page.click('#settingsForm button[value=done]')
+        page.wait_for_timeout(200)
+        results['cards_with_event'] = page.evaluate('() => window.wallDebug.cards()')
+        page.evaluate("() => window.wallDebug.showCard('countdown')")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(OUT / 'tarjeta-countdown.png'))
+        card_shots.append(OUT / 'tarjeta-countdown.png')
+        overflow_c = page.evaluate("[...document.querySelectorAll('.wall > *')].some(e => !e.hidden && e.getBoundingClientRect().bottom > innerHeight + 1)")
+        results['overflow_with_cards'] = overflow_c
+        ctx.close()
+        sheet = Image.new('RGB', (1080 * 2, 810 * ((len(card_shots) + 1) // 2)), (0, 0, 0))
+        for i, pth in enumerate(card_shots):
+            sheet.paste(Image.open(pth).resize((1080, 810)), ((i % 2) * 1080, (i // 2) * 810))
+        sheet.save(OUT / 'tarjetas.png')
+
         ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ))
         results['night_visible'] = page.is_visible('#night')
+        results['night_clock_width_ratio'] = round(page.evaluate("document.querySelector('#nightClock span').getBoundingClientRect().width / innerWidth"), 2)
         page.screenshot(path=str(OUT / '5-modo-noche.png'))
         page.mouse.click(500, 400)
         page.wait_for_timeout(200)
         results['night_after_tap'] = page.is_visible('#night')
         ctx.close()
 
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080))
+        page.screenshot(path=str(OUT / '5b-modo-noche-vertical.png'))
+        results['night_portrait_height_ratio'] = round(page.evaluate("document.getElementById('nightClock').getBoundingClientRect().height / innerHeight"), 2)
+        ctx.close()
+
         ctx, page = open_at(day, viewport=(810, 1080))
+        page.wait_for_timeout(600)
         page.screenshot(path=str(OUT / '6-vertical.png'))
         overflow = page.evaluate("document.documentElement.scrollHeight > innerHeight || [...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
         results['portrait_overflow'] = overflow
@@ -220,7 +302,10 @@ def main():
           and not results['portrait_overflow'] and not results['landscape_overflow']
           and results['stored_photo_w_h_bytes'][0] == 2160
           and results['auto_scene_for_rain_code'] == 'lluvia' and results['auto_scene_clear_night'] == 'estrellas'
-          and results['scene_off'] == 'nada')
+          and results['scene_off'] == 'nada'
+          and set(['sunset', 'boat', 'air', 'prices', 'sky']) <= set(results['cards'])
+          and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
+          and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 
