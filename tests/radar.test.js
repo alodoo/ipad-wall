@@ -81,6 +81,24 @@ test('specks and tiny patches do not count as rain', async () => {
   assert.equal(solid[237 * RADAR.size + 237], 0, 'small echo next to the radar is clutter');
 });
 
+test('a wide patch of very light echo is drawn but is not rain for the words', async () => {
+  const { solidRain } = await import('../js/radar.js');
+  const levels = new Uint8Array(RADAR.size * RADAR.size);
+  const h = project(39.4699, -0.3763);
+  for (let y = Math.round(h.y) - 5; y < Math.round(h.y) + 5; y++) for (let x = Math.round(h.x) - 30; x < Math.round(h.x) - 20; x++) levels[y * RADAR.size + x] = 1;
+  const kept = solidRain(levels);
+  assert.equal(kept[Math.round(h.y) * RADAR.size + Math.round(h.x) - 25], 1, 'drawn');
+  assert.equal(radarSummary([{ t: 0, runs: encodeLevels(levels) }], { lat: 39.4699, lon: -0.3763 }).nearestKm, null, 'not rain');
+});
+
+test('light rain joined to very light echo makes a patch big enough', async () => {
+  const { solidRain } = await import('../js/radar.js');
+  const lv = new Uint8Array(RADAR.size * RADAR.size);
+  for (let y = 100; y < 104; y++) for (let x = 300; x < 304; x++) lv[y * RADAR.size + x] = 1;
+  for (let x = 304; x < 307; x++) lv[101 * RADAR.size + x] = 2;
+  assert.equal(solidRain(lv)[101 * RADAR.size + 305], 2);
+});
+
 test('a real shower over the radar is kept', async () => {
   const { solidRain } = await import('../js/radar.js');
   const lv = new Uint8Array(RADAR.size * RADAR.size);

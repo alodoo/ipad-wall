@@ -95,14 +95,15 @@ export function extractEchoes(rgba, width) {
 }
 
 /**
- * Rain pixels (level ≥ 2) in patches of at least `min` pixels (about km²). Specks do not count, and neither do
- * small patches next to the radar itself, where it sees echoes from the ground and the sea.
+ * Echo patches of at least `min` pixels (about km²), very light ones (12 dBZ) included so the map shows what
+ * AEMET shows. Specks do not count, and neither do small patches next to the radar itself, where it sees
+ * echoes from the ground and the sea. What counts as rain for the words is level ≥ 2 inside these patches.
  */
 export function solidRain(levels, min = 15, clutterKm = 15, clutterMin = 60) {
   const N = RADAR.size, keep = new Uint8Array(levels.length), seen = new Uint8Array(levels.length);
   const near = clutterKm / RADAR.kmPerPx;
   for (let s = 0; s < levels.length; s++) {
-    if (seen[s] || levels[s] < 2) continue;
+    if (seen[s] || !levels[s]) continue;
     const blob = [s];
     seen[s] = 1;
     let sx = 0, sy = 0;
@@ -110,7 +111,7 @@ export function solidRain(levels, min = 15, clutterKm = 15, clutterMin = 60) {
       const at = blob[k], x = at % N;
       sx += x; sy += (at / N) | 0;
       for (const n of [x > 0 ? at - 1 : -1, x < N - 1 ? at + 1 : -1, at - N, at + N]) {
-        if (n >= 0 && n < levels.length && !seen[n] && levels[n] >= 2) { seen[n] = 1; blob.push(n); }
+        if (n >= 0 && n < levels.length && !seen[n] && levels[n]) { seen[n] = 1; blob.push(n); }
       }
     }
     if (blob.length < min) continue;
