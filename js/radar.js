@@ -22,8 +22,9 @@ export function levelOf(r, g, b) {
 
 /**
  * Echo levels (0 none, 1…11) for the 480×480 map from the picture's RGBA pixels.
- * A yellow pixel is rain only where rain surrounds it; a thin yellow line on black is coast or border.
- * Where a line crosses rain, it takes the rain around it.
+ * Coast and province lines are the same yellow as 48 dBZ. Real 48 dBZ rain always has other rain colours
+ * around it, so yellow only counts as rain with rain of another colour within 3 px, or when it fills a thick
+ * patch joined to such pixels. A thin line crossing rain takes the rain around it. Lone pixels are dropped.
  */
 export function extractEchoes(rgba, width) {
   const N = RADAR.size;
@@ -37,10 +38,27 @@ export function extractEchoes(rgba, width) {
       raw[y * N + x] = levelOf(rgba[i], rgba[i + 1], rgba[i + 2]);
     }
   }
+  // non-yellow rain within ±3 px, from a summed-area table
+  const colour = new Uint32Array((N + 1) * (N + 1));
+  for (let y = 0; y < N; y++) {
+    let row = 0;
+    for (let x = 0; x < N; x++) {
+      const v = raw[y * N + x];
+      row += v && v !== YELLOW ? 1 : 0;
+      colour[(y + 1) * (N + 1) + x + 1] = colour[y * (N + 1) + x + 1] + row;
+    }
+  }
+  const around = (x, y, r) => {
+    const x0 = Math.max(0, x - r), y0 = Math.max(0, y - r), x1 = Math.min(N, x + r + 1), y1 = Math.min(N, y + r + 1);
+    return colour[y1 * (N + 1) + x1] - colour[y0 * (N + 1) + x1] - colour[y1 * (N + 1) + x0] + colour[y0 * (N + 1) + x0];
+  };
   const out = raw.slice();
+  const thick = new Uint8Array(N * N); // yellow that could be the inside of a big 48 dBZ patch
+  const queue = [];
   for (let y = 1; y < N - 1; y++) {
     for (let x = 1; x < N - 1; x++) {
-      if (raw[y * N + x] !== YELLOW) continue;
+      const at = y * N + x;
+      if (raw[at] !== YELLOW) continue;
       let yellow = 0;
       const others = [];
       for (let dy = -1; dy <= 1; dy++) {
@@ -51,12 +69,56 @@ export function extractEchoes(rgba, width) {
           else if (v) others.push(v);
         }
       }
-      if (yellow >= 5 || (others.length && yellow >= 2 && others.some((v) => v >= 6))) continue; // a patch of 48 dBZ
-      if (others.length >= 3) { others.sort((a, b) => a - b); out[y * N + x] = others[others.length >> 1]; } // line through rain
-      else out[y * N + x] = 0; // coast or border line
+      out[at] = 0;
+      if (others.length >= 3 && yellow <= 3) { others.sort((a, b) => a - b); out[at] = others[others.length >> 1]; } // line through rain
+      else if (around(x, y, 3) >= 3) { out[at] = YELLOW; queue.push(at); } // 48 dBZ next to other rain
+      else if (yellow >= 4) thick[at] = 1;
     }
   }
-  return out;
+  while (queue.length) { // grow 48 dBZ into thick yellow joined to it
+    const at = queue.pop();
+    for (const n of [at - 1, at + 1, at - N, at + N]) {
+      if (thick[n]) { thick[n] = 0; out[n] = YELLOW; queue.push(n); }
+    }
+  }
+  const clean = out.slice();
+  for (let y = 1; y < N - 1; y++) {
+    for (let x = 1; x < N - 1; x++) {
+      const at = y * N + x;
+      if (!out[at]) continue;
+      let n = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && out[(y + dy) * N + x + dx]) n++;
+      if (n < 2) clean[at] = 0;
+    }
+  }
+  return clean;
+}
+
+/**
+ * Rain pixels (level ≥ 2) in patches of at least `min` pixels (about km²). Specks do not count, and neither do
+ * small patches next to the radar itself, where it sees echoes from the ground and the sea.
+ */
+export function solidRain(levels, min = 15, clutterKm = 15, clutterMin = 60) {
+  const N = RADAR.size, keep = new Uint8Array(levels.length), seen = new Uint8Array(levels.length);
+  const near = clutterKm / RADAR.kmPerPx;
+  for (let s = 0; s < levels.length; s++) {
+    if (seen[s] || levels[s] < 2) continue;
+    const blob = [s];
+    seen[s] = 1;
+    let sx = 0, sy = 0;
+    for (let k = 0; k < blob.length; k++) {
+      const at = blob[k], x = at % N;
+      sx += x; sy += (at / N) | 0;
+      for (const n of [x > 0 ? at - 1 : -1, x < N - 1 ? at + 1 : -1, at - N, at + N]) {
+        if (n >= 0 && n < levels.length && !seen[n] && levels[n] >= 2) { seen[n] = 1; blob.push(n); }
+      }
+    }
+    if (blob.length < min) continue;
+    const byRadar = Math.hypot(sx / blob.length - RADAR.cx, sy / blob.length - RADAR.cy) < near;
+    if (byRadar && blob.length < clutterMin) continue;
+    for (const at of blob) keep[at] = levels[at];
+  }
+  return keep;
 }
 
 /** Picture pixel for a place (local equirectangular around the radar, good to a pixel over the disk). */
@@ -131,7 +193,7 @@ function massCentre(levels, home, radiusPx) {
 export function radarSummary(frames, place) {
   if (!frames.length) return null;
   const home = project(place.lat, place.lon);
-  const newest = decodeLevels(frames[frames.length - 1].runs);
+  const newest = solidRain(decodeLevels(frames[frames.length - 1].runs));
   const N = RADAR.size;
   let best = Infinity, bx = 0, by = 0;
   for (let i = 0; i < newest.length; i++) {
@@ -151,7 +213,7 @@ export function radarSummary(frames, place) {
   const oldest = frames[0];
   if (frames.length >= 3 && frames[frames.length - 1].t - oldest.t >= 25 * 60000) {
     const radius = 150 / RADAR.kmPerPx;
-    const a = massCentre(decodeLevels(oldest.runs), home, radius), b = massCentre(newest, home, radius);
+    const a = massCentre(solidRain(decodeLevels(oldest.runs)), home, radius), b = massCentre(newest, home, radius);
     if (a && b) {
       const mx = (b.x - a.x) * RADAR.kmPerPx, myNorth = (a.y - b.y) * RADAR.kmPerPx;
       if (Math.hypot(mx, myNorth) >= 4) {
@@ -199,7 +261,7 @@ export async function fetchRadarFrame(scriptUrl, now = Date.now()) {
   c.width = bmp.width; c.height = bmp.height;
   const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(bmp, 0, 0);
-  const levels = extractEchoes(g.getImageData(0, 0, bmp.width, Math.min(bmp.height, RADAR.size)).data, bmp.width);
+  const levels = solidRain(extractEchoes(g.getImageData(0, 0, bmp.width, Math.min(bmp.height, RADAR.size)).data, bmp.width));
   return { t: now, runs: encodeLevels(levels) };
 }
 
@@ -229,7 +291,7 @@ export function paintRadar(card, frames, place, coast, fmt = (t) => new Date(t).
   canvas.width = W; canvas.height = H;
   const g = canvas.getContext('2d');
   const images = frames.map((f) => {
-    const levels = decodeLevels(f.runs), img = g.createImageData(W, H), d = img.data, N = RADAR.size;
+    const levels = solidRain(decodeLevels(f.runs)), img = g.createImageData(W, H), d = img.data, N = RADAR.size;
     for (let y = 0; y < H; y++) {
       const iy = Math.round(home.y + (y - hy) * s);
       if (iy < 0 || iy >= N) continue;

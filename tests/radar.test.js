@@ -37,7 +37,8 @@ test('a rain cell with a 48 dBZ core keeps its core', () => {
   for (let y = 210; y < 220; y++) for (let x = 310; x < 320; x++) put(px, x, y, YEL); // 48 dBZ core
   const lv = extractEchoes(px, W);
   assert.equal(level(lv, 315, 215), 7);
-  assert.equal(level(lv, 310, 210), 7, 'core edge stays rain');
+  assert.equal(level(lv, 314, 210), 7, 'core edge stays 48 dBZ');
+  assert.ok(level(lv, 310, 210) >= 6, 'core corner stays rain');
   assert.equal(level(lv, 302, 202), 6);
 });
 
@@ -48,6 +49,43 @@ test('a coast line crossing light rain takes the rain around it', () => {
   const lv = extractEchoes(px, W);
   assert.equal(level(lv, 120, 120), 3);
   assert.equal(level(lv, 95, 120), 0, 'line outside the rain stays out');
+});
+
+test('a thick junction of coast lines with no rain around is not rain', () => {
+  const px = blank();
+  for (let x = 150; x < 200; x++) put(px, x, 300, YEL);
+  for (let y = 280; y < 320; y++) put(px, 170, y, YEL);
+  for (let y = 299; y <= 301; y++) for (let x = 169; x <= 172; x++) put(px, x, y, YEL); // a thick knot
+  const lv = extractEchoes(px, W);
+  let n = 0; for (const v of lv) if (v) n++;
+  assert.equal(n, 0);
+});
+
+test('a big 48 dBZ patch is filled even far from its edge', () => {
+  const px = blank();
+  for (let y = 100; y < 160; y++) for (let x = 100; x < 160; x++) put(px, x, y, PALETTE[7]); // 54 dBZ ring
+  for (let y = 104; y < 156; y++) for (let x = 104; x < 156; x++) put(px, x, y, YEL);
+  const lv = extractEchoes(px, W);
+  assert.equal(level(lv, 130, 130), 7);
+});
+
+test('specks and tiny patches do not count as rain', async () => {
+  const { solidRain } = await import('../js/radar.js');
+  const lv = new Uint8Array(RADAR.size * RADAR.size);
+  lv[100 * RADAR.size + 100] = 5; // speck
+  for (let y = 100; y < 104; y++) for (let x = 300; x < 304; x++) lv[y * RADAR.size + x] = 4; // 16 px patch, far from the radar
+  for (let y = 236; y < 239; y++) for (let x = 236; x < 240; x++) lv[y * RADAR.size + x] = 3; // 12 px right by the radar
+  const solid = solidRain(lv);
+  assert.equal(solid[100 * RADAR.size + 100], 0);
+  assert.equal(solid[101 * RADAR.size + 301], 4);
+  assert.equal(solid[237 * RADAR.size + 237], 0, 'small echo next to the radar is clutter');
+});
+
+test('a real shower over the radar is kept', async () => {
+  const { solidRain } = await import('../js/radar.js');
+  const lv = new Uint8Array(RADAR.size * RADAR.size);
+  for (let y = 230; y < 240; y++) for (let x = 230; x < 240; x++) lv[y * RADAR.size + x] = 4; // 100 px
+  assert.equal(solidRain(lv)[235 * RADAR.size + 235], 4);
 });
 
 test('nothing is read outside the radar disk or in the legend band', () => {
