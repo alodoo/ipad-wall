@@ -359,7 +359,7 @@ export function createAmbient(canvas) {
   function drawSun() {
     const big = Math.min(w, h);
     const cx = sunPath?.x ?? w * (w > h ? 0.8 : 0.74);
-    const cy = sunPath ? Math.min(h * 0.2, sunPath.horizon * 0.4) : h * (w > h ? 0.2 : 0.15);
+    const cy = sunPath?.y ?? (sunPath ? Math.min(h * 0.2, sunPath.horizon * 0.4) : h * (w > h ? 0.2 : 0.15));
     const pulse = 1 + Math.sin(time * 0.6) * 0.04;
     const gs = big * 1.05 * pulse;
     ctx.drawImage(cache.glow, cx - gs / 2, cy - gs / 2, gs, gs);

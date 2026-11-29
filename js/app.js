@@ -77,6 +77,7 @@ window.wallDebug = {
   cards: () => state.cards.map((c) => c.id),
   showCard: (id) => { const i = state.cards.findIndex((c) => c.id === id); if (i >= 0) showCard(i, false); return i >= 0; },
   current: () => state.cards[state.cardIndex]?.id,
+  sunPath: () => state.sunPath,
   nightView: () => (globe.ok ? state.nightView : 'clock'),
   globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset() }),
 };
@@ -258,14 +259,17 @@ function updateSunPath() {
   const landscape = innerWidth > innerHeight;
   const range = document.createRange();
   range.selectNodeContents($('clock'));
-  const nowIcon = $('nowIcon').getBoundingClientRect();
-  const clockRight = Math.max(range.getBoundingClientRect().right, nowIcon.width ? nowIcon.right : 0);
+  const digits = range.getBoundingClientRect();
+  const row = document.querySelector('.clock-row').getBoundingClientRect();
   const side = document.querySelector('.side').getBoundingClientRect();
   const hours = $('hours').getBoundingClientRect();
+  const nowTop = document.querySelector('.now').getBoundingClientRect().top;
   if (!hours.height) return;
-  ambient.setSunPath(landscape
-    ? { x: (clockRight + side.left) / 2, horizon: hours.top - 2 }
-    : { x: (clockRight + innerWidth) / 2, horizon: side.top - 6 });
+  // landscape: under the weather icon, in the open sky right of the temperature; portrait: right of the icon
+  state.sunPath = landscape
+    ? { x: (digits.right + side.left) / 2, y: (row.bottom + nowTop) / 2, horizon: hours.top - 2 }
+    : { x: (row.right + innerWidth) / 2, horizon: side.top - 6 };
+  ambient.setSunPath(state.sunPath);
 }
 
 /* ---------- AEMET warnings ---------- */

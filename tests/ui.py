@@ -460,6 +460,29 @@ def main():
                 page.screenshot(path=str(OUT / '1b-icono-reloj.png'))
             ctx.close()
         results['now_icon'] = icon_checks
+        # on a sunny day the animated sun sits in open sky: not on the icon, the time, the temperature or the cards
+        sun_checks = {}
+        for vp in ((1080, 810), (810, 1080)):
+            ctx, page = open_at(dt.datetime(2026, 11, 28, 12, 30, tzinfo=TZ), viewport=vp, code=0)
+            page.wait_for_timeout(600)
+            sun_checks[f'{vp[0]}x{vp[1]}'] = page.evaluate("""(() => {
+                const p = window.wallDebug.sunPath();
+                if (!p) return 'no path';
+                const r = Math.min(innerWidth, innerHeight) * 0.058;
+                const y = p.y ?? Math.min(innerHeight * 0.2, p.horizon * 0.4);
+                const sun = { left: p.x - r, right: p.x + r, top: y - r, bottom: y + r };
+                const box = (els) => { const rs = els.map((e) => e.getBoundingClientRect()).filter((b) => b.width);
+                    return { left: Math.min(...rs.map((b) => b.left)), right: Math.max(...rs.map((b) => b.right)), top: Math.min(...rs.map((b) => b.top)), bottom: Math.max(...rs.map((b) => b.bottom)) }; };
+                const text = (el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect(); };
+                const hit = (b) => b.right > sun.left && b.left < sun.right && b.bottom > sun.top && b.top < sun.bottom;
+                const things = { icon: box([...document.querySelectorAll('#nowIcon svg *')]), clock: text(document.getElementById('clock')),
+                    temp: text(document.getElementById('temp')), cond: text(document.getElementById('cond')), cards: document.querySelector('.side').getBoundingClientRect() };
+                return Object.entries(things).filter(([, b]) => hit(b)).map(([k]) => k);
+            })()""")
+            if vp == (1080, 810):
+                page.screenshot(path=str(OUT / '1c-sol-con-icono.png'))
+            ctx.close()
+        results['sun_clear'] = sun_checks
         ctx, page = open_at(dt.datetime(2026, 11, 28, 17, 30, tzinfo=TZ), code=0)
         results['scene_at_sunset_clear'] = page.get_attribute('#ambient', 'data-scene')
         page.wait_for_timeout(500)
@@ -559,6 +582,7 @@ def main():
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and results['auto_update']
           and all(isinstance(v, dict) and v['clear'] and v['centred'] and v['size'] > 60 for v in results['now_icon'].values())
+          and all(v == [] for v in results['sun_clear'].values())
           and results['boat_art_overlap'] == [] and results['boat_art_hits'] == {} and results['boat_art_level'].startswith('boat-art ')
           and results['shell_first_temp'] != '--' and results['shell_swap']['gaps'] == 0
           and results['shell_swap']['samples'] > 10 and 'nueva-version' in results['shell_swap']['src']
