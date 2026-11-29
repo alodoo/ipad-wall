@@ -308,6 +308,27 @@ body.has-photos .scrim {
   z-index: 5;
 }
 .night[hidden] { display: none; }
+.night { touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.night.out-up, .night.out-down { opacity: 0 !important; transition: opacity 0.38s ease-in, transform 0.38s ease-in; }
+.night.out-up { transform: translateY(-10%); }
+.night.out-down { transform: translateY(10%); }
+
+/* Night with the globe: Earth on the left, time and line on the right (portrait: Earth on top) */
+.globe {
+  --d: min(74vh, 50vw);
+  position: absolute;
+  width: calc(var(--d) * 1.22);
+  height: calc(var(--d) * 1.22);
+  left: calc(29vw - var(--d) * 0.61);
+  top: calc(50vh - var(--d) * 0.61);
+  opacity: 0;
+  transform: scale(0.86);
+  transition: opacity 0.6s ease, transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  pointer-events: none;
+}
+.night.view-globe .globe.ready { opacity: 1; transform: none; }
+.night.view-globe .night-inner { position: absolute; left: 58vw; right: 4vw; top: 50%; transform: translateY(-50%); row-gap: 3vh; }
+.night.view-globe .night-line { font-size: clamp(16px, 3vh, 28px); max-width: none; }
 .night-inner { display: grid; justify-items: center; row-gap: 2vh; }
 .night { transition: opacity 1s linear; }
 .night-line {
@@ -330,6 +351,11 @@ body.has-photos .scrim {
   color: #5e4a3a;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+@media (orientation: portrait) {
+  .globe { --d: min(84vw, 52vh); left: calc(50vw - var(--d) * 0.61); top: calc(32vh - var(--d) * 0.61); }
+  .night.view-globe .night-inner { left: 6vw; right: 6vw; top: auto; bottom: 9vh; transform: none; }
 }
 
 /* Settings */

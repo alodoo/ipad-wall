@@ -10,6 +10,8 @@ import { loadSettings, saveSettings } from './settings.js';
 import { icon, moonIcon } from './icons.js';
 import { sceneFor, presetScene, twilightFor } from './scene.js';
 import { createAmbient } from './ambient.js';
+import { createGlobe } from './globe.js';
+import { swipeKind, nextNightView } from './earth.js';
 import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, cardOrder } from './cards.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
@@ -41,12 +43,15 @@ const state = {
   cards: [],
   cardIndex: 0,
   cardTimer: null,
+  nightView: (() => { try { return localStorage.getItem('ipad-wall:nightView') === 'clock' ? 'clock' : 'globe'; } catch { return 'globe'; } })(),
 };
 
 const now = () => new Date();
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const marina = () => MARINAS.find((m) => m.id === state.settings.marina) ?? MARINAS[0];
 const ambient = createAmbient($('ambient'));
+const globe = createGlobe($('globe'), { dayUrl: 'img/earth-day.jpg', nightUrl: 'img/earth-night.jpg' });
+globe.setPlace(state.settings.place);
 
 function applyAmbient() {
   const mode = state.settings.ambient;
@@ -71,6 +76,8 @@ window.wallDebug = {
   cards: () => state.cards.map((c) => c.id),
   showCard: (id) => { const i = state.cards.findIndex((c) => c.id === id); if (i >= 0) showCard(i, false); return i >= 0; },
   current: () => state.cards[state.cardIndex]?.id,
+  nightView: () => (globe.ok ? state.nightView : 'clock'),
+  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset() }),
 };
 
 /* ---------- weather ---------- */
@@ -381,21 +388,70 @@ function renderNightLine(t = now()) {
   $('nightLine').innerHTML = parts.join('');
 }
 
+function nightViewNow() {
+  return globe.ok ? state.nightView : 'clock';
+}
+
 function renderNightClock(t = now()) {
   const el = $('nightClock');
   const [hh, mm] = fmtTime(t).split(':');
   const portrait = innerHeight > innerWidth;
-  el.innerHTML = portrait ? `<span>${hh}</span><span>${mm}</span>` : `<span>${hh}:${mm}</span>`;
+  const withGlobe = nightViewNow() === 'globe';
+  const rows = portrait && !withGlobe ? 2 : 1;
+  el.innerHTML = rows === 2 ? `<span>${hh}</span><span>${mm}</span>` : `<span>${hh}:${mm}</span>`;
   renderNightLine(t);
   if ($('night').hidden) return;
-  // measure at 100px, then scale to ~94 % of the width, leaving room for the line underneath
+  // measure at 100px, then scale to the space this view gives the time
   el.style.fontSize = '100px';
   const w = Math.max(...[...el.children].map((c) => c.getBoundingClientRect().width)) || 1;
-  const rows = portrait ? 2 : 1;
-  const line = $('nightLine').getBoundingClientRect().height;
-  const byWidth = (100 * innerWidth * 0.94) / w;
-  const byHeight = (innerHeight * 0.94 - (line ? line + innerHeight * 0.04 : 0)) / (0.82 * rows);
-  el.style.fontSize = `${Math.floor(Math.min(byWidth, byHeight))}px`;
+  let size;
+  if (withGlobe) {
+    const col = el.parentElement.clientWidth || innerWidth * 0.38;
+    size = Math.min((100 * col) / w, (innerHeight * (portrait ? 0.2 : 0.34)) / 0.82);
+  } else {
+    const line = $('nightLine').getBoundingClientRect().height;
+    const byWidth = (100 * innerWidth * 0.94) / w;
+    const byHeight = (innerHeight * 0.94 - (line ? line + innerHeight * 0.04 : 0)) / (0.82 * rows);
+    size = Math.min(byWidth, byHeight);
+  }
+  el.style.fontSize = `${Math.floor(size)}px`;
+}
+
+/** Put the night layer in its current view; with animate, the time grows or shrinks into place. */
+function applyNightView(animate) {
+  const night = $('night');
+  const view = nightViewNow();
+  const clock = $('nightClock'), line = $('nightLine');
+  const before = animate ? clock.getBoundingClientRect() : null;
+  night.classList.toggle('view-globe', view === 'globe');
+  night.classList.toggle('view-clock', view === 'clock');
+  renderNightClock();
+  globe.setActive(!night.hidden && view === 'globe');
+  if (!before || !clock.animate) return;
+  const after = clock.getBoundingClientRect();
+  if (before.width && after.width) {
+    const from = `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width})`;
+    clock.animate([{ transform: from, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }],
+      { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  }
+  line.animate([{ opacity: 0 }, { opacity: 0 }, { opacity: 1 }], { duration: 800, easing: 'ease-out' });
+}
+
+function setNightView(view) {
+  state.nightView = view;
+  try { localStorage.setItem('ipad-wall:nightView', view); } catch { /* private mode */ }
+  applyNightView(true);
+}
+
+/** Swipe up or down: the night layer slides away and the wall stays on for a minute. */
+function unlockNight(kind) {
+  const el = $('night');
+  el.classList.add(kind === 'up' ? 'out-up' : 'out-down');
+  setTimeout(() => {
+    state.wakeUntil = Date.now() + WAKE_FOR;
+    renderNight();
+    el.classList.remove('out-up', 'out-down');
+  }, 380);
 }
 
 function renderNight() {
@@ -409,7 +465,7 @@ function renderNight() {
   const show = dark || fade > 0;
   if (show === el.hidden) {
     el.hidden = !show;
-    if (show) renderNightClock();
+    if (show) applyNightView(false); else globe.setActive(false);
   }
   el.style.opacity = dark ? '1' : fade > 0 ? String(fade) : '';
   document.body.classList.toggle('is-night', dark);
@@ -417,12 +473,42 @@ function renderNight() {
   if (dark) ambient.pause(); else ambient.resume();
 }
 
+// night gestures: left/right switch views, up/down unlock, a drag that starts on the globe turns it
+let nightGesture = null;
 $('night').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
-  state.wakeUntil = Date.now() + WAKE_FOR;
-  renderNight();
+  nightGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, mode: null,
+    onGlobe: nightViewNow() === 'globe' && globe.hit(e.clientX, e.clientY) };
+  try { $('night').setPointerCapture(e.pointerId); } catch { /* not supported */ }
 });
-addEventListener('resize', () => { renderNightClock(); renderAgenda(); updateSunPath(); });
+$('night').addEventListener('pointermove', (e) => {
+  const g = nightGesture;
+  if (!g || e.pointerId !== g.id) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.mode && Math.hypot(dx, dy) > 10) {
+    g.mode = g.onGlobe && Math.abs(dx) >= Math.abs(dy) ? 'spin' : 'swipe';
+    if (g.mode === 'spin') globe.grab();
+  }
+  if (g.mode === 'spin') globe.dragBy(e.clientX - g.lastX);
+  g.lastX = e.clientX;
+});
+function endNightGesture(e, cancelled) {
+  const g = nightGesture;
+  if (!g || e.pointerId !== g.id) return;
+  nightGesture = null;
+  if (g.mode === 'spin') { globe.release(); return; }
+  if (cancelled) return;
+  const next = nextNightView(nightViewNow(), swipeKind(e.clientX - g.x, e.clientY - g.y), { globe: globe.ok });
+  if (next.unlock) unlockNight(e.clientY - g.y < 0 ? 'up' : 'down');
+  else if (next.view !== nightViewNow()) setNightView(next.view);
+}
+$('night').addEventListener('pointerup', (e) => endNightGesture(e, false));
+$('night').addEventListener('pointercancel', (e) => endNightGesture(e, true));
+// while unlocked at night, any touch keeps the wall on a little longer
+document.addEventListener('pointerdown', () => {
+  if (Date.now() <= state.wakeUntil) state.wakeUntil = Date.now() + WAKE_FOR;
+}, true);
+addEventListener('resize', () => { renderNightClock(); globe.redraw(); renderAgenda(); updateSunPath(); });
 
 /* ---------- photos ---------- */
 
@@ -632,6 +718,7 @@ async function runPlaceSearch() {
       b.innerHTML = `${escapeHtml(p.name)}<small>${escapeHtml(p.region)}</small>`;
       b.addEventListener('click', () => {
         state.settings.place = p;
+        globe.setPlace(p);
         saveSettings(state.settings);
         fillSettings();
         list.innerHTML = '';

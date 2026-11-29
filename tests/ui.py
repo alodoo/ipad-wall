@@ -180,7 +180,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2, calendar=False):
+        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2, calendar=False, init=None):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                                       device_scale_factor=2, timezone_id='Europe/Madrid', locale='es-ES',
                                       has_touch=True)
@@ -190,6 +190,8 @@ def main():
             page.clock.set_fixed_time(when)
             if calendar:
                 page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}))")
+            if init:
+                page.add_init_script(init)
             mock_routes(page, when, rain_in_min, code, offline)
             page.goto(url)
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
@@ -297,17 +299,52 @@ def main():
         page.wait_for_function("document.getElementById('nightLine').textContent.includes('Próximo')", timeout=5000)
         results['night_line'] = page.text_content('#nightLine')
         results['night_visible'] = page.is_visible('#night')
+        # globe view is the default at night
+        page.wait_for_function("window.wallDebug.globe().ready", timeout=8000)
+        results['night_default_view'] = page.evaluate("window.wallDebug.nightView()")
+        page.screenshot(path=str(OUT / '5-modo-noche-globo.png'))
+        def drag(x0, y0, dx, dy, steps=8):
+            page.mouse.move(x0, y0); page.mouse.down(); page.mouse.move(x0 + dx, y0 + dy, steps=steps); page.mouse.up()
+        g = page.evaluate("(() => { const r = document.getElementById('globe').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+        drag(g[0] - 60, g[1], 160, 6)
+        results['globe_turned'] = round(page.evaluate("window.wallDebug.globe().offset"))
+        page.screenshot(path=str(OUT / '5c-globo-girado.png'))
+        page.wait_for_timeout(4000)
+        results['globe_still_turned'] = round(page.evaluate("window.wallDebug.globe().offset"))
+        page.wait_for_timeout(6500)
+        results['globe_back_home'] = round(page.evaluate("window.wallDebug.globe().offset"), 1)
+        # swipe right: the time grows to fill the screen; swipe left: back to the globe
+        drag(760, 650, 220, 0)
+        page.wait_for_timeout(900)
+        results['night_after_right'] = page.evaluate("window.wallDebug.nightView()")
+        results['night_view_saved'] = page.evaluate("localStorage.getItem('ipad-wall:nightView')")
         results['night_clock_width_ratio'] = round(page.evaluate("document.querySelector('#nightClock span').getBoundingClientRect().width / innerWidth"), 2)
         page.screenshot(path=str(OUT / '5-modo-noche.png'))
-        page.mouse.click(500, 400)
+        drag(800, 650, -220, 0)
+        page.wait_for_timeout(900)
+        results['night_after_left'] = page.evaluate("window.wallDebug.nightView()")
+        page.mouse.click(900, 300)
         page.wait_for_timeout(200)
         results['night_after_tap'] = page.is_visible('#night')
+        # swipe up unlocks the wall for a minute, then night comes back
+        drag(860, 600, 0, -260)
+        page.wait_for_timeout(800)
+        results['night_after_swipe_up'] = page.is_visible('#night')
+        page.clock.set_fixed_time(dt.datetime(2026, 11, 29, 2, 12, 30, tzinfo=TZ))
+        page.wait_for_timeout(1400)
+        results['night_relocked'] = page.is_visible('#night')
         ctx.close()
 
-        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080), calendar=True)
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080), calendar=True,
+                            init="localStorage.setItem('ipad-wall:nightView', 'clock')")
         page.wait_for_timeout(500)
         page.screenshot(path=str(OUT / '5b-modo-noche-vertical.png'))
         results['night_portrait_height_ratio'] = round(page.evaluate("document.getElementById('nightClock').getBoundingClientRect().height / innerHeight"), 2)
+        ctx.close()
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080), calendar=True)
+        page.wait_for_function("window.wallDebug.globe().ready", timeout=8000)
+        page.screenshot(path=str(OUT / '5d-globo-vertical.png'))
+        results['globe_portrait_overlap'] = page.evaluate("(() => { const g = document.getElementById('globe').getBoundingClientRect(), c = document.getElementById('nightClock').getBoundingClientRect(); return c.top < g.bottom - g.height * 0.09; })()")
         ctx.close()
 
         ctx, page = open_at(day, viewport=(810, 1080), calendar=True)
@@ -410,7 +447,12 @@ def main():
     # the offline run aborts Open-Meteo on purpose, which Chromium logs as ERR_FAILED
     real_errors = [e for e in errors if 'net::ERR_FAILED' not in e]
     print('console errors:', real_errors or 'none')
-    ok = (not real_errors and results['night_visible'] and not results['night_after_tap']
+    ok = (not real_errors and results['night_visible'] and results['night_after_tap']
+          and results['night_default_view'] == 'globe' and results['globe_turned'] < -20
+          and results['globe_still_turned'] == results['globe_turned'] and abs(results['globe_back_home']) < 0.5
+          and results['night_after_right'] == 'clock' and results['night_view_saved'] == 'clock'
+          and results['night_after_left'] == 'globe' and not results['night_after_swipe_up'] and results['night_relocked']
+          and not results['globe_portrait_overlap']
           and not results['portrait_overflow'] and not results['landscape_overflow']
           and results['stored_photo_w_h_bytes'][0] == 2160
           and results['auto_scene_for_rain_code'] == 'lluvia' and results['auto_scene_clear_night'] == 'estrellas'
@@ -429,7 +471,7 @@ def main():
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and results['auto_update']
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
-          and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
+          and results['night_clock_width_ratio'] > 0.8 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 

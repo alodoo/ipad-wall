@@ -74,3 +74,14 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
 - AEMET warnings via MeteoAlarm, fetched by the same Apps Script (`?avisos=<zona>`, 10-min cache) because the
   feed has no CORS; most severe one shown as a coloured pill (+N), zone selectable.
 - `npm run stamp` before each push: versioned JS/CSS so a reload never mixes releases.
+
+## v6 (29 Nov 2026, approved in chat after mockups)
+- Night has two views. **Globe** (default): a WebGL Earth on the left (NASA day and city-lights textures,
+  real day/night terminator, white dot on the chosen place), clock and night line on the right
+  (portrait: globe on top). **Clock**: the existing giant clock.
+- Swipe right on the globe view → clock view, the clock grows to fill the screen (FLIP animation);
+  swipe left on the clock view → globe view, the clock shrinks back. The last view is remembered.
+- Swipe up or down → unlocks to the normal wall for 60 s (any touch extends it). A tap no longer unlocks.
+- Hold and drag the globe left/right to turn it; it stays 7 s after release, then turns back to the
+  place along the shortest way. A drag that starts mostly vertical counts as the unlock swipe.
+- Globe redraws only when needed (each minute, while dragging, while returning). No WebGL → clock view only.

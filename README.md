@@ -26,3 +26,7 @@ PLAYWRIGHT_BROWSERS_PATH=... python3 tests/ui.py /tmp/shots   # capturas a tama�
 ```
 
 Tipografía: Bricolage Grotesque (SIL Open Font License, ver `fonts/OFL.txt`).
+
+## Créditos
+
+Imágenes de la Tierra (día y luces nocturnas): NASA Visible Earth / Earth Observatory, dominio público.

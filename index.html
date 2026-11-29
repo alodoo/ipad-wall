@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="3d84a8a-mx151kmg">
+  <meta name="app-version" content="95046b2-mx1ldvdt">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=3d84a8a-mx151kmg","./js/ambient.js":"./js/ambient.js?v=3d84a8a-mx151kmg","./js/app.js":"./js/app.js?v=3d84a8a-mx151kmg","./js/cards.js":"./js/cards.js?v=3d84a8a-mx151kmg","./js/extras.js":"./js/extras.js?v=3d84a8a-mx151kmg","./js/icons.js":"./js/icons.js?v=3d84a8a-mx151kmg","./js/moon.js":"./js/moon.js?v=3d84a8a-mx151kmg","./js/photos.js":"./js/photos.js?v=3d84a8a-mx151kmg","./js/scene.js":"./js/scene.js?v=3d84a8a-mx151kmg","./js/settings.js":"./js/settings.js?v=3d84a8a-mx151kmg","./js/sky.js":"./js/sky.js?v=3d84a8a-mx151kmg","./js/time.js":"./js/time.js?v=3d84a8a-mx151kmg","./js/warnings.js":"./js/warnings.js?v=3d84a8a-mx151kmg","./js/weather.js":"./js/weather.js?v=3d84a8a-mx151kmg"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=3d84a8a-mx151kmg">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=95046b2-mx1ldvdt","./js/ambient.js":"./js/ambient.js?v=95046b2-mx1ldvdt","./js/app.js":"./js/app.js?v=95046b2-mx1ldvdt","./js/cards.js":"./js/cards.js?v=95046b2-mx1ldvdt","./js/earth.js":"./js/earth.js?v=95046b2-mx1ldvdt","./js/extras.js":"./js/extras.js?v=95046b2-mx1ldvdt","./js/globe.js":"./js/globe.js?v=95046b2-mx1ldvdt","./js/icons.js":"./js/icons.js?v=95046b2-mx1ldvdt","./js/moon.js":"./js/moon.js?v=95046b2-mx1ldvdt","./js/photos.js":"./js/photos.js?v=95046b2-mx1ldvdt","./js/scene.js":"./js/scene.js?v=95046b2-mx1ldvdt","./js/settings.js":"./js/settings.js?v=95046b2-mx1ldvdt","./js/sky.js":"./js/sky.js?v=95046b2-mx1ldvdt","./js/time.js":"./js/time.js?v=95046b2-mx1ldvdt","./js/warnings.js":"./js/warnings.js?v=95046b2-mx1ldvdt","./js/weather.js":"./js/weather.js?v=95046b2-mx1ldvdt"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=95046b2-mx1ldvdt">
   <!-- /stamp -->
 </head>
 <body>
@@ -96,6 +96,7 @@
   <div class="dim" id="dim" aria-hidden="true"></div>
 
   <div class="night" id="night" hidden>
+    <canvas class="globe" id="globe" aria-hidden="true"></canvas>
     <div class="night-inner">
       <p class="night-clock" id="nightClock"></p>
       <p class="night-line" id="nightLine"></p>
@@ -235,6 +236,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=3d84a8a-mx151kmg"></script>
+  <script type="module" src="js/app.js?v=95046b2-mx1ldvdt"></script>
 </body>
 </html>
