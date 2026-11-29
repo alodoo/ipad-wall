@@ -1,0 +1,98 @@
+// Google Calendar agenda, read from a small Apps Script web app in Alex's own Google account
+// (Google does not let a web page read a calendar directly). See docs/calendario.md.
+import { fmtTime } from './time.js';
+
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dayFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long' });
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Events from the script's JSON, sorted, with Date objects. Bad input gives []. */
+export function parseAgenda(json) {
+  const list = Array.isArray(json?.eventos) ? json.eventos : [];
+  return list
+    .map((e) => {
+      const start = new Date(e.inicio), end = new Date(e.fin);
+      if (Number.isNaN(start.getTime())) return null;
+      return {
+        title: String(e.titulo ?? '').trim() || '(sin título)',
+        start, end: Number.isNaN(end.getTime()) ? start : end,
+        allDay: !!e.todoElDia,
+        day: e.todoElDia ? (e.dia ?? ymd(start)) : ymd(start),
+        color: typeof e.color === 'string' ? e.color : null,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => (a.day === b.day ? (b.allDay - a.allDay) || (a.start - b.start) : a.day.localeCompare(b.day)));
+}
+
+function labelFor(day, now) {
+  const today = ymd(now);
+  const t = new Date(now); t.setDate(t.getDate() + 1);
+  if (day === today) return 'Hoy';
+  if (day === ymd(t)) return 'Mañana';
+  const [y, m, d] = day.split('-').map(Number);
+  return cap(dayFmt.format(new Date(y, m - 1, d)));
+}
+
+/** Upcoming events grouped by day ("Hoy", "Mañana", weekday), at most `max` lines. */
+export function agendaView(events, now, max = 4) {
+  const today = ymd(now);
+  const upcoming = events.filter((e) => (e.allDay ? e.day >= today : e.end > now));
+  const groups = [];
+  let shown = 0;
+  for (const e of upcoming) {
+    if (shown >= max) break;
+    let g = groups[groups.length - 1];
+    if (!g || g.day !== e.day) {
+      // never start a new day with only room for nothing
+      g = { day: e.day, label: labelFor(e.day, now), items: [] };
+      groups.push(g);
+    }
+    const ongoing = !e.allDay && e.start <= now && e.end > now;
+    g.items.push({ time: e.allDay ? 'Todo el día' : ongoing ? 'Ahora' : fmtTime(e.start), title: e.title, color: e.color, now: ongoing });
+    shown++;
+  }
+  return { groups, more: upcoming.length - shown };
+}
+
+/** For the night screen: the coming day's weather and its first event. */
+export function nightLine(forecast, events, now) {
+  const target = new Date(now);
+  if (now.getHours() >= 12) target.setDate(target.getDate() + 1);
+  const day = ymd(target);
+  const label = day === ymd(now) ? 'Hoy' : 'Mañana';
+  const w = forecast?.daily?.find((d) => ymd(d.date) === day);
+  const ofDay = events.filter((e) => e.day === day);
+  const timed = ofDay.find((e) => !e.allDay);
+  const first = timed ?? ofDay[0] ?? null;
+  return {
+    label,
+    code: w?.code ?? null,
+    max: w?.max ?? null,
+    event: first ? { time: first.allDay ? 'Todo el día' : fmtTime(first.start), title: first.title } : null,
+  };
+}
+
+/* ---------- fetching, with the last good copy kept for WiFi drops ---------- */
+
+const KEY = 'ipad-wall:agenda';
+
+export function loadCachedAgenda(url) {
+  try {
+    const c = JSON.parse(localStorage.getItem(KEY));
+    return c && c.url === url ? { events: parseAgenda(c.json), at: new Date(c.at) } : null;
+  } catch { return null; }
+}
+
+export async function fetchAgenda(url) {
+  const res = await fetch(url, { cache: 'no-store', redirect: 'follow' });
+  if (!res.ok) throw new Error(`Calendario ${res.status}`);
+  const json = await res.json();
+  if (!Array.isArray(json?.eventos)) throw new Error('Respuesta sin eventos');
+  try { localStorage.setItem(KEY, JSON.stringify({ url, at: Date.now(), json })); } catch { /* storage full */ }
+  return parseAgenda(json);
+}
+
+/** Only accept a published Apps Script web app address. */
+export const isScriptUrl = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(\?.*)?$/.test(String(u).trim());

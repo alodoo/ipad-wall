@@ -56,3 +56,10 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
 - Air card has the same traffic lights per row: air (≤40 verde, ≤60 ámbar), UV (<3, <6), pollen (bajo/moderado/alto);
   the headline names whatever is worst.
 - Cards can be swiped: left = next, right = previous, tap = next.
+
+## v4 (29 Nov 2026, options chosen in chat)
+- Agenda from Google Calendar, always visible in a light panel under the rotating card ("Hoy", "Mañana",
+  weekday), as many events as fit, "y N más". Data from an Apps Script web app in Alex's own Google account
+  (docs/calendario.md); a direct iCal fetch is blocked by CORS (checked). URL pasted in Ajustes, only stored on the iPad.
+- Night mode: under the giant clock, one dim line with the coming day's weather and its first event
+  ("Hoy" after midnight, "Mañana" before).

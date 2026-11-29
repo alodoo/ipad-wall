@@ -6,6 +6,7 @@ export const DEFAULTS = {
   ambient: 'auto',
   night: { on: true, from: '23:30', to: '07:30' },
   marina: 'rcnv',
+  calendarUrl: '',
   events: [],
   cards: { sunset: true, boat: true, air: true, prices: true, countdown: true },
 };
@@ -19,6 +20,7 @@ export function loadSettings() {
       ambient: s.ambient ?? DEFAULTS.ambient,
       night: { ...DEFAULTS.night, ...(s.night ?? {}) },
       marina: s.marina ?? DEFAULTS.marina,
+      calendarUrl: typeof s.calendarUrl === 'string' ? s.calendarUrl : '',
       events: Array.isArray(s.events) ? s.events : [],
       cards: { ...DEFAULTS.cards, ...(s.cards ?? {}) },
     };

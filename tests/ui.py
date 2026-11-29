@@ -88,6 +88,27 @@ def ree_mock(now):
     return {'included': [{'type': 'PVPC', 'attributes': {'values': vals}}]}
 
 
+CAL_URL = 'https://script.google.com/macros/s/TEST123abc/exec'
+
+
+def calendar_mock(when):
+    d0 = when.replace(hour=0, minute=0, second=0, microsecond=0)
+    def ev(day, h, m, mins, title, color='#7986CB'):
+        s = d0 + dt.timedelta(days=day, hours=h, minutes=m)
+        return {'titulo': title, 'inicio': s.isoformat(), 'fin': (s + dt.timedelta(minutes=mins)).isoformat(),
+                'todoElDia': False, 'color': color}
+    tomorrow = (d0 + dt.timedelta(days=1)).strftime('%Y-%m-%d')
+    return {'eventos': [
+        ev(0, 10, 30, 30, 'Dentista'),
+        ev(0, 15, 0, 90, 'Llamada con Marta', '#33B679'),
+        ev(0, 18, 0, 90, 'Pádel', '#F4511E'),
+        {'titulo': 'Cumple Ana', 'inicio': (d0 + dt.timedelta(days=1)).isoformat(),
+         'fin': (d0 + dt.timedelta(days=2)).isoformat(), 'todoElDia': True, 'dia': tomorrow, 'color': '#E67C73'},
+        ev(1, 9, 0, 60, 'Reunión equipo'),
+        ev(2, 12, 0, 60, 'Comida con papá', '#33B679'),
+    ]}
+
+
 def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
     def fulfill(route, payload):
         route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
@@ -105,6 +126,7 @@ def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
     page.route('https://marine-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, marine_mock(when)))
     page.route('https://air-quality-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, air_mock()))
     page.route('https://apidatos.ree.es/**', lambda r: r.abort() if offline else fulfill(r, ree_mock(when)))
+    page.route('https://script.google.com/**', lambda r: r.abort() if offline else fulfill(r, calendar_mock(when)))
     page.route('https://geocoding-api.open-meteo.com/**', lambda r: fulfill(r, {'results': [
         {'name': 'Paterna', 'latitude': 39.50, 'longitude': -0.44, 'admin2': 'Valencia', 'country': 'España'}]}))
 
@@ -142,7 +164,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2):
+        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2, calendar=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                                       device_scale_factor=2, timezone_id='Europe/Madrid', locale='es-ES',
                                       has_touch=True)
@@ -150,6 +172,8 @@ def main():
             page.on('console', lambda m: m.type == 'error' and errors.append(f'{when}: {m.text}'))
             page.on('pageerror', lambda e: errors.append(f'{when}: {e}'))
             page.clock.set_fixed_time(when)
+            if calendar:
+                page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}))")
             mock_routes(page, when, rain_in_min, code, offline)
             page.goto(url)
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
@@ -222,12 +246,23 @@ def main():
         results['swipe'] = swipes
         page.mouse.click(300, 300)
         page.click('#openSettings')
+        page.fill('#calUrl', 'https://example.com/not-a-script')
+        page.click('#calSave')
+        results['cal_bad_url'] = page.text_content('#calStatus')[:40]
+        page.fill('#calUrl', CAL_URL)
+        page.click('#calSave')
+        page.wait_for_function("document.getElementById('calStatus').textContent.startsWith('Conectado')", timeout=5000)
+        results['cal_status'] = page.text_content('#calStatus')
         page.fill('#eventName', 'Vacaciones')
         page.fill('#eventDate', '2026-12-20')
         page.click('#eventAdd')
         page.click('#settingsForm button[value=done]')
         page.wait_for_timeout(200)
         results['cards_with_event'] = page.evaluate('() => window.wallDebug.cards()')
+        results['agenda'] = page.evaluate("[...document.querySelectorAll('#agenda .ag-label, #agenda .ag-item, #agenda .ag-more')].map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
+        page.evaluate("() => window.wallDebug.showCard('prices')")
+        page.wait_for_timeout(150)
+        page.screenshot(path=str(OUT / '8-agenda.png'))
         page.evaluate("() => window.wallDebug.showCard('countdown')")
         page.wait_for_timeout(150)
         page.screenshot(path=str(OUT / 'tarjeta-countdown.png'))
@@ -240,7 +275,9 @@ def main():
             sheet.paste(Image.open(pth).resize((1080, 810)), ((i % 2) * 1080, (i // 2) * 810))
         sheet.save(OUT / 'tarjetas.png')
 
-        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ))
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), calendar=True)
+        page.wait_for_function("document.getElementById('nightLine').textContent.includes('Primero')", timeout=5000)
+        results['night_line'] = page.text_content('#nightLine')
         results['night_visible'] = page.is_visible('#night')
         results['night_clock_width_ratio'] = round(page.evaluate("document.querySelector('#nightClock span').getBoundingClientRect().width / innerWidth"), 2)
         page.screenshot(path=str(OUT / '5-modo-noche.png'))
@@ -249,13 +286,14 @@ def main():
         results['night_after_tap'] = page.is_visible('#night')
         ctx.close()
 
-        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080))
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), viewport=(810, 1080), calendar=True)
+        page.wait_for_timeout(500)
         page.screenshot(path=str(OUT / '5b-modo-noche-vertical.png'))
         results['night_portrait_height_ratio'] = round(page.evaluate("document.getElementById('nightClock').getBoundingClientRect().height / innerHeight"), 2)
         ctx.close()
 
-        ctx, page = open_at(day, viewport=(810, 1080))
-        page.wait_for_timeout(600)
+        ctx, page = open_at(day, viewport=(810, 1080), calendar=True)
+        page.wait_for_timeout(800)
         page.screenshot(path=str(OUT / '6-vertical.png'))
         overflow = page.evaluate("document.documentElement.scrollHeight > innerHeight || [...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
         results['portrait_overflow'] = overflow
@@ -319,6 +357,9 @@ def main():
           and results['scene_off'] == 'nada'
           and set(['sunset', 'boat', 'air', 'prices']) <= set(results['cards']) and 'sky' not in results['cards']
           and results['swipe'] == ['boat', 'sunset', 'boat']
+          and results['cal_status'].startswith('Conectado') and 'no parece' in results['cal_bad_url']
+          and results['agenda'][:3] == ['Hoy', 'Ahora Llamada con Marta', '18:00 Pádel']
+          and 'Primero: 10:30 Dentista' in results['night_line'] and 'Hoy' in results['night_line']
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')

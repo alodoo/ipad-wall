@@ -12,10 +12,12 @@ import { sceneFor, presetScene } from './scene.js';
 import { createAmbient } from './ambient.js';
 import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, cardOrder } from './cards.js';
+import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
 const EXTRAS_EVERY = 30 * 60000;
+const AGENDA_EVERY = 10 * 60000;
 const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
 
@@ -33,6 +35,7 @@ const state = {
   front: 'A',
   wakeLock: null,
   extras: { air: null, boat: null, prices: null },
+  agenda: { events: [], at: null, error: false },
   cards: [],
   cardIndex: 0,
   cardTimer: null,
@@ -230,6 +233,49 @@ function showCard(i, animate = true, dir = 'left') {
   stage.addEventListener('pointercancel', (e) => end(e, true));
 }
 
+/* ---------- agenda ---------- */
+
+function agendaHtml(t, max) {
+  const v = agendaView(state.agenda.events, t, max);
+  let html = v.groups.length
+    ? v.groups.map((g) => `<div class="ag-day"><p class="ag-label">${g.label}</p><ul>${g.items.map((i) => `<li class="ag-item${i.now ? ' ag-now' : ''}"><span class="ag-time">${i.time}</span><i class="ag-dot"${i.color ? ` style="background:${escapeHtml(i.color)}"` : ''}></i><span class="ag-title">${escapeHtml(i.title)}</span></li>`).join('')}</ul></div>`).join('')
+    : (state.agenda.at ? '<p class="ag-empty">Nada en la agenda estos días.</p>' : '<p class="ag-empty">Cargando la agenda…</p>');
+  if (v.more > 0) html += `<p class="ag-more">y ${v.more} más</p>`;
+  if (state.agenda.error && (!state.agenda.at || t - state.agenda.at > 30 * 60000)) {
+    html += `<p class="ag-stale">Sin conexión con el calendario${state.agenda.at ? `. Datos de las ${fmtTime(state.agenda.at)}` : ''}.</p>`;
+  }
+  return html;
+}
+
+function renderAgenda() {
+  const el = $('agenda');
+  if (!state.settings.calendarUrl) {
+    el.innerHTML = '<p class="ag-empty">Conecta tu Google Calendar en Ajustes.</p>';
+    return;
+  }
+  const t = now();
+  // show as many events as fit in the space under the card
+  for (let max = 6; max >= 1; max--) {
+    el.innerHTML = agendaHtml(t, max);
+    if (el.scrollHeight <= el.clientHeight + 1) break;
+  }
+}
+
+async function refreshAgenda() {
+  const url = state.settings.calendarUrl;
+  if (!url) { renderAgenda(); return; }
+  try {
+    state.agenda.events = await fetchAgenda(url);
+    state.agenda.at = new Date();
+    state.agenda.error = false;
+  } catch (e) {
+    console.warn('Agenda fetch failed', e);
+    state.agenda.error = true;
+  }
+  renderAgenda();
+  renderNightLine();
+}
+
 /* ---------- clock, sky, sun ---------- */
 
 function renderSky(force = false) {
@@ -280,18 +326,28 @@ function renderSky(force = false) {
 
 /* ---------- night mode: the time fills the screen ---------- */
 
+function renderNightLine(t = now()) {
+  const l = nightLine(state.forecast, state.agenda.events, t);
+  const parts = [];
+  if (l.max != null) parts.push(`${l.code != null ? icon(weatherKind(l.code, true)) : ''}<span>${l.label} ${l.max}°</span>`);
+  if (l.event) parts.push(`${parts.length ? '<span class="nl-gap"></span>' : ''}<span class="nl-ev">Primero: ${l.event.time} ${escapeHtml(l.event.title)}</span>`);
+  $('nightLine').innerHTML = parts.join('');
+}
+
 function renderNightClock(t = now()) {
   const el = $('nightClock');
   const [hh, mm] = fmtTime(t).split(':');
   const portrait = innerHeight > innerWidth;
   el.innerHTML = portrait ? `<span>${hh}</span><span>${mm}</span>` : `<span>${hh}:${mm}</span>`;
+  renderNightLine(t);
   if ($('night').hidden) return;
-  // measure at 100px, then scale to ~94 % of the width, without going taller than the screen
+  // measure at 100px, then scale to ~94 % of the width, leaving room for the line underneath
   el.style.fontSize = '100px';
   const w = Math.max(...[...el.children].map((c) => c.getBoundingClientRect().width)) || 1;
   const rows = portrait ? 2 : 1;
+  const line = $('nightLine').getBoundingClientRect().height;
   const byWidth = (100 * innerWidth * 0.94) / w;
-  const byHeight = (innerHeight * 0.96) / (0.82 * rows);
+  const byHeight = (innerHeight * 0.94 - (line ? line + innerHeight * 0.04 : 0)) / (0.82 * rows);
   el.style.fontSize = `${Math.floor(Math.min(byWidth, byHeight))}px`;
 }
 
@@ -312,7 +368,7 @@ $('night').addEventListener('pointerdown', (e) => {
   state.wakeUntil = Date.now() + WAKE_FOR;
   renderNight();
 });
-addEventListener('resize', () => renderNightClock());
+addEventListener('resize', () => { renderNightClock(); renderAgenda(); });
 
 /* ---------- photos ---------- */
 
@@ -396,6 +452,8 @@ function fillSettings() {
   $('nightFrom').value = s.night.from;
   $('nightTo').value = s.night.to;
   $('marina').value = s.marina;
+  $('calUrl').value = s.calendarUrl;
+  updateCalStatus();
   for (const box of document.querySelectorAll('[data-card]')) box.checked = !!s.cards[box.dataset.card];
   renderEvents();
 }
@@ -435,6 +493,42 @@ for (const box of document.querySelectorAll('[data-card]')) {
     refreshExtras();
   });
 }
+
+function updateCalStatus(msg) {
+  const s = state.settings;
+  $('calStatus').textContent = msg ?? (!s.calendarUrl ? 'Sin conectar.'
+    : state.agenda.error ? 'Conectado, pero ahora no responde.'
+    : state.agenda.at ? `Conectado. ${state.agenda.events.length} eventos en los próximos días.` : 'Conectado.');
+  $('calRemove').hidden = !s.calendarUrl;
+}
+
+$('calSave').addEventListener('click', async () => {
+  const url = $('calUrl').value.trim();
+  if (!isScriptUrl(url)) { updateCalStatus('Esa URL no parece la de tu script: tiene que empezar por https://script.google.com/macros/s/ y acabar en /exec.'); return; }
+  updateCalStatus('Probando…');
+  try {
+    const events = await fetchAgenda(url);
+    state.settings.calendarUrl = url;
+    saveSettings(state.settings);
+    state.agenda = { events, at: new Date(), error: false };
+    updateCalStatus(`Conectado. ${events.length} eventos en los próximos días.`);
+    renderAgenda();
+    renderNightLine();
+  } catch (e) {
+    console.warn(e);
+    updateCalStatus('No he podido leer el calendario con esa URL. Revisa que la implementación sea "Aplicación web" con acceso para "Cualquier usuario".');
+  }
+});
+
+$('calRemove').addEventListener('click', () => {
+  state.settings.calendarUrl = '';
+  saveSettings(state.settings);
+  state.agenda = { events: [], at: null, error: false };
+  $('calUrl').value = '';
+  updateCalStatus();
+  renderAgenda();
+  renderNightLine();
+});
 
 $('marina').addEventListener('change', (e) => {
   state.settings.marina = e.target.value;
@@ -576,12 +670,18 @@ function start() {
     state.forecast = cached.forecast;
     state.fetchedAt = cached.fetchedAt;
   }
+  if (state.settings.calendarUrl) {
+    const ca = loadCachedAgenda(state.settings.calendarUrl);
+    if (ca) { state.agenda.events = ca.events; state.agenda.at = ca.at; }
+  }
   renderSky(true);
   renderWeather();
+  renderAgenda();
   applyAmbient();
   renderNight();
   refreshWeather();
   refreshExtras();
+  refreshAgenda();
   setupPhotos();
   keepAwake();
 
@@ -593,7 +693,8 @@ function start() {
   }, 1000);
   setInterval(refreshWeather, WEATHER_EVERY);
   setInterval(refreshExtras, EXTRAS_EVERY);
-  setInterval(() => { if (state.forecast) renderWeather(); }, 60000); // rain sentence moves with time
+  setInterval(refreshAgenda, AGENDA_EVERY);
+  setInterval(() => { if (state.forecast) renderWeather(); renderAgenda(); }, 60000); // rain sentence and agenda move with time
 }
 
 start();

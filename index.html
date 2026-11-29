@@ -37,10 +37,13 @@
       <p class="stale" id="stale"></p>
     </section>
 
-    <aside class="card-slot" id="cardSlot" hidden>
-      <div class="card-stage" id="cardStage"></div>
-      <div class="card-dots" id="cardDots" aria-hidden="true"></div>
-    </aside>
+    <div class="side">
+      <aside class="card-slot" id="cardSlot" hidden>
+        <div class="card-stage" id="cardStage"></div>
+        <div class="card-dots" id="cardDots" aria-hidden="true"></div>
+      </aside>
+      <section class="agenda" id="agenda" aria-label="Agenda" aria-live="polite"></section>
+    </div>
 
     <ol class="hours" id="hours" aria-label="Próximas horas"></ol>
 
@@ -62,7 +65,10 @@
   </main>
 
   <div class="night" id="night" hidden>
-    <p class="night-clock" id="nightClock"></p>
+    <div class="night-inner">
+      <p class="night-clock" id="nightClock"></p>
+      <p class="night-line" id="nightLine"></p>
+    </div>
   </div>
 
   <button class="open-settings" id="openSettings" type="button" hidden>Ajustes</button>
@@ -104,6 +110,17 @@
           </select>
         </label>
         <p class="hint">Las fotos se guardan solo en este iPad. Desde Google Fotos: selecciónalas, compártelas con «Guardar imagen», añádelas aquí y luego puedes borrarlas del carrete.</p>
+      </section>
+
+      <section>
+        <h3>Calendario</h3>
+        <p class="hint" id="calStatus">Sin conectar.</p>
+        <div class="row">
+          <input type="url" id="calUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="btn primary" type="button" id="calSave">Guardar</button>
+        </div>
+        <p class="hint">Pega aquí la URL de tu script de Google Calendar. Los pasos para crearlo están en docs/calendario.md, en el repositorio de la app.</p>
+        <div class="row"><button class="btn danger" type="button" id="calRemove">Desconectar calendario</button></div>
       </section>
 
       <section>
