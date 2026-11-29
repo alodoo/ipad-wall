@@ -22,8 +22,8 @@ export function levelOf(r, g, b) {
 
 /**
  * Echo levels (0 none, 1…11) for the 480×480 map from the picture's RGBA pixels.
- * Coast and province lines are the same yellow as 48 dBZ. Real 48 dBZ rain always has other rain colours
- * around it, so yellow only counts as rain with rain of another colour within 3 px, or when it fills a thick
+ * Coast and province lines are the same yellow as 48 dBZ. Real 48 dBZ rain is always wrapped in moderate rain
+ * (36–42 dBZ) or heavier, so yellow only counts as rain with such rain within 3 px, or when it fills a thick
  * patch joined to such pixels. A thin line crossing rain takes the rain around it. Lone pixels are dropped.
  */
 export function extractEchoes(rgba, width) {
@@ -38,13 +38,13 @@ export function extractEchoes(rgba, width) {
       raw[y * N + x] = levelOf(rgba[i], rgba[i + 1], rgba[i + 2]);
     }
   }
-  // non-yellow rain within ±3 px, from a summed-area table
+  // moderate or heavier non-yellow rain (≥ 36 dBZ) within ±3 px, from a summed-area table
   const colour = new Uint32Array((N + 1) * (N + 1));
   for (let y = 0; y < N; y++) {
     let row = 0;
     for (let x = 0; x < N; x++) {
       const v = raw[y * N + x];
-      row += v && v !== YELLOW ? 1 : 0;
+      row += v >= 5 && v !== YELLOW ? 1 : 0;
       colour[(y + 1) * (N + 1) + x + 1] = colour[y * (N + 1) + x + 1] + row;
     }
   }
@@ -71,7 +71,7 @@ export function extractEchoes(rgba, width) {
       }
       out[at] = 0;
       if (others.length >= 3 && yellow <= 3) { others.sort((a, b) => a - b); out[at] = others[others.length >> 1]; } // line through rain
-      else if (around(x, y, 3) >= 3) { out[at] = YELLOW; queue.push(at); } // 48 dBZ next to other rain
+      else if (around(x, y, 3) >= 3) { out[at] = YELLOW; queue.push(at); } // 48 dBZ inside moderate rain
       else if (yellow >= 4) thick[at] = 1;
     }
   }

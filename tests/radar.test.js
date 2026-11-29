@@ -61,6 +61,15 @@ test('a thick junction of coast lines with no rain around is not rain', () => {
   assert.equal(n, 0);
 });
 
+test('a coast line next to light rain does not turn into heavy rain', () => {
+  const px = blank();
+  for (let y = 200; y < 215; y++) for (let x = 200; x < 230; x++) put(px, x, y, PALETTE[1]); // 18 dBZ
+  for (let x = 190; x < 240; x++) { put(px, x, 216, YEL); put(px, x, 217, YEL); } // a thick border just below
+  const lv = extractEchoes(px, W);
+  let heavy = 0; for (const v of lv) if (v >= 7) heavy++;
+  assert.equal(heavy, 0);
+});
+
 test('a big 48 dBZ patch is filled even far from its edge', () => {
   const px = blank();
   for (let y = 100; y < 160; y++) for (let x = 100; x < 160; x++) put(px, x, y, PALETTE[7]); // 54 dBZ ring
