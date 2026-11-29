@@ -9,13 +9,37 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
+  <meta name="app-version" content="3d84a8a-mx151kmg">
+  <script>
+    // catches errors before and during start-up, and tells you on screen if the app could not start
+    (function () {
+      var KEY = 'ipad-wall:errors';
+      function record(msg) {
+        try {
+          var list = JSON.parse(localStorage.getItem(KEY) || '[]');
+          list.unshift(new Date().toLocaleString('es-ES') + ' ' + String(msg).slice(0, 300));
+          localStorage.setItem(KEY, JSON.stringify(list.slice(0, 8)));
+        } catch (e) {}
+      }
+      window.addEventListener('error', function (e) { record((e.message || 'Error') + ' (' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ')'); });
+      window.addEventListener('unhandledrejection', function (e) { record('Promesa: ' + (e.reason && e.reason.message || e.reason)); });
+      setTimeout(function () {
+        if (window.wallStarted) return;
+        var d = document.createElement('div');
+        d.style.cssText = 'position:fixed;left:16px;bottom:16px;right:16px;z-index:99;padding:14px 18px;border-radius:14px;background:#fff;color:#14223d;font:16px -apple-system,sans-serif';
+        d.innerHTML = 'La app no ha arrancado bien. <button style="font:inherit;margin-left:8px;padding:6px 12px">Recargar</button>';
+        d.querySelector('button').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
+        document.body.appendChild(d);
+      }, 20000);
+    })();
+  </script>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=bf91c09-mx14vo7m","./js/ambient.js":"./js/ambient.js?v=bf91c09-mx14vo7m","./js/app.js":"./js/app.js?v=bf91c09-mx14vo7m","./js/cards.js":"./js/cards.js?v=bf91c09-mx14vo7m","./js/extras.js":"./js/extras.js?v=bf91c09-mx14vo7m","./js/icons.js":"./js/icons.js?v=bf91c09-mx14vo7m","./js/moon.js":"./js/moon.js?v=bf91c09-mx14vo7m","./js/photos.js":"./js/photos.js?v=bf91c09-mx14vo7m","./js/scene.js":"./js/scene.js?v=bf91c09-mx14vo7m","./js/settings.js":"./js/settings.js?v=bf91c09-mx14vo7m","./js/sky.js":"./js/sky.js?v=bf91c09-mx14vo7m","./js/time.js":"./js/time.js?v=bf91c09-mx14vo7m","./js/warnings.js":"./js/warnings.js?v=bf91c09-mx14vo7m","./js/weather.js":"./js/weather.js?v=bf91c09-mx14vo7m"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=bf91c09-mx14vo7m">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=3d84a8a-mx151kmg","./js/ambient.js":"./js/ambient.js?v=3d84a8a-mx151kmg","./js/app.js":"./js/app.js?v=3d84a8a-mx151kmg","./js/cards.js":"./js/cards.js?v=3d84a8a-mx151kmg","./js/extras.js":"./js/extras.js?v=3d84a8a-mx151kmg","./js/icons.js":"./js/icons.js?v=3d84a8a-mx151kmg","./js/moon.js":"./js/moon.js?v=3d84a8a-mx151kmg","./js/photos.js":"./js/photos.js?v=3d84a8a-mx151kmg","./js/scene.js":"./js/scene.js?v=3d84a8a-mx151kmg","./js/settings.js":"./js/settings.js?v=3d84a8a-mx151kmg","./js/sky.js":"./js/sky.js?v=3d84a8a-mx151kmg","./js/time.js":"./js/time.js?v=3d84a8a-mx151kmg","./js/warnings.js":"./js/warnings.js?v=3d84a8a-mx151kmg","./js/weather.js":"./js/weather.js?v=3d84a8a-mx151kmg"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=3d84a8a-mx151kmg">
   <!-- /stamp -->
 </head>
 <body>
@@ -199,12 +223,18 @@
       </section>
 
       <section>
+        <h3>Diagnóstico</h3>
+        <p class="hint" id="diag"></p>
+        <div class="row"><button class="btn" type="button" id="reloadNow">Recargar ahora</button></div>
+      </section>
+
+      <section>
         <h3>Para dejarlo en la pared</h3>
         <p class="hint">Ajustes del iPad › Pantalla y brillo › Bloqueo automático › Nunca. Para que nadie salga de la app: Accesibilidad › Acceso guiado, y tres clics al botón de inicio.</p>
       </section>
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=bf91c09-mx14vo7m"></script>
+  <script type="module" src="js/app.js?v=3d84a8a-mx151kmg"></script>
 </body>
 </html>

@@ -387,6 +387,16 @@ def main():
         results['agenda_after_reload'] = page.evaluate("document.querySelectorAll('#agenda .ag-item').length")
         ctx.close()
 
+        # a newer published version makes the wall load it by itself
+        ctx, page = open_at(day)
+        page.route('**/version.json*', lambda r: r.fulfill(status=200, content_type='application/json', body='{"v":"nueva-version"}'))
+        try:
+            page.wait_for_url('**v=nueva-version*', timeout=25000)
+            results['auto_update'] = True
+        except Exception:
+            results['auto_update'] = False
+        ctx.close()
+
         ctx, page = open_at(day)
         overflow_l = page.evaluate("[...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
         results['landscape_overflow'] = overflow_l
@@ -417,6 +427,7 @@ def main():
           and results['dawn_visible'] and abs(float(results['dawn_opacity']) - 0.5) < 0.06
           and results['dim_opacity'] == '0.2'
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
+          and results['auto_update']
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')

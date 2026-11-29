@@ -484,6 +484,7 @@ $('wall').addEventListener('pointerdown', () => {
 
 $('openSettings').addEventListener('click', async () => {
   fillSettings();
+  renderDiag();
   await updatePhotoCount();
   dialog.showModal();
 });
@@ -736,46 +737,83 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+/* ---------- updates and diagnostics ---------- */
+
+const APP_VERSION = document.querySelector('meta[name="app-version"]')?.content ?? 'dev';
+
+/** If a newer version is published, load it with a new address so no cached copy gets in the way. */
+async function checkVersion() {
+  if (APP_VERSION === 'dev' || dialog.open) return;
+  try {
+    const res = await fetch(`version.json?x=${Date.now()}`, { cache: 'no-store' });
+    const { v } = await res.json();
+    if (!v || v === APP_VERSION) return;
+    const tried = sessionStorage.getItem('ipad-wall:tried');
+    if (tried === v) return; // already tried this one; the hourly reload will pick it up
+    sessionStorage.setItem('ipad-wall:tried', v);
+    location.replace(`${location.pathname}?v=${encodeURIComponent(v)}`);
+  } catch { /* offline: try later */ }
+}
+
+function renderDiag() {
+  let errors = [];
+  try { errors = JSON.parse(localStorage.getItem('ipad-wall:errors') || '[]'); } catch { /* ignore */ }
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}.<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+}
+
+$('reloadNow').addEventListener('click', () => location.replace(`${location.pathname}?r=${Date.now()}`));
+
 /* ---------- start ---------- */
 
 const loadedAt = new Date();
 
 function start() {
-  const cached = loadCachedForecast();
-  const { lat, lon } = state.settings.place;
-  if (cached && cached.key === `${lat},${lon}`) {
-    state.forecast = cached.forecast;
-    state.fetchedAt = cached.fetchedAt;
-  }
-  if (state.settings.calendarUrl) {
-    const ca = loadCachedAgenda(state.settings.calendarUrl);
-    if (ca) { state.agenda.events = ca.events; state.agenda.at = ca.at; }
-  }
-  renderSky(true);
-  renderWeather();
-  renderAgenda();
-  applyAmbient();
-  renderNight();
-  refreshWeather();
-  refreshExtras();
-  refreshAgenda();
-  state.warnings.json = loadCachedWarnings(state.settings.warnZone);
-  renderWarnings();
-  refreshWarnings();
-  setupPhotos();
-  keepAwake();
-
+  // timers first, so a failure in any step below never stops the hourly reload or the clock
   setInterval(() => {
-    renderSky();
-    renderNight();
+    safe(renderSky);
+    safe(renderNight);
     // fresh start every hour, picks up any update to the app
     if (shouldReload(now(), loadedAt, dialog.open)) location.reload();
   }, 1000);
-  setInterval(refreshWeather, WEATHER_EVERY);
-  setInterval(refreshExtras, EXTRAS_EVERY);
-  setInterval(refreshAgenda, AGENDA_EVERY);
-  setInterval(refreshWarnings, WEATHER_EVERY);
-  setInterval(() => { if (state.forecast) renderWeather(); renderAgenda(); }, 60000); // rain sentence and agenda move with time
+  setInterval(() => safe(refreshWeather), WEATHER_EVERY);
+  setInterval(() => safe(refreshExtras), EXTRAS_EVERY);
+  setInterval(() => safe(refreshAgenda), AGENDA_EVERY);
+  setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
+  setInterval(() => { if (state.forecast) safe(renderWeather); safe(renderAgenda); }, 60000); // rain sentence and agenda move with time
+  setInterval(checkVersion, 5 * 60000);
+  setTimeout(checkVersion, 15000);
+
+  safe(() => {
+    const cached = loadCachedForecast();
+    const { lat, lon } = state.settings.place;
+    if (cached && cached.key === `${lat},${lon}`) {
+      state.forecast = cached.forecast;
+      state.fetchedAt = cached.fetchedAt;
+    }
+    if (state.settings.calendarUrl) {
+      const ca = loadCachedAgenda(state.settings.calendarUrl);
+      if (ca) { state.agenda.events = ca.events; state.agenda.at = ca.at; }
+    }
+    state.warnings.json = loadCachedWarnings(state.settings.warnZone);
+  });
+  for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
+    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, setupPhotos, keepAwake]) safe(step);
+  window.wallStarted = true;
+}
+
+/** Run a step; log and carry on if it fails (sync or async). */
+function safe(fn) {
+  try {
+    const r = fn();
+    if (r && typeof r.catch === 'function') r.catch((e) => console.error('Step failed', e));
+  } catch (e) {
+    console.error('Step failed', e);
+    try {
+      const list = JSON.parse(localStorage.getItem('ipad-wall:errors') || '[]');
+      list.unshift(`${new Date().toLocaleString('es-ES')} ${e?.message ?? e}`);
+      localStorage.setItem('ipad-wall:errors', JSON.stringify(list.slice(0, 8)));
+    } catch { /* ignore */ }
+  }
 }
 
 start();
