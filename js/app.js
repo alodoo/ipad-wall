@@ -502,6 +502,17 @@ function updateCalStatus(msg) {
   $('calRemove').hidden = !s.calendarUrl;
 }
 
+$('calPaste').addEventListener('click', async () => {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    if (!text) { updateCalStatus('El portapapeles está vacío. Copia primero la URL del script.'); return; }
+    $('calUrl').value = text;
+    $('calSave').click();
+  } catch {
+    updateCalStatus('No he podido leer el portapapeles. Mantén pulsado el campo y elige Pegar.');
+  }
+});
+
 $('calSave').addEventListener('click', async () => {
   const url = $('calUrl').value.trim();
   if (!isScriptUrl(url)) { updateCalStatus('Esa URL no parece la de tu script: tiene que empezar por https://script.google.com/macros/s/ y acabar en /exec.'); return; }

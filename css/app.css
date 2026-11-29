@@ -343,6 +343,12 @@ body.has-photos .scrim {
   user-select: text;
 }
 .settings::backdrop { background: rgba(6, 12, 26, 0.45); }
+/* the wall blocks text selection; fields in settings must still allow typing, selecting and pasting on iPad */
+.settings input, .settings textarea, .settings select {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
 .sheet {
   height: 100%;
   overflow-y: auto;

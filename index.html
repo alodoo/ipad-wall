@@ -14,8 +14,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=22d524b-mx133jgc","./js/ambient.js":"./js/ambient.js?v=22d524b-mx133jgc","./js/app.js":"./js/app.js?v=22d524b-mx133jgc","./js/cards.js":"./js/cards.js?v=22d524b-mx133jgc","./js/extras.js":"./js/extras.js?v=22d524b-mx133jgc","./js/icons.js":"./js/icons.js?v=22d524b-mx133jgc","./js/moon.js":"./js/moon.js?v=22d524b-mx133jgc","./js/photos.js":"./js/photos.js?v=22d524b-mx133jgc","./js/scene.js":"./js/scene.js?v=22d524b-mx133jgc","./js/settings.js":"./js/settings.js?v=22d524b-mx133jgc","./js/sky.js":"./js/sky.js?v=22d524b-mx133jgc","./js/time.js":"./js/time.js?v=22d524b-mx133jgc","./js/weather.js":"./js/weather.js?v=22d524b-mx133jgc"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=22d524b-mx133jgc">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=35d1a24-mx13fkfh","./js/ambient.js":"./js/ambient.js?v=35d1a24-mx13fkfh","./js/app.js":"./js/app.js?v=35d1a24-mx13fkfh","./js/cards.js":"./js/cards.js?v=35d1a24-mx13fkfh","./js/extras.js":"./js/extras.js?v=35d1a24-mx13fkfh","./js/icons.js":"./js/icons.js?v=35d1a24-mx13fkfh","./js/moon.js":"./js/moon.js?v=35d1a24-mx13fkfh","./js/photos.js":"./js/photos.js?v=35d1a24-mx13fkfh","./js/scene.js":"./js/scene.js?v=35d1a24-mx13fkfh","./js/settings.js":"./js/settings.js?v=35d1a24-mx13fkfh","./js/sky.js":"./js/sky.js?v=35d1a24-mx13fkfh","./js/time.js":"./js/time.js?v=35d1a24-mx13fkfh","./js/weather.js":"./js/weather.js?v=35d1a24-mx13fkfh"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=35d1a24-mx13fkfh">
   <!-- /stamp -->
 </head>
 <body>
@@ -120,9 +120,10 @@
         <p class="hint" id="calStatus">Sin conectar.</p>
         <div class="row">
           <input type="url" id="calUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <button class="btn" type="button" id="calPaste">Pegar</button>
           <button class="btn primary" type="button" id="calSave">Guardar</button>
         </div>
-        <p class="hint">Pega aquí la URL de tu script de Google Calendar. Los pasos para crearlo están en docs/calendario.md, en el repositorio de la app.</p>
+        <p class="hint">Copia la URL de tu script de Google Calendar y pulsa Pegar: se guarda y se prueba sola. Los pasos para crear el script están en docs/calendario.md, en el repositorio de la app.</p>
         <div class="row"><button class="btn danger" type="button" id="calRemove">Desconectar calendario</button></div>
       </section>
 
@@ -189,6 +190,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=22d524b-mx133jgc"></script>
+  <script type="module" src="js/app.js?v=35d1a24-mx13fkfh"></script>
 </body>
 </html>

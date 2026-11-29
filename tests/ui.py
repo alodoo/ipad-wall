@@ -249,9 +249,11 @@ def main():
         page.fill('#calUrl', 'https://example.com/not-a-script')
         page.click('#calSave')
         results['cal_bad_url'] = page.text_content('#calStatus')[:40]
-        page.fill('#calUrl', CAL_URL)
-        page.click('#calSave')
+        ctx.grant_permissions(['clipboard-read', 'clipboard-write'])
+        page.evaluate(f"() => navigator.clipboard.writeText('{CAL_URL}')")
+        page.click('#calPaste')
         page.wait_for_function("document.getElementById('calStatus').textContent.startsWith('Conectado')", timeout=5000)
+        results['cal_field_selectable'] = page.evaluate("getComputedStyle(document.getElementById('calUrl')).userSelect")
         results['cal_status'] = page.text_content('#calStatus')
         page.fill('#eventName', 'Vacaciones')
         page.fill('#eventDate', '2026-12-20')
@@ -358,6 +360,7 @@ def main():
           and set(['sunset', 'boat', 'air', 'prices']) <= set(results['cards']) and 'sky' not in results['cards']
           and results['swipe'] == ['boat', 'sunset', 'boat']
           and results['cal_status'].startswith('Conectado') and 'no parece' in results['cal_bad_url']
+          and results['cal_field_selectable'] == 'text'
           and results['agenda'][:3] == ['Hoy', 'Ahora Llamada con Marta', '18:00 Pádel']
           and 'Primero: 10:30 Dentista' in results['night_line'] and 'Hoy' in results['night_line']
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
