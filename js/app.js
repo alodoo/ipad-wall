@@ -13,7 +13,9 @@ import { createAmbient } from './ambient.js';
 import { createGlobe } from './globe.js';
 import { swipeKind, nextNightView } from './earth.js';
 import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
-import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, cardOrder } from './cards.js';
+import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, radarCard, cardOrder } from './cards.js';
+import { fetchRadarFrame, loadFrames, saveFrames, addFrame, radarSummary, radarRelevant, paintRadar, AEMET_RADAR_PAGE } from './radar.js';
+import { COAST } from './coast-valencia.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 
@@ -21,6 +23,7 @@ const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
 const EXTRAS_EVERY = 30 * 60000;
 const AGENDA_EVERY = 10 * 60000;
+const RADAR_EVERY = 5 * 60000; // AEMET publishes every 10 min; the script caches 5
 const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
 
@@ -38,6 +41,7 @@ const state = {
   front: 'A',
   wakeLock: null,
   extras: { air: null, boat: null, prices: null },
+  radar: { frames: loadFrames(), summary: null, error: null, at: 0, stop: null, force: false },
   agenda: { events: [], at: null, error: false },
   warnings: { json: null, error: null },
   cards: [],
@@ -78,6 +82,8 @@ window.wallDebug = {
   showCard: (id) => { const i = state.cards.findIndex((c) => c.id === id); if (i >= 0) showCard(i, false); return i >= 0; },
   current: () => state.cards[state.cardIndex]?.id,
   sunPath: () => state.sunPath,
+  radar: () => ({ frames: state.radar.frames.length, summary: state.radar.summary, error: state.radar.error, at: state.radar.at }),
+  showRadar: () => { state.radar.force = true; buildCards(); showCard(state.cards.findIndex((c) => c.id === 'radar'), false); },
   nightView: () => (globe.ok ? state.nightView : 'clock'),
   globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset() }),
 };
@@ -176,12 +182,14 @@ function buildCards() {
     air: () => on.air && airCard(state.extras.air, state.forecast, t),
     prices: () => on.prices && pricesCard(state.extras.prices, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
+    radar: () => radarCard(state.radar.summary, state.radar.frames),
   };
+  const showRadar = radarOn() && radarFresh(t) && (state.radar.force || radarRelevant(state.radar.summary, state.forecast, t));
   const [today] = todayAndTomorrow(t);
   let currentId = state.cards[state.cardIndex]?.id;
   if (!currentId) { try { currentId = sessionStorage.getItem('ipad-wall:card'); } catch { /* none */ } }
   const cards = [];
-  for (const id of cardOrder(t, today?.sunset)) {
+  for (const id of cardOrder(t, today?.sunset, { radar: showRadar })) {
     let html = null;
     try { html = make[id](); } catch (e) { console.warn('Card failed', id, e); }
     if (html) cards.push({ id, html });
@@ -199,7 +207,11 @@ function showCard(i, animate = true, dir = 'left') {
   state.cardIndex = ((i % n) + n) % n;
   const stage = $('cardStage');
   const paint = () => {
+    state.radar.stop?.(); state.radar.stop = null;
     stage.innerHTML = state.cards[state.cardIndex].html;
+    if (state.cards[state.cardIndex].id === 'radar') {
+      try { state.radar.stop = paintRadar(stage.querySelector('.card-radar'), state.radar.frames, state.settings.place, COAST, (ms) => fmtTime(new Date(ms))); } catch (e) { console.error('Radar paint', e); }
+    }
     stage.dataset.card = state.cards[state.cardIndex].id;
     try { sessionStorage.setItem('ipad-wall:card', stage.dataset.card); } catch { /* private mode */ }
     $('cardDots').innerHTML = n > 1 ? state.cards.map((_, k) => `<span class="${k === state.cardIndex ? 'on' : ''}"></span>`).join('') : '';
@@ -218,7 +230,7 @@ function showCard(i, animate = true, dir = 'left') {
     }, 280);
   } else paint();
   clearTimeout(state.cardTimer);
-  state.cardTimer = setTimeout(() => showCard(state.cardIndex + 1), CARD_EVERY);
+  state.cardTimer = setTimeout(() => showCard(state.cardIndex + 1), state.cards[state.cardIndex]?.id === 'radar' ? 20000 : CARD_EVERY);
 }
 
 /* swipe left = next, swipe right = previous, a plain tap = next */
@@ -244,7 +256,10 @@ function showCard(i, animate = true, dir = 'left') {
     if (!cancelled && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
       showCard(state.cardIndex + (dx < 0 ? 1 : -1), true, dx < 0 ? 'left' : 'right');
     } else if (!cancelled && Math.abs(dx) < 10 && Math.abs(dy) < 10) {
-      showCard(state.cardIndex + 1, true, 'left');
+      stage.classList.remove('dragging');
+      stage.style.transform = '';
+      if (state.cards[state.cardIndex]?.id === 'radar') window.wallOpenPage(AEMET_RADAR_PAGE);
+      else showCard(state.cardIndex + 1, true, 'left');
     } else {
       stage.classList.remove('dragging');
       stage.style.transform = '';
@@ -844,6 +859,38 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+/* ---------- rain radar (AEMET, through the Google script) ---------- */
+
+function radarOn() {
+  return !!state.settings.calendarUrl && state.settings.cards.radar !== false;
+}
+
+function radarFresh(t) {
+  const last = state.radar.frames[state.radar.frames.length - 1];
+  return !!last && t - last.t < 40 * 60000;
+}
+
+async function refreshRadar() {
+  if (!radarOn()) return;
+  try {
+    const frame = await fetchRadarFrame(state.settings.calendarUrl, Date.now());
+    state.radar.frames = addFrame(state.radar.frames, frame);
+    saveFrames(state.radar.frames);
+    state.radar.error = null;
+  } catch (e) {
+    state.radar.error = e.message || String(e);
+  }
+  state.radar.at = Date.now();
+  state.radar.summary = radarSummary(state.radar.frames, state.settings.place);
+  const had = state.cards.some((c) => c.id === 'radar');
+  buildCards();
+  // rain that just showed up on the radar comes to the front
+  if (!had && state.cards[0]?.id === 'radar' && state.cardIndex !== 0) showCard(0, true, 'left');
+}
+
+// a web page opens over the wall (in its own browser sheet on the iPad), the wall stays as it is
+window.wallOpenPage = (url) => { try { window.open(url, '_blank', 'noopener'); } catch { /* blocked */ } };
+
 /* ---------- open Google Calendar from the agenda ---------- */
 
 const CALENDAR_APP = 'googlecalendar://';
@@ -896,7 +943,12 @@ async function checkVersion() {
 function renderDiag() {
   let errors = [];
   try { errors = JSON.parse(localStorage.getItem('ipad-wall:errors') || '[]'); } catch { /* ignore */ }
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}.<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  const r = state.radar;
+  const radarLine = !state.settings.calendarUrl ? 'Radar: necesita el script de Google.'
+    : r.error === 'sin-clave' ? 'Radar: falta la clave de AEMET en el script (AEMET_KEY).'
+    : r.error ? `Radar: error ${escapeHtml(r.error)}.`
+    : `Radar: ${r.frames.length} imágenes guardadas.`;
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
 $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}`)));
@@ -916,6 +968,7 @@ function start() {
   setInterval(() => safe(refreshWeather), WEATHER_EVERY);
   setInterval(() => safe(refreshExtras), EXTRAS_EVERY);
   setInterval(() => safe(refreshAgenda), AGENDA_EVERY);
+  setInterval(() => safe(refreshRadar), RADAR_EVERY);
   setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
   setInterval(() => { if (state.forecast) safe(renderWeather); safe(renderAgenda); }, 60000); // rain sentence and agenda move with time
   setInterval(checkVersion, 5 * 60000);
@@ -933,9 +986,10 @@ function start() {
       if (ca) { state.agenda.events = ca.events; state.agenda.at = ca.at; }
     }
     state.warnings.json = loadCachedWarnings(state.settings.warnZone);
+    state.radar.summary = radarSummary(state.radar.frames, state.settings.place);
   });
   for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
-    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, setupPhotos, keepAwake]) safe(step);
+    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshRadar, setupPhotos, keepAwake]) safe(step);
   window.wallStarted = true;
   markReadyWhenShown();
 }

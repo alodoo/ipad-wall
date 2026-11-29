@@ -93,3 +93,13 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
   the same card and photo. A copy that never starts is dropped and the old one stays. No swap while the
   wall is being used (settings open or touched in the last 90 s). Changes to the shell itself are picked
   up at night. Opening app.html directly still works on its own (old reload behaviour).
+
+## v8 (29 Nov 2026): rain radar card
+- Source: AEMET OpenData regional radar "va" (Cullera), through the user's Apps Script (`?radar=va`), key in
+  the script's properties. The 480×530 GIF is read pixel by pixel; echoes are the dBZ legend colours, the
+  yellow coast/border lines (same yellow as 48 dBZ) are told apart by their neighbours.
+- Calibration (fitted to Natural Earth coast): radar 39.178 N, 0.248 W, 0.992 km/px, disk centre (239.5, 239.7).
+- The wall fetches every 5 min and keeps up to 75 min of frames (only the latest picture is published).
+- Card: our coastline, home dot, rain loop, nearest rain distance/direction and where it comes from.
+  Shown first only when the radar sees rain within 100 km or the forecast has rain in the next 3 h.
+  A tap opens AEMET's radar page. Credit "AEMET".

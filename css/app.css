@@ -213,6 +213,21 @@ body.has-photos .scrim {
 .card-row.planet span { color: var(--ink); font-variant-numeric: tabular-nums; }
 .card-days { display: flex; gap: 18px; font-size: 18px; }
 
+/* Rain radar card: our coastline and AEMET's rain, the latest hour on a loop */
+.card-radar { position: relative; padding: 0; overflow: hidden; background: rgba(14, 28, 52, 0.62); }
+.card-radar .radar-map, .card-radar .radar-coast { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.card-radar .radar-coast path { fill: none; stroke: rgba(251, 250, 247, 0.42); stroke-width: 1; stroke-linejoin: round; }
+.card-radar .radar-coast .home { fill: #fff; }
+.card-radar .radar-coast .home-ring { fill: rgba(255, 255, 255, 0.25); }
+.card-radar .radar-text {
+  position: relative; padding: 16px 20px 26px;
+  background: linear-gradient(to bottom, rgba(12, 24, 46, 0.82) 55%, rgba(12, 24, 46, 0));
+}
+.card-radar .radar-ticks { position: absolute; left: 20px; bottom: 13px; display: flex; gap: 6px; }
+.card-radar .radar-ticks i { display: block; width: 14px; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, 0.3); }
+.card-radar .radar-ticks i.on { background: #fff; }
+.card-radar .radar-credit { position: absolute; right: 12px; bottom: 8px; font-size: 11px; opacity: 0.6; }
+
 /* Sailboat in the corner of the boat card */
 .card-boat { position: relative; }
 .boat-art {

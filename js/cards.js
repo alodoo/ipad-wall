@@ -12,6 +12,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const euro = (v) => v.toFixed(2).replace('.', ',');
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
+import { radarWords } from './radar.js';
+
 const head = (title, meta = '') => `<header class="card-head"><span class="card-title">${title}</span><span>${meta}</span></header>`;
 
 export function sunsetCard(forecast, now) {
@@ -166,12 +168,29 @@ export function countdownCard(events, now) {
 }
 
 /** Order the cards so the one that matters now comes first. */
-export function cardOrder(now, sunset) {
+export function cardOrder(now, sunset, { radar = false } = {}) {
   const base = ['sunset', 'boat', 'air', 'prices', 'countdown'];
   const h = now.getHours();
   const first = [];
   if (sunset && sunset - now > 0 && sunset - now < 3 * 3600000) first.push('sunset');
   if (h >= 19 || h < 6 || (sunset && now > sunset)) first.push('sunset'); // tomorrow's sunset and tonight's moon
   if ((now.getDay() === 6 || now.getDay() === 0 || now.getDay() === 5) && h >= 7 && h < 14) first.push('boat');
-  return [...new Set([...first, ...base])];
+  return [...new Set([...(radar ? ['radar'] : []), ...first, ...base])]; // rain on its way goes first
+}
+
+/** Rain radar: map and loop are painted by the app once the card is on screen. */
+export function radarCard(summary, frames) {
+  const w = radarWords(summary);
+  const ticks = frames.map((_, i) => `<i${i === frames.length - 1 ? ' class="on"' : ''}></i>`).join('');
+  return `<article class="card card-radar">
+    <canvas class="radar-map" aria-hidden="true"></canvas>
+    <svg class="radar-coast" aria-hidden="true"></svg>
+    <div class="radar-text">
+      ${head('Radar de lluvia', '<span class="radar-time"></span>')}
+      <p class="card-big">${w.big}</p>
+      <p class="card-note">${w.note}</p>
+    </div>
+    <div class="radar-ticks">${ticks}</div>
+    <span class="radar-credit">AEMET</span>
+  </article>`;
 }

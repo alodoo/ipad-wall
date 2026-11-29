@@ -1,6 +1,8 @@
 // Pared · calendario y avisos
 // Devuelve tus próximos eventos de Google Calendar en JSON para la pantalla de la pared.
 // Con ?avisos=<zona> devuelve los avisos de AEMET (vía MeteoAlarm) de esa zona.
+// Con ?radar=<código> devuelve la última imagen del radar regional de AEMET (p. ej. "va", Valencia).
+//   La clave de AEMET OpenData va en Configuración del proyecto › Propiedades del script › AEMET_KEY.
 // Pégalo en https://script.google.com y publícalo como "Aplicación web" (ver docs/calendario.md).
 
 const DIAS = 3;          // hoy y los dos días siguientes
@@ -8,8 +10,9 @@ const CALENDARIOS = [];  // vacío = los calendarios que tienes marcados en Goog
                          // Para elegir: ['Personal', 'Familia']
 
 function doGet(e) {
-  const zona = e && e.parameter && e.parameter.avisos;
-  return json(zona ? avisos(zona) : eventos());
+  const p = (e && e.parameter) || {};
+  if (p.radar) return json(radar(p.radar));
+  return json(p.avisos ? avisos(p.avisos) : eventos());
 }
 
 function json(data) {
@@ -73,5 +76,33 @@ function avisos(zona) {
 
   const resultado = { actualizado: new Date().toISOString(), zona: zona, avisos: lista };
   cache.put(clave, JSON.stringify(resultado), 600); // 10 minutos
+  return resultado;
+}
+
+// Última imagen del radar regional de AEMET OpenData, como data URL (GIF de unos 10 KB).
+function radar(codigo) {
+  if (!/^[a-z]{2}$/.test(codigo)) return { error: 'radar-desconocido' };
+  const cache = CacheService.getScriptCache();
+  const clave = 'radar:' + codigo;
+  const guardado = cache.get(clave);
+  if (guardado) return JSON.parse(guardado);
+
+  const key = PropertiesService.getScriptProperties().getProperty('AEMET_KEY');
+  if (!key) return { error: 'sin-clave' };
+  const pide = (url) => UrlFetchApp.fetch(url, { headers: { api_key: key }, muteHttpExceptions: true });
+
+  const r1 = pide('https://opendata.aemet.es/opendata/api/red/radar/regional/' + codigo);
+  if (r1.getResponseCode() !== 200) return { error: 'aemet-' + r1.getResponseCode() };
+  const j = JSON.parse(r1.getContentText());
+  if (j.estado !== 200 || !j.datos) return { error: 'aemet-' + j.estado, descripcion: j.descripcion };
+
+  const r2 = pide(j.datos);
+  if (r2.getResponseCode() !== 200) return { error: 'imagen-' + r2.getResponseCode() };
+  const resultado = {
+    actualizado: new Date().toISOString(),
+    radar: codigo,
+    imagen: 'data:image/gif;base64,' + Utilities.base64Encode(r2.getBlob().getBytes()),
+  };
+  cache.put(clave, JSON.stringify(resultado), 300); // 5 minutos; AEMET publica cada 10
   return resultado;
 }

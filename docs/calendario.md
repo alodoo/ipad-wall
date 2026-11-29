@@ -27,3 +27,11 @@ siguientes. Se hace una sola vez, unos 5 minutos, mejor desde el ordenador.
   la línea `CALENDARIOS` del script, guarda, y en **Implementar › Gestionar implementaciones** edita la
   implementación y elige **Nueva versión** (la URL no cambia).
 - La pared pide la agenda cada 10 minutos y guarda la última en el iPad por si se va el WiFi.
+
+## Radar de lluvia (AEMET)
+
+La tarjeta del radar usa el mismo script. Necesita una clave gratuita de AEMET OpenData
+(https://opendata.aemet.es/centrodedescargas/altaUsuario), guardada en el script, nunca en este repositorio:
+Configuración del proyecto › Propiedades del script › `AEMET_KEY`. Después, Implementar › Gestionar
+implementaciones › editar › Versión nueva. La clave caduca cada pocos meses: cuando el radar deje de salir,
+Ajustes › Diagnóstico dirá "error aemet-401"; pide otra y cámbiala en la misma propiedad.

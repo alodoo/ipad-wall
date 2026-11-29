@@ -119,7 +119,25 @@ def warnings_mock(when):
     ]}
 
 
-def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
+def radar_gif(rain=False):
+    """A picture in AEMET's format: black radar disk, a yellow coast line, and optionally rain 40 km west of Valencia."""
+    import base64, io
+    from PIL import Image, ImageDraw
+    im = Image.new('RGB', (480, 530), (127, 127, 127))
+    d = ImageDraw.Draw(im)
+    d.ellipse((239.5 - 247, 239.7 - 247, 239.5 + 247, 239.7 + 247), fill=(0, 0, 0))
+    d.line([(236, 120), (229, 207), (238, 300)], fill=(255, 255, 0), width=1)
+    if rain:
+        cx, cy = 228.4 - 40 / 0.992, 207.2
+        d.ellipse((cx - 12, cy - 9, cx + 12, cy + 9), fill=(0, 252, 252))
+        d.ellipse((cx - 6, cy - 4, cx + 6, cy + 4), fill=(0, 255, 0))
+    d.rectangle((0, 480, 480, 530), fill=(255, 255, 255))
+    buf = io.BytesIO()
+    im.save(buf, 'GIF')
+    return 'data:image/gif;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
+def mock_routes(page, when, rain_in_min=None, code=2, offline=False, radar_rain=False):
     def fulfill(route, payload):
         route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
                       headers={'access-control-allow-origin': '*'})
@@ -141,6 +159,8 @@ def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
             return route.abort()
         if 'avisos=' in route.request.url:
             return fulfill(route, warnings_mock(when))
+        if 'radar=' in route.request.url:
+            return fulfill(route, {'actualizado': when.isoformat(), 'radar': 'va', 'imagen': radar_gif(radar_rain)})
         return fulfill(route, calendar_mock(when))
     page.route('https://script.google.com/**', script)
     page.route('https://geocoding-api.open-meteo.com/**', lambda r: fulfill(r, {'results': [
@@ -180,7 +200,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2, calendar=False, init=None):
+        def open_at(when, viewport=(1080, 810), rain_in_min=None, offline=False, code=2, calendar=False, init=None, radar_rain=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]},
                                       device_scale_factor=2, timezone_id='Europe/Madrid', locale='es-ES',
                                       has_touch=True)
@@ -192,7 +212,7 @@ def main():
                 page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}))")
             if init:
                 page.add_init_script(init)
-            mock_routes(page, when, rain_in_min, code, offline)
+            mock_routes(page, when, rain_in_min, code, offline, radar_rain)
             page.goto(url + 'app.html')
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
             page.wait_for_timeout(400)
@@ -460,6 +480,26 @@ def main():
                 page.screenshot(path=str(OUT / '1b-icono-reloj.png'))
             ctx.close()
         results['now_icon'] = icon_checks
+        # rain radar: shows first when rain is near, map and rain painted, a tap opens AEMET's radar page
+        ctx, page = open_at(day, calendar=True, radar_rain=True)
+        page.wait_for_function("window.wallDebug.radar().frames > 0", timeout=10000)
+        page.wait_for_timeout(500)
+        results['radar_cards'] = page.evaluate("window.wallDebug.cards()")
+        results['radar_current'] = page.evaluate("window.wallDebug.current()")
+        results['radar_text'] = page.evaluate("[...document.querySelectorAll('#cardStage .card-radar .card-big, #cardStage .card-radar .card-note')].map((e) => e.textContent)")
+        results['radar_paint'] = page.evaluate("""(() => {
+            const c = document.querySelector('#cardStage .radar-map');
+            if (!c) return 'no canvas';
+            const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+            let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++;
+            const path = document.querySelector('#cardStage .radar-coast path')?.getAttribute('d') || '';
+            return { rainPixels: n, coast: path.length };
+        })()""")
+        page.screenshot(path=str(OUT / '10-radar.png'))
+        page.evaluate("window.__page = null; window.wallOpenPage = (u) => { window.__page = u; }")
+        page.click('#cardStage')
+        results['radar_opens'] = page.evaluate("window.__page")
+        ctx.close()
         # on a sunny day the animated sun sits in open sky: not on the icon, the time, the temperature or the cards
         sun_checks = {}
         for vp in ((1080, 810), (810, 1080)):
@@ -583,6 +623,10 @@ def main():
           and results['auto_update']
           and all(isinstance(v, dict) and v['clear'] and v['centred'] and v['size'] > 60 for v in results['now_icon'].values())
           and all(v == [] for v in results['sun_clear'].values())
+          and results['radar_cards'][0] == 'radar' and results['radar_current'] == 'radar'
+          and results['radar_text'][0] == 'Lluvia cerca' and 'al oeste' in results['radar_text'][1]
+          and isinstance(results['radar_paint'], dict) and results['radar_paint']['rainPixels'] > 100 and results['radar_paint']['coast'] > 500
+          and results['radar_opens'] == 'https://www.aemet.es/es/eltiempo/observacion/radar'
           and results['boat_art_overlap'] == [] and results['boat_art_hits'] == {} and results['boat_art_level'].startswith('boat-art ')
           and results['shell_first_temp'] != '--' and results['shell_swap']['gaps'] == 0
           and results['shell_swap']['samples'] > 10 and 'nueva-version' in results['shell_swap']['src']

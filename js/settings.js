@@ -9,7 +9,7 @@ export const DEFAULTS = {
   calendarUrl: '',
   warnZone: 'Litoral norte de Valencia',
   events: [],
-  cards: { sunset: true, boat: true, air: true, prices: true, countdown: true },
+  cards: { sunset: true, boat: true, air: true, prices: true, countdown: true, radar: true },
 };
 
 export function loadSettings() {
