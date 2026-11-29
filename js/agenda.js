@@ -56,21 +56,29 @@ export function agendaView(events, now, max = 4) {
   return { groups, more: upcoming.length - shown };
 }
 
-/** For the night screen: the coming day's weather and its first event. */
+const longFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+
+function whenText(e, now) {
+  const t = new Date(now); t.setDate(t.getDate() + 1);
+  const word = e.day === ymd(now) ? 'hoy' : e.day === ymd(t) ? 'mañana'
+    : `el ${longFmt.format(e.allDay ? new Date(`${e.day}T12:00`) : e.start).replace(',', '')}`;
+  return e.allDay ? `${word}, todo el día` : `${word} a las ${fmtTime(e.start)}`;
+}
+
+/** For the night screen: the coming day's weather and the next event (day, time, title). */
 export function nightLine(forecast, events, now) {
   const target = new Date(now);
   if (now.getHours() >= 12) target.setDate(target.getDate() + 1);
   const day = ymd(target);
   const label = day === ymd(now) ? 'Hoy' : 'Mañana';
   const w = forecast?.daily?.find((d) => ymd(d.date) === day);
-  const ofDay = events.filter((e) => e.day === day);
-  const timed = ofDay.find((e) => !e.allDay);
-  const first = timed ?? ofDay[0] ?? null;
+  const today = ymd(now);
+  const next = events.find((e) => !e.allDay && e.start > now) ?? events.find((e) => e.allDay && e.day >= today) ?? null;
   return {
     label,
     code: w?.code ?? null,
     max: w?.max ?? null,
-    event: first ? { time: first.allDay ? 'Todo el día' : fmtTime(first.start), title: first.title } : null,
+    event: next ? { when: whenText(next, now), title: next.title } : null,
   };
 }
 

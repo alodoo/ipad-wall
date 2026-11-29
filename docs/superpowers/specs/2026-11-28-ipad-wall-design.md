@@ -63,3 +63,14 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
   (docs/calendario.md); a direct iCal fetch is blocked by CORS (checked). URL pasted in Ajustes, only stored on the iPad.
 - Night mode: under the giant clock, one dim line with the coming day's weather and its first event
   ("Hoy" after midnight, "Mañana" before).
+
+## v5 (29 Nov 2026)
+- Advice line for the rest of the day (umbrella / jacket / warm coat / heat / wind), 06–21 h, no umbrella if the rain line already says it.
+- Boat card: best green stretch of the day and sea temperature; a coastal warning raises the light and replaces that line.
+- Night: next calendar event with day, time and title; the night layer fades out over 20 min after it ends;
+  the wall dims gradually (up to 40 % darker) in the 90 min before night mode (setting).
+- Sunset/sunrise scenes on clear or partly cloudy days (−75…+35 min / −35…+50 min): sky dusk/dawn colours,
+  sun setting onto the hours line in the open sky between clock and card, lit high clouds, horizon glow.
+- AEMET warnings via MeteoAlarm, fetched by the same Apps Script (`?avisos=<zona>`, 10-min cache) because the
+  feed has no CORS; most severe one shown as a coloured pill (+N), zone selectable.
+- `npm run stamp` before each push: versioned JS/CSS so a reload never mixes releases.

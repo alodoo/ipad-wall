@@ -112,6 +112,26 @@ export function boatDays(wind, waves, now) {
   return out;
 }
 
+/** "Mejor de 9 a 15 h", "Bien todo el día" or null when no daytime hour is green. */
+export function bestBoatWindow(wind, waves, day) {
+  const hours = wind.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19);
+  if (!hours.length) return null;
+  const waveAt = (t) => waves.find((w) => w.time.getTime() === t.getTime())?.wave ?? 0;
+  const green = hours.map((x) => boatLevel({ gust: x.gust, wave: waveAt(x.time) }) === 'verde');
+  if (green.every(Boolean)) return 'Bien todo el día';
+  let best = null, start = null;
+  green.forEach((g, i) => {
+    if (g && start === null) start = i;
+    if ((!g || i === green.length - 1) && start !== null) {
+      const end = g ? i : i - 1;
+      if (!best || end - start > best[1] - best[0]) best = [start, end];
+      start = null;
+    }
+  });
+  if (!best) return null;
+  return `Mejor de ${hours[best[0]].time.getHours()} a ${hours[best[1]].time.getHours() + 1} h`;
+}
+
 /* ---------- air, UV, pollen ---------- */
 
 export function aqiLabel(aqi) {
@@ -259,7 +279,7 @@ export function fetchBoat(marina) {
       wind_speed_unit: 'kn', timezone: 'auto', timeformat: 'unixtime', forecast_days: '3',
     });
     const pm = new URLSearchParams({
-      latitude: marina.seaLat, longitude: marina.seaLon, hourly: 'wave_height', timezone: 'auto', timeformat: 'unixtime', forecast_days: '3',
+      latitude: marina.seaLat, longitude: marina.seaLon, hourly: 'wave_height,sea_surface_temperature', timezone: 'auto', timeformat: 'unixtime', forecast_days: '3',
     });
     const [w, m] = await Promise.all([
       getJson(`https://api.open-meteo.com/v1/forecast?${pw}`),
@@ -267,7 +287,7 @@ export function fetchBoat(marina) {
     ]);
     return {
       wind: w.hourly.time.map((t, i) => ({ t, wind: w.hourly.wind_speed_10m[i], gust: w.hourly.wind_gusts_10m[i], dir: w.hourly.wind_direction_10m[i] })),
-      waves: m ? m.hourly.time.map((t, i) => ({ t, wave: m.hourly.wave_height[i] })) : [],
+      waves: m ? m.hourly.time.map((t, i) => ({ t, wave: m.hourly.wave_height[i], sst: m.hourly.sea_surface_temperature?.[i] ?? null })) : [],
     };
   });
 }

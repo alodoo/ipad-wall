@@ -14,8 +14,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=35d1a24-mx13fkfh","./js/ambient.js":"./js/ambient.js?v=35d1a24-mx13fkfh","./js/app.js":"./js/app.js?v=35d1a24-mx13fkfh","./js/cards.js":"./js/cards.js?v=35d1a24-mx13fkfh","./js/extras.js":"./js/extras.js?v=35d1a24-mx13fkfh","./js/icons.js":"./js/icons.js?v=35d1a24-mx13fkfh","./js/moon.js":"./js/moon.js?v=35d1a24-mx13fkfh","./js/photos.js":"./js/photos.js?v=35d1a24-mx13fkfh","./js/scene.js":"./js/scene.js?v=35d1a24-mx13fkfh","./js/settings.js":"./js/settings.js?v=35d1a24-mx13fkfh","./js/sky.js":"./js/sky.js?v=35d1a24-mx13fkfh","./js/time.js":"./js/time.js?v=35d1a24-mx13fkfh","./js/weather.js":"./js/weather.js?v=35d1a24-mx13fkfh"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=35d1a24-mx13fkfh">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=88cd4af-mx14jatz","./js/ambient.js":"./js/ambient.js?v=88cd4af-mx14jatz","./js/app.js":"./js/app.js?v=88cd4af-mx14jatz","./js/cards.js":"./js/cards.js?v=88cd4af-mx14jatz","./js/extras.js":"./js/extras.js?v=88cd4af-mx14jatz","./js/icons.js":"./js/icons.js?v=88cd4af-mx14jatz","./js/moon.js":"./js/moon.js?v=88cd4af-mx14jatz","./js/photos.js":"./js/photos.js?v=88cd4af-mx14jatz","./js/scene.js":"./js/scene.js?v=88cd4af-mx14jatz","./js/settings.js":"./js/settings.js?v=88cd4af-mx14jatz","./js/sky.js":"./js/sky.js?v=88cd4af-mx14jatz","./js/time.js":"./js/time.js?v=88cd4af-mx14jatz","./js/warnings.js":"./js/warnings.js?v=88cd4af-mx14jatz","./js/weather.js":"./js/weather.js?v=88cd4af-mx14jatz"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=88cd4af-mx14jatz">
   <!-- /stamp -->
 </head>
 <body>
@@ -36,6 +36,8 @@
     <section class="now" aria-live="polite">
       <p class="temp"><span class="deg" id="temp">--</span><span class="cond" id="cond">Cargando el tiempo…</span></p>
       <p class="rain" id="rain"></p>
+      <p class="advice" id="advice"></p>
+      <div class="warns" id="warns"></div>
       <p class="feels" id="feels"></p>
       <p class="stale" id="stale"></p>
     </section>
@@ -66,6 +68,8 @@
       </div>
     </footer>
   </main>
+
+  <div class="dim" id="dim" aria-hidden="true"></div>
 
   <div class="night" id="night" hidden>
     <div class="night-inner">
@@ -128,6 +132,14 @@
       </section>
 
       <section>
+        <h3>Avisos de AEMET</h3>
+        <label class="field">Zona
+          <select id="warnZone"></select>
+        </label>
+        <p class="hint" id="warnStatus">Los avisos amarillos, naranjas o rojos salen arriba del tiempo. Se leen a través del mismo script de Google que el calendario.</p>
+      </section>
+
+      <section>
         <h3>Tarjetas</h3>
         <p class="hint">Van pasando solas cada 12 segundos. Desliza el dedo sobre la tarjeta para ir adelante o atrás.</p>
         <div class="checks">
@@ -166,6 +178,8 @@
             <option value="tormenta-electrica">Tormenta eléctrica</option>
             <option value="nieve">Nieve</option>
             <option value="niebla">Niebla</option>
+            <option value="atardecer">Atardecer</option>
+            <option value="amanecer">Amanecer</option>
             <option value="estrellas">Noche estrellada</option>
             <option value="off">Sin animación</option>
           </select>
@@ -180,7 +194,8 @@
           <label class="field">Desde <input type="time" id="nightFrom"></label>
           <label class="field">Hasta <input type="time" id="nightTo"></label>
         </div>
-        <p class="hint">Toca la pantalla para verla un minuto entera.</p>
+        <label class="check"><input type="checkbox" id="nightDim"> Ir bajando la luz en la hora y media antes</label>
+        <p class="hint">Toca la pantalla para verla un minuto entera. Al acabar la noche, la pantalla se enciende poco a poco durante 20 minutos.</p>
       </section>
 
       <section>
@@ -190,6 +205,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=35d1a24-mx13fkfh"></script>
+  <script type="module" src="js/app.js?v=88cd4af-mx14jatz"></script>
 </body>
 </html>

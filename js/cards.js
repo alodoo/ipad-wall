@@ -1,11 +1,12 @@
 // HTML for the rotating cards. Each builder returns null when it has nothing worth showing.
 import { fmtTime, fmtWeekday } from './time.js';
 import {
-  sunsetFor, boatDays, aqiLabel, uvLabel, uvWindow, pollenSummary, aqiLevel, uvLevel, pollenLevel,
+  sunsetFor, boatDays, bestBoatWindow, aqiLabel, uvLabel, uvWindow, pollenSummary, aqiLevel, uvLevel, pollenLevel,
   priceSeries, cheapestWindow, priceLevel, countdowns,
 } from './extras.js';
 import { moonPhase } from './moon.js';
 import { moonIcon } from './icons.js';
+import { warningText } from './warnings.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const euro = (v) => v.toFixed(2).replace('.', ',');
@@ -33,18 +34,29 @@ function moonLine(when) {
 
 const BOAT_WORDS = { verde: 'Buen día para salir', ambar: 'Con precaución', rojo: 'Mejor no salir' };
 
-export function boatCard(boat, marina, now) {
+export function boatCard(boat, marina, now, warnings = []) {
   if (!boat?.wind?.length) return null;
   const days = boatDays(boat.wind, boat.waves, now);
   if (!days.length) return null;
   const d = days[0];
+  const dayEnd = new Date(d.date); dayEnd.setHours(23, 59, 0, 0);
+  const coastal = warnings.find((w) => w.coastal && w.from <= dayEnd && w.to > now);
+  const rank = { verde: 0, ambar: 1, rojo: 2 };
+  let level = d.level;
+  if (coastal) { const wl = coastal.level === 'amarillo' ? 'ambar' : 'rojo'; if (rank[wl] > rank[level]) level = wl; }
   const which = sameDay(d.date, now) ? 'Hoy' : 'Mañana';
-  const wave = boat.waves.length ? `, olas de hasta ${String(d.wave).replace('.', ',')} m` : '';
+  const wave = boat.waves.length ? `, olas de ${String(d.wave).replace('.', ',')} m` : '';
+  const hourStart = new Date(now); hourStart.setMinutes(0, 0, 0);
+  const sst = boat.waves.find((x) => x.time.getTime() === hourStart.getTime())?.sst;
+  const best = level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date);
+  const extra = [best, sst != null ? `Agua a ${Math.round(sst)}°` : null].filter(Boolean);
   const row = days.map((x) => `<span><i class="level ${x.level}"></i>${sameDay(x.date, now) ? 'Hoy' : fmtWeekday(x.date)}</span>`).join('');
   return `<article class="card card-boat">
     ${head('Día de barco', esc(marina.short))}
-    <p class="card-big"><i class="level ${d.level}"></i>${BOAT_WORDS[d.level]}</p>
-    <p class="card-note">${which} de 9 a 19 h: viento hasta ${d.wind} nudos, rachas de ${d.gust} del ${d.dir}${wave}.</p>
+    <p class="card-big"><i class="level ${level}"></i>${BOAT_WORDS[level]}</p>
+    <p class="card-note">${which}: rachas de ${d.gust} nudos del ${d.dir}${wave}.</p>
+    ${coastal ? `<p class="card-warn"><i class="level ${coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(coastal, now)}</p>`
+      : extra.length ? `<p class="card-extra">${extra.map((t) => `<span>${t}</span>`).join('')}</p>` : ''}
     <div class="card-days">${row}</div>
   </article>`;
 }

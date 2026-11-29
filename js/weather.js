@@ -38,7 +38,7 @@ export function buildUrl(lat, lon) {
     current: 'temperature_2m,apparent_temperature,weather_code,is_day,precipitation,wind_speed_10m',
     minutely_15: 'precipitation',
     hourly: 'temperature_2m,weather_code,precipitation_probability,precipitation,is_day,cloud_cover_low,cloud_cover_mid,cloud_cover_high,uv_index',
-    daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset',
+    daily: 'weather_code,temperature_2m_max,temperature_2m_min,apparent_temperature_max,apparent_temperature_min,wind_speed_10m_max,precipitation_probability_max,uv_index_max,sunrise,sunset',
     timezone: 'auto',
     timeformat: 'unixtime',
     forecast_days: '7',
@@ -72,6 +72,7 @@ export function normalizeForecast(j) {
     daily: dl.time.map((t, i) => ({
       date: d(t), code: dl.weather_code?.[i], max: r(dl.temperature_2m_max?.[i]), min: r(dl.temperature_2m_min?.[i]),
       prob: dl.precipitation_probability_max?.[i] ?? 0, uvMax: dl.uv_index_max?.[i] ?? null,
+      feelsMax: r(dl.apparent_temperature_max?.[i]), feelsMin: r(dl.apparent_temperature_min?.[i]), windMax: r(dl.wind_speed_10m_max?.[i]),
       sunrise: d(dl.sunrise?.[i]), sunset: d(dl.sunset?.[i]),
     })),
   };
@@ -98,6 +99,27 @@ export function rainOutlook(f, now) {
   const later = f.hourly.find((hh) => hh.time > now && hh.time - now <= 6 * 3600000 && (hh.prob >= 50 || hh.precip >= 0.2));
   if (later) return `Puede llover hacia las ${fmtTime(later.time)} (${later.prob} %).`;
   return 'No se espera lluvia en las próximas horas.';
+}
+
+const sameDayW = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** One practical line for the rest of today: umbrella, jacket, heat or wind. Empty when there is nothing to say. */
+export function adviceLine(f, now, { ignoreRain = false } = {}) {
+  const h = now.getHours();
+  if (h < 6 || h >= 21 || !f) return '';
+  const today = f.daily?.find((d) => sameDayW(d.date, now));
+  if (!today) return '';
+  const rain = !ignoreRain && f.hourly.find((x) => x.time > now && sameDayW(x.time, now) && x.time.getHours() <= 22 && (x.prob >= 50 || x.precip >= 0.3));
+  const feels = today.feelsMax ?? today.max;
+  const cold = feels != null && feels <= 9 ? 'abrigo' : feels != null && feels <= 15 ? 'chaqueta' : null;
+  const top = `no pasará de ${today.max}°`;
+  if (rain && cold) return `Paraguas y ${cold}: lluvia hacia las ${fmtTime(rain.time)} y ${top}.`;
+  if (rain) return `Coge paraguas: puede llover hacia las ${fmtTime(rain.time)}.`;
+  if (cold === 'abrigo') return `Abrígate bien: ${top}.`;
+  if (cold === 'chaqueta') return `Ponte chaqueta: ${top}.`;
+  if (today.max >= 31) return `Hace calor: hasta ${today.max}°. Bebe agua.`;
+  if ((today.windMax ?? 0) >= 40) return 'Lleva algo de abrigo: rachas de viento fuertes.';
+  return '';
 }
 
 /** Sentence for tomorrow. */

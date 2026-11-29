@@ -58,17 +58,17 @@ test('nightLine: before midnight it talks about tomorrow', () => {
   assert.equal(l.label, 'Mañana');
   assert.equal(l.max, 19);
   assert.equal(l.code, 0);
-  assert.deepEqual(l.event, { time: '07:00', title: 'Gimnasio' });
+  assert.deepEqual(l.event, { when: 'mañana a las 07:00', title: 'Gimnasio' });
 });
 
 test('nightLine: after midnight the coming day is "Hoy"', () => {
   const l = nightLine(forecast, parseAgenda(raw), at('2026-11-30T02:10:00'));
   assert.equal(l.label, 'Hoy');
   assert.equal(l.max, 15);
-  assert.deepEqual(l.event, { time: '09:00', title: 'Reunión equipo' });
+  assert.deepEqual(l.event, { when: 'hoy a las 09:00', title: 'Reunión equipo' });
 });
 
-test('nightLine: no events that day', () => {
+test('nightLine: no events at all', () => {
   const l = nightLine(forecast, [], at('2026-11-28T23:45:00'));
   assert.equal(l.event, null);
 });

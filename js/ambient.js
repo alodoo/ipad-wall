@@ -90,6 +90,42 @@ function fogSprite() {
   return c;
 }
 
+/** Thin high cloud lit from below, for sunsets and sunrises. */
+function streakSprite(top, bottom) {
+  const W = 640, H = 96;
+  const c = canvasOf(W, H), x = c.getContext('2d');
+  for (let i = 0; i < 6; i++) {
+    const cx = W * rand(0.2, 0.8), cy = H * rand(0.4, 0.6), rx = W * rand(0.16, 0.3), ry = H * rand(0.16, 0.28);
+    x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
+    const g = x.createRadialGradient(0, 0, 0, 0, 0, rx);
+    g.addColorStop(0, rgba(bottom, 0.9)); g.addColorStop(0.55, rgba(top, 0.5)); g.addColorStop(1, rgba(top, 0));
+    x.fillStyle = g; x.beginPath(); x.arc(0, 0, rx, 0, TAU); x.fill(); x.restore();
+  }
+  x.globalCompositeOperation = 'source-atop';
+  const lg = x.createLinearGradient(0, 0, 0, H);
+  lg.addColorStop(0, rgba(top, 0.75)); lg.addColorStop(1, rgba(bottom, 1));
+  x.fillStyle = lg; x.fillRect(0, 0, W, H);
+  return c;
+}
+
+function warmGlowSprite() {
+  const c = canvasOf(640, 640), x = c.getContext('2d');
+  const g = x.createRadialGradient(320, 320, 0, 320, 320, 320);
+  g.addColorStop(0, 'rgba(255,214,150,0.95)');
+  g.addColorStop(0.1, 'rgba(255,170,90,0.6)');
+  g.addColorStop(0.38, 'rgba(255,120,70,0.2)');
+  g.addColorStop(1, 'rgba(255,110,70,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 640, 640);
+  return c;
+}
+
+const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const mixHex = (a, b, t) => mixRgb(hexRgb(a), hexRgb(b), t);
+// sky colours through a sunset and a sunrise
+const DUSK = { gold: ['#3c5b92', '#f3b463'], set: ['#2d3168', '#f2894a'], after: ['#151a3c', '#a24c70'] };
+const DAWN = { blue: ['#1b2450', '#c9718a'], rise: ['#3a4f8a', '#f5a35c'], morning: ['#4a82ba', '#f3cf9a'] };
+
 /** Jagged line from (x0,y0) to (x1,y1) by midpoint displacement. */
 function jag(x0, y0, x1, y1, disp, depth) {
   let pts = [[x0, y0], [x1, y1]];
@@ -116,13 +152,15 @@ function boltVis(t) {
 export function createAmbient(canvas) {
   const ctx = canvas.getContext('2d');
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  const cache = { clouds: {}, glow: null, fog: null };
+  const cache = { clouds: {}, glow: null, fog: null, warm: null, streaks: null };
+  let pink = 0; // 0 = golden clouds, 1 = pink clouds (twilight)
+  let sunPath = null; // {x, horizon} in CSS px, measured from the layout by the app
   let w = 0, h = 0, dpr = 1, back = null;
   let scene = null, photoMode = false, paused = false, raf = 0, last = 0, time = 0;
   let drops = [], splashes = [], flakes = [], stars = [], clouds = [], bands = [];
   let bolt = null, flash = 0, flashX = 0, nextStrike = 2, shooting = null, nextShooting = rand(4, 10);
 
-  const fps = () => (scene && (scene.rain || scene.snow || scene.bolts || scene.shooting) ? 30 : 20);
+  const fps = () => (scene && !scene.event && (scene.rain || scene.snow || scene.bolts || scene.shooting) ? 30 : 20);
 
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -200,7 +238,21 @@ export function createAmbient(canvas) {
     })) : [];
 
     clouds = [];
-    if (sc.count) {
+    if (sc.count && sc.tone === 'glow') {
+      cache.streaks ??= {
+        gold: [0, 1, 2].map(() => streakSprite([150, 108, 150], [255, 196, 128])),
+        pink: [0, 1, 2].map(() => streakSprite([104, 76, 140], [255, 138, 150])),
+      };
+      const sizeK = Math.max(0.8, w / 1080);
+      for (let i = 0; i < sc.count; i++) {
+        const k = i % 3, scale = rand(0.9, 1.7) * sizeK;
+        clouds.push({
+          gold: cache.streaks.gold[k], pinkImg: cache.streaks.pink[k], w: 640 * scale, h: 96 * scale * rand(0.8, 1.2),
+          x: (i / sc.count) * (w + 640 * scale) - 640 * scale + rand(-60, 60), y: rand(0.1, 0.48) * h,
+          speed: rand(3, 8), alpha: rand(0.75, 1),
+        });
+      }
+    } else if (sc.count) {
       const variants = cloudVariants(sc.tone, scene.night);
       const sizeK = Math.max(0.8, w / 1080);
       const zs = Array.from({ length: sc.count }, () => Math.random()).sort((a, b) => a - b);
@@ -221,6 +273,7 @@ export function createAmbient(canvas) {
     }
 
     if (scene.sun && !cache.glow) cache.glow = glowSprite();
+    if (scene.event && !cache.warm) cache.warm = warmGlowSprite();
     if (scene.fog && !cache.fog) cache.fog = fogSprite();
     bands = scene.fog ? [0.18, 0.34, 0.5, 0.64, 0.78, 0.92].map((p, i) => ({
       x: rand(-900, w), y: p * h, speed: rand(6, 15) * (i % 2 ? -1 : 1), alpha: rand(0.75, 1), scale: rand(1.1, 1.7),
@@ -304,7 +357,8 @@ export function createAmbient(canvas) {
   /* ---------- draw ---------- */
   function drawSun() {
     const big = Math.min(w, h);
-    const cx = w * (w > h ? 0.8 : 0.74), cy = h * (w > h ? 0.2 : 0.15);
+    const cx = sunPath?.x ?? w * (w > h ? 0.8 : 0.74);
+    const cy = sunPath ? Math.min(h * 0.2, sunPath.horizon * 0.4) : h * (w > h ? 0.2 : 0.15);
     const pulse = 1 + Math.sin(time * 0.6) * 0.04;
     const gs = big * 1.05 * pulse;
     ctx.drawImage(cache.glow, cx - gs / 2, cy - gs / 2, gs, gs);
@@ -320,6 +374,63 @@ export function createAmbient(canvas) {
     ctx.restore();
     ctx.fillStyle = 'rgba(255,247,226,0.97)';
     ctx.beginPath(); ctx.arc(cx, cy, big * 0.058, 0, TAU); ctx.fill();
+  }
+
+  /** Sky, horizon glow and sun for the minutes around sunset or sunrise. */
+  function drawTwilight() {
+    const e = scene.event;
+    const p = (Date.now() - e.at) / 60000; // minutes from the event (negative = before)
+    let top, bottom, sunT, sunCol, horizon;
+    if (e.kind === 'sunset') {
+      const k1 = clamp01((p + 60) / 60), k2 = clamp01(p / 30);
+      top = mixRgb(mixHex(DUSK.gold[0], DUSK.set[0], k1), hexRgb(DUSK.after[0]), k2);
+      bottom = mixRgb(mixHex(DUSK.gold[1], DUSK.set[1], k1), hexRgb(DUSK.after[1]), k2);
+      sunT = (p + 75) / 75; // 0 high … 1 on the horizon … >1 below
+      sunCol = mixHex('#ffe9b0', '#ff8a3c', k1);
+      horizon = p < 0 ? 0.4 + 0.45 * k1 : 0.85 * (1 - k2);
+      pink = clamp01(0.25 * k1 + 0.75 * k2 + (p > -15 ? 0.2 : 0));
+    } else {
+      const k1 = clamp01((p + 35) / 35), k2 = clamp01(p / 50);
+      top = mixRgb(mixHex(DAWN.blue[0], DAWN.rise[0], k1), hexRgb(DAWN.morning[0]), k2);
+      bottom = mixRgb(mixHex(DAWN.blue[1], DAWN.rise[1], k1), hexRgb(DAWN.morning[1]), k2);
+      sunT = 1 - p / 50; // below the horizon before sunrise, climbing after
+      sunCol = mixHex('#ff8a40', '#ffe9bd', k2);
+      horizon = p < 0 ? 0.3 + 0.5 * k1 : 0.8 * (1 - k2);
+      pink = clamp01(1 - 0.5 * k1 - 0.5 * k2);
+    }
+    const a = photoMode ? 0.45 : 0.92;
+    const mid = mixRgb(top, bottom, 0.5).map((v, i) => Math.min(255, v + [18, -6, 6][i]));
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, rgba(top, a)); g.addColorStop(0.6, rgba(mid, a)); g.addColorStop(1, rgba(bottom, a));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+    const big = Math.min(w, h);
+    // the sun goes down onto the top line of the hours strip, in the open sky between clock and card
+    const hy = sunPath?.horizon ?? h * 0.86, sx = sunPath?.x ?? w * (w > h ? 0.78 : 0.72);
+    if (horizon > 0) {
+      ctx.save(); ctx.translate(sx, hy); ctx.scale(1, 0.42);
+      const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.75);
+      hg.addColorStop(0, `rgba(255,160,90,${0.6 * horizon})`); hg.addColorStop(0.5, `rgba(255,120,110,${0.22 * horizon})`); hg.addColorStop(1, 'rgba(255,120,110,0)');
+      ctx.fillStyle = hg; ctx.fillRect(-w, -w, 2 * w, 2 * w); ctx.restore();
+    }
+    const sy = lerp(Math.min(h * 0.1, hy * 0.2), hy, sunT);
+    const r = big * 0.07;
+    if (sy - r < hy) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, 0, w, hy); ctx.clip();
+      const gs = big * 1.25;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.75;
+      ctx.drawImage(cache.warm, sx - gs / 2, sy - gs / 2, gs, gs);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      // bright core, warm rim
+      const sg = ctx.createRadialGradient(sx, sy - r * 0.2, 0, sx, sy, r);
+      sg.addColorStop(0, 'rgba(255,248,226,1)');
+      sg.addColorStop(0.55, rgba(mixRgb(sunCol, [255, 236, 190], 0.35), 1));
+      sg.addColorStop(1, rgba(sunCol, 1));
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.ellipse(sx, sy, r, r * (1 - 0.18 * clamp01(sunT)), 0, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
   }
 
   function strokePath(pts) {
@@ -362,7 +473,8 @@ export function createAmbient(canvas) {
   function draw() {
     ctx.clearRect(0, 0, w, h);
     if (!scene) return;
-    if (back) ctx.drawImage(back, 0, 0, w, h);
+    if (scene.event) drawTwilight();
+    else if (back) ctx.drawImage(back, 0, 0, w, h);
 
     if (stars.length) {
       ctx.fillStyle = '#fff';
@@ -385,8 +497,14 @@ export function createAmbient(canvas) {
     if (scene.sun && cache.glow) drawSun();
 
     for (const c of clouds) {
-      ctx.globalAlpha = c.alpha;
-      ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
+      if (c.gold) {
+        // lit high clouds: golden first, turning pink as the sun goes
+        ctx.globalAlpha = c.alpha * (1 - pink); ctx.drawImage(c.gold, c.x, c.y, c.w, c.h);
+        ctx.globalAlpha = c.alpha * pink; ctx.drawImage(c.pinkImg, c.x, c.y, c.w, c.h);
+      } else {
+        ctx.globalAlpha = c.alpha;
+        ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
+      }
     }
     ctx.globalAlpha = 1;
 
@@ -466,6 +584,7 @@ export function createAmbient(canvas) {
       rebuild();
       if (reduced || paused) still();
     },
+    setSunPath(path) { sunPath = path; if (reduced || paused || !raf) still(); },
     pause() { paused = true; stop(); },
     resume() { if (!paused) return; paused = false; start(); },
     /** Fire one bolt now (used to preview and in tests). */

@@ -4,9 +4,10 @@ export const DEFAULTS = {
   place: { name: 'Valencia', region: 'Valencia, España', lat: 39.4699, lon: -0.3763 },
   interval: 60,
   ambient: 'auto',
-  night: { on: true, from: '23:30', to: '07:30' },
+  night: { on: true, from: '23:30', to: '07:30', dim: true },
   marina: 'rcnv',
   calendarUrl: '',
+  warnZone: 'Litoral norte de Valencia',
   events: [],
   cards: { sunset: true, boat: true, air: true, prices: true, countdown: true },
 };
@@ -21,6 +22,7 @@ export function loadSettings() {
       night: { ...DEFAULTS.night, ...(s.night ?? {}) },
       marina: s.marina ?? DEFAULTS.marina,
       calendarUrl: typeof s.calendarUrl === 'string' ? s.calendarUrl : '',
+      warnZone: s.warnZone ?? DEFAULTS.warnZone,
       events: Array.isArray(s.events) ? s.events : [],
       cards: { ...DEFAULTS.cards, ...(s.cards ?? {}) },
     };

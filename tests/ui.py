@@ -109,6 +109,16 @@ def calendar_mock(when):
     ]}
 
 
+def warnings_mock(when):
+    d0 = when.replace(hour=0, minute=0, second=0, microsecond=0)
+    return {'zona': 'Litoral norte de Valencia', 'avisos': [
+        {'evento': 'Aviso amarillo de vientos', 'nivel': '2; yellow; Moderate', 'tipo': '1; Wind',
+         'inicio': (d0 + dt.timedelta(hours=12)).isoformat(), 'fin': (d0 + dt.timedelta(hours=21)).isoformat()},
+        {'evento': 'Aviso naranja de costeros', 'nivel': '3; orange; Severe', 'tipo': '7; coastalevent',
+         'inicio': (d0 + dt.timedelta(hours=14)).isoformat(), 'fin': (d0 + dt.timedelta(hours=23)).isoformat()},
+    ]}
+
+
 def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
     def fulfill(route, payload):
         route.fulfill(status=200, content_type='application/json', body=json.dumps(payload),
@@ -126,7 +136,13 @@ def mock_routes(page, when, rain_in_min=None, code=2, offline=False):
     page.route('https://marine-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, marine_mock(when)))
     page.route('https://air-quality-api.open-meteo.com/**', lambda r: r.abort() if offline else fulfill(r, air_mock()))
     page.route('https://apidatos.ree.es/**', lambda r: r.abort() if offline else fulfill(r, ree_mock(when)))
-    page.route('https://script.google.com/**', lambda r: r.abort() if offline else fulfill(r, calendar_mock(when)))
+    def script(route):
+        if offline:
+            return route.abort()
+        if 'avisos=' in route.request.url:
+            return fulfill(route, warnings_mock(when))
+        return fulfill(route, calendar_mock(when))
+    page.route('https://script.google.com/**', script)
     page.route('https://geocoding-api.open-meteo.com/**', lambda r: fulfill(r, {'results': [
         {'name': 'Paterna', 'latitude': 39.50, 'longitude': -0.44, 'admin2': 'Valencia', 'country': 'España'}]}))
 
@@ -278,7 +294,7 @@ def main():
         sheet.save(OUT / 'tarjetas.png')
 
         ctx, page = open_at(dt.datetime(2026, 11, 29, 2, 10, tzinfo=TZ), calendar=True)
-        page.wait_for_function("document.getElementById('nightLine').textContent.includes('Primero')", timeout=5000)
+        page.wait_for_function("document.getElementById('nightLine').textContent.includes('Próximo')", timeout=5000)
         results['night_line'] = page.text_content('#nightLine')
         results['night_visible'] = page.is_visible('#night')
         results['night_clock_width_ratio'] = round(page.evaluate("document.querySelector('#nightClock span').getBoundingClientRect().width / innerWidth"), 2)
@@ -317,7 +333,7 @@ def main():
         ctx.close()
         ctx, page = open_at(day)
         shots = []
-        for mode in ['sol', 'sol-nubes', 'nublado', 'lluvia', 'tormenta', 'tormenta-electrica', 'nieve', 'niebla', 'estrellas']:
+        for mode in ['sol', 'sol-nubes', 'nublado', 'lluvia', 'tormenta', 'tormenta-electrica', 'nieve', 'niebla', 'atardecer', 'amanecer', 'estrellas']:
             page.evaluate("m => { const s = document.getElementById('ambientMode'); s.value = m; s.dispatchEvent(new Event('change')); }", mode)
             page.wait_for_timeout(700)
             assert page.get_attribute('#ambient', 'data-scene') == mode, mode
@@ -333,11 +349,34 @@ def main():
         page.evaluate("() => { const s = document.getElementById('ambientMode'); s.value = 'off'; s.dispatchEvent(new Event('change')); }")
         results['scene_off'] = page.get_attribute('#ambient', 'data-scene')
         ctx.close()
-        sheet = Image.new('RGB', (1080 * 2, 810 * 5), (0, 0, 0))
+        sheet = Image.new('RGB', (1080 * 2, 810 * 6), (0, 0, 0))
         for i, (mode, path) in enumerate(shots):
             im = Image.open(path).resize((1080, 810))
             sheet.paste(im, ((i % 2) * 1080, (i // 2) * 810))
         sheet.save(OUT / 'escenas.png')
+
+        # warnings, advice, twilight auto scene, dawn fade, evening dim
+        ctx, page = open_at(day, calendar=True, rain_in_min=35)
+        page.wait_for_function("document.querySelectorAll('#warns .warn').length > 0", timeout=5000)
+        results['warns'] = page.evaluate("[...document.querySelectorAll('#warns .warn')].map(e => e.className.replace('warn ', '') + ': ' + e.textContent)")
+        results['advice'] = page.text_content('#advice')
+        page.evaluate("() => window.wallDebug.showCard('boat')")
+        page.wait_for_timeout(150)
+        results['boat_warn'] = page.evaluate("document.querySelector('#cardStage .card-warn')?.textContent || ''")
+        page.screenshot(path=str(OUT / '9-avisos.png'))
+        ctx.close()
+        ctx, page = open_at(dt.datetime(2026, 11, 28, 17, 30, tzinfo=TZ), code=0)
+        results['scene_at_sunset_clear'] = page.get_attribute('#ambient', 'data-scene')
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT / '10-atardecer-auto.png'))
+        ctx.close()
+        ctx, page = open_at(dt.datetime(2026, 11, 29, 7, 40, tzinfo=TZ))
+        results['dawn_opacity'] = page.evaluate("document.getElementById('night').style.opacity")
+        results['dawn_visible'] = page.is_visible('#night')
+        ctx.close()
+        ctx, page = open_at(dt.datetime(2026, 11, 28, 22, 45, tzinfo=TZ))
+        results['dim_opacity'] = page.evaluate("document.getElementById('dim').style.opacity")
+        ctx.close()
 
         ctx, page = open_at(day)
         overflow_l = page.evaluate("[...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
@@ -362,7 +401,12 @@ def main():
           and results['cal_status'].startswith('Conectado') and 'no parece' in results['cal_bad_url']
           and results['cal_field_selectable'] == 'text'
           and results['agenda'][:3] == ['Hoy', 'Ahora Llamada con Marta', '18:00 Pádel']
-          and 'Primero: 10:30 Dentista' in results['night_line'] and 'Hoy' in results['night_line']
+          and 'Próximo: Dentista, hoy a las 10:30' in results['night_line'] and 'Hoy' in results['night_line']
+          and len(results['warns']) == 1 and results['warns'][0].startswith('naranja') and results['warns'][0].endswith('+1')
+          and 'costeros' in results['boat_warn']
+          and results['scene_at_sunset_clear'] == 'atardecer'
+          and results['dawn_visible'] and abs(float(results['dawn_opacity']) - 0.5) < 0.06
+          and results['dim_opacity'] == '0.2'
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')

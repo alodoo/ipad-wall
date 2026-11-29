@@ -48,3 +48,15 @@ export function shouldReload(now, loadedAt, settingsOpen) {
   const hourStart = (d) => Math.floor(d.getTime() / 3600000);
   return hourStart(now) !== hourStart(loadedAt);
 }
+
+/** Opacity of the black night layer just after night mode ends: 1 → 0 over `minutes`. */
+export function dawnFade(now, to, minutes = 20) {
+  const diff = (now.getHours() * 60 + now.getMinutes() - toMinutes(to) + 1440) % 1440;
+  return diff < minutes ? Math.round((1 - diff / minutes) * 100) / 100 : 0;
+}
+
+/** Extra darkness in the `minutes` before night mode starts, up to `max`. */
+export function eveningDim(now, from, minutes = 90, max = 0.4) {
+  const before = (toMinutes(from) - (now.getHours() * 60 + now.getMinutes()) + 1440) % 1440;
+  return before > 0 && before < minutes ? Math.round(max * (1 - before / minutes) * 1000) / 1000 : 0;
+}

@@ -1,18 +1,19 @@
-import { fmtTime, fmtDate, fmtWeekday, fmtIn, isNight, shouldReload } from './time.js';
+import { fmtTime, fmtDate, fmtWeekday, fmtIn, isNight, shouldReload, dawnFade, eveningDim } from './time.js';
 import { skyColors, sunProgress } from './sky.js';
 import { moonPhase } from './moon.js';
 import {
-  weatherText, weatherKind, rainOutlook, staleNote,
+  weatherText, weatherKind, rainOutlook, staleNote, adviceLine,
   fetchForecast, loadCachedForecast, searchPlaces,
 } from './weather.js';
 import { addPhotos, listPhotoIds, getPhoto, countPhotos, clearPhotos, shuffled } from './photos.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { icon, moonIcon } from './icons.js';
-import { sceneFor, presetScene } from './scene.js';
+import { sceneFor, presetScene, twilightFor } from './scene.js';
 import { createAmbient } from './ambient.js';
 import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, cardOrder } from './cards.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
+import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
@@ -36,6 +37,7 @@ const state = {
   wakeLock: null,
   extras: { air: null, boat: null, prices: null },
   agenda: { events: [], at: null, error: false },
+  warnings: { json: null, error: null },
   cards: [],
   cardIndex: 0,
   cardTimer: null,
@@ -49,15 +51,19 @@ const ambient = createAmbient($('ambient'));
 function applyAmbient() {
   const mode = state.settings.ambient;
   const c = state.forecast?.current;
-  let scene = presetScene(mode === 'auto' ? 'off' : mode);
+  let scene = presetScene(mode === 'auto' ? 'off' : mode, now());
   if (mode === 'auto' && c) {
     const t = Date.now();
     const nextHour = Math.max(0, ...state.forecast.minutely
       .filter((m) => m.time.getTime() >= t - 15 * 60000 && m.time.getTime() <= t + 60 * 60000)
       .map((m) => m.precip));
-    scene = sceneFor(c.code, c.isDay, c.precip ?? 0, nextHour);
+    const t0 = now();
+    const today = state.forecast.daily.find((d) => sameDay(d.date, t0));
+    scene = sceneFor(c.code, c.isDay, c.precip ?? 0, nextHour, twilightFor(today, t0));
   }
   ambient.setScene(scene);
+  // lighter darkening layer at sunset/sunrise so the sun keeps its colour
+  document.body.classList.toggle('twilight', scene.name === 'atardecer' || scene.name === 'amanecer');
 }
 window.wallDebug = {
   strike: () => ambient.strike(),
@@ -112,10 +118,13 @@ function renderWeather() {
   const rain = rainOutlook(f, t);
   $('rain').textContent = rain;
   $('rain').classList.toggle('wet', !rain.startsWith('No se espera'));
+  $('advice').textContent = adviceLine(f, t, { ignoreRain: !rain.startsWith('No se espera') });
   $('feels').textContent = `Sensación de ${c.feels}°, viento de ${c.wind} km/h.`;
+  renderWarnings();
   renderHours(f, t);
   renderDays(t);
   $('stale').textContent = staleNote(state.fetchedAt, t);
+  updateSunPath();
   applyAmbient();
 }
 
@@ -153,7 +162,7 @@ function buildCards() {
   const on = state.settings.cards;
   const make = {
     sunset: () => on.sunset && sunsetCard(state.forecast, t),
-    boat: () => on.boat && boatCard(state.extras.boat, marina(), t),
+    boat: () => on.boat && boatCard(state.extras.boat, marina(), t, parseWarnings(state.warnings.json, t)),
     air: () => on.air && airCard(state.extras.air, state.forecast, t),
     prices: () => on.prices && pricesCard(state.extras.prices, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
@@ -231,6 +240,44 @@ function showCard(i, animate = true, dir = 'left') {
   };
   stage.addEventListener('pointerup', (e) => end(e, false));
   stage.addEventListener('pointercancel', (e) => end(e, true));
+}
+
+/* where the sun sits: open sky between the clock and the card, setting on the hours line */
+function updateSunPath() {
+  const landscape = innerWidth > innerHeight;
+  const range = document.createRange();
+  range.selectNodeContents($('clock'));
+  const clockRight = range.getBoundingClientRect().right;
+  const side = document.querySelector('.side').getBoundingClientRect();
+  const hours = $('hours').getBoundingClientRect();
+  if (!hours.height) return;
+  ambient.setSunPath(landscape
+    ? { x: (clockRight + side.left) / 2, horizon: hours.top - 2 }
+    : { x: (clockRight + innerWidth) / 2, horizon: side.top - 6 });
+}
+
+/* ---------- AEMET warnings ---------- */
+
+function renderWarnings() {
+  const t = now();
+  const list = parseWarnings(state.warnings.json, t);
+  // only the most severe one fits; the rest are counted
+  $('warns').innerHTML = list.length
+    ? `<p class="warn ${list[0].level}"><span>${warningText(list[0], t)}</span>${list.length > 1 ? `<small>+${list.length - 1}</small>` : ''}</p>` : '';
+}
+
+async function refreshWarnings() {
+  const url = state.settings.calendarUrl;
+  if (!url) return;
+  try {
+    state.warnings.json = await fetchWarnings(url, state.settings.warnZone);
+    state.warnings.error = null;
+  } catch (e) {
+    console.warn('Warnings unavailable', e);
+    state.warnings.error = e.message;
+  }
+  renderWarnings();
+  buildCards();
 }
 
 /* ---------- agenda ---------- */
@@ -329,8 +376,8 @@ function renderSky(force = false) {
 function renderNightLine(t = now()) {
   const l = nightLine(state.forecast, state.agenda.events, t);
   const parts = [];
-  if (l.max != null) parts.push(`${l.code != null ? icon(weatherKind(l.code, true)) : ''}<span>${l.label} ${l.max}°</span>`);
-  if (l.event) parts.push(`${parts.length ? '<span class="nl-gap"></span>' : ''}<span class="nl-ev">Primero: ${l.event.time} ${escapeHtml(l.event.title)}</span>`);
+  if (l.max != null) parts.push(`<span class="nl-w">${l.code != null ? icon(weatherKind(l.code, true)) : ''}<span>${l.label} ${l.max}°</span></span>`);
+  if (l.event) parts.push(`<span class="nl-ev">Próximo: <b>${escapeHtml(l.event.title)}</b>, ${l.event.when}</span>`);
   $('nightLine').innerHTML = parts.join('');
 }
 
@@ -352,14 +399,21 @@ function renderNightClock(t = now()) {
 }
 
 function renderNight() {
-  const { on, from, to } = state.settings.night;
-  const dark = on && isNight(now(), from, to) && Date.now() > state.wakeUntil;
+  const t = now();
+  const { on, from, to, dim } = state.settings.night;
+  const awake = Date.now() <= state.wakeUntil;
+  const dark = on && isNight(t, from, to) && !awake;
+  // after the night ends the black layer fades out over 20 minutes instead of switching off
+  const fade = on && !dark && !awake ? dawnFade(t, to, 20) : 0;
   const el = $('night');
-  if (dark !== !el.hidden) {
-    el.hidden = !dark;
-    if (dark) renderNightClock();
+  const show = dark || fade > 0;
+  if (show === el.hidden) {
+    el.hidden = !show;
+    if (show) renderNightClock();
   }
+  el.style.opacity = dark ? '1' : fade > 0 ? String(fade) : '';
   document.body.classList.toggle('is-night', dark);
+  $('dim').style.opacity = on && dim !== false && !awake ? String(eveningDim(t, from, 90, 0.4)) : '0';
   if (dark) ambient.pause(); else ambient.resume();
 }
 
@@ -368,7 +422,7 @@ $('night').addEventListener('pointerdown', (e) => {
   state.wakeUntil = Date.now() + WAKE_FOR;
   renderNight();
 });
-addEventListener('resize', () => { renderNightClock(); renderAgenda(); });
+addEventListener('resize', () => { renderNightClock(); renderAgenda(); updateSunPath(); });
 
 /* ---------- photos ---------- */
 
@@ -442,6 +496,7 @@ dialog.addEventListener('close', () => {
 });
 
 $('marina').innerHTML = MARINAS.map((m) => `<option value="${m.id}">${m.name}</option>`).join('');
+$('warnZone').innerHTML = ZONES.map((z) => `<option>${z}</option>`).join('');
 
 function fillSettings() {
   const s = state.settings;
@@ -451,6 +506,8 @@ function fillSettings() {
   $('nightOn').checked = s.night.on;
   $('nightFrom').value = s.night.from;
   $('nightTo').value = s.night.to;
+  $('nightDim').checked = s.night.dim !== false;
+  $('warnZone').value = s.warnZone;
   $('marina').value = s.marina;
   $('calUrl').value = s.calendarUrl;
   updateCalStatus();
@@ -525,6 +582,7 @@ $('calSave').addEventListener('click', async () => {
     updateCalStatus(`Conectado. ${events.length} eventos en los próximos días.`);
     renderAgenda();
     renderNightLine();
+    refreshWarnings();
   } catch (e) {
     console.warn(e);
     updateCalStatus('No he podido leer el calendario con esa URL. Revisa que la implementación sea "Aplicación web" con acceso para "Cualquier usuario".');
@@ -636,12 +694,20 @@ $('interval').addEventListener('change', (e) => {
   setupPhotos();
 });
 
-for (const id of ['nightOn', 'nightFrom', 'nightTo']) {
+$('warnZone').addEventListener('change', (e) => {
+  state.settings.warnZone = e.target.value;
+  saveSettings(state.settings);
+  state.warnings.json = loadCachedWarnings(e.target.value);
+  refreshWarnings();
+});
+
+for (const id of ['nightOn', 'nightFrom', 'nightTo', 'nightDim']) {
   $(id).addEventListener('change', () => {
     state.settings.night = {
       on: $('nightOn').checked,
       from: $('nightFrom').value || '23:30',
       to: $('nightTo').value || '07:30',
+      dim: $('nightDim').checked,
     };
     saveSettings(state.settings);
     renderNight();
@@ -693,6 +759,9 @@ function start() {
   refreshWeather();
   refreshExtras();
   refreshAgenda();
+  state.warnings.json = loadCachedWarnings(state.settings.warnZone);
+  renderWarnings();
+  refreshWarnings();
   setupPhotos();
   keepAwake();
 
@@ -705,6 +774,7 @@ function start() {
   setInterval(refreshWeather, WEATHER_EVERY);
   setInterval(refreshExtras, EXTRAS_EVERY);
   setInterval(refreshAgenda, AGENDA_EVERY);
+  setInterval(refreshWarnings, WEATHER_EVERY);
   setInterval(() => { if (state.forecast) renderWeather(); renderAgenda(); }, 60000); // rain sentence and agenda move with time
 }
 
