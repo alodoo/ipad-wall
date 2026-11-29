@@ -378,6 +378,15 @@ def main():
         results['dim_opacity'] = page.evaluate("document.getElementById('dim').style.opacity")
         ctx.close()
 
+        # second start with yesterday's data cached (what the iPad does every hour)
+        ctx, page = open_at(day, calendar=True)
+        page.wait_for_function("window.wallDebug.cards().length >= 4", timeout=15000)
+        page.reload()
+        page.wait_for_timeout(1500)
+        results['cards_after_reload'] = page.evaluate('() => window.wallDebug.cards().length')
+        results['agenda_after_reload'] = page.evaluate("document.querySelectorAll('#agenda .ag-item').length")
+        ctx.close()
+
         ctx, page = open_at(day)
         overflow_l = page.evaluate("[...document.querySelectorAll('.wall > *')].some(e => e.getBoundingClientRect().bottom > innerHeight + 1)")
         results['landscape_overflow'] = overflow_l
@@ -407,6 +416,7 @@ def main():
           and results['scene_at_sunset_clear'] == 'atardecer'
           and results['dawn_visible'] and abs(float(results['dawn_opacity']) - 0.5) < 0.06
           and results['dim_opacity'] == '0.2'
+          and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.85 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')

@@ -308,6 +308,7 @@ export function createAmbient(canvas) {
 
   /* ---------- update ---------- */
   function update(dt) {
+    if (!scene) return;
     time += dt;
     for (const d of drops) {
       d.y += d.speed * dt; d.x += d.speed * SLANT * dt;
@@ -584,7 +585,7 @@ export function createAmbient(canvas) {
       rebuild();
       if (reduced || paused) still();
     },
-    setSunPath(path) { sunPath = path; if (reduced || paused || !raf) still(); },
+    setSunPath(path) { sunPath = path; if (scene && (reduced || paused || !raf)) still(); },
     pause() { paused = true; stop(); },
     resume() { if (!paused) return; paused = false; start(); },
     /** Fire one bolt now (used to preview and in tests). */

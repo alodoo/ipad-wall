@@ -124,8 +124,8 @@ function renderWeather() {
   renderHours(f, t);
   renderDays(t);
   $('stale').textContent = staleNote(state.fetchedAt, t);
-  updateSunPath();
   applyAmbient();
+  try { updateSunPath(); } catch (e) { console.warn('Sun path', e); }
 }
 
 async function refreshWeather() {
