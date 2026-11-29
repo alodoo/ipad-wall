@@ -15,11 +15,16 @@ const block = `<!-- stamp -->
   <link rel="stylesheet" href="css/app.css?v=${v}">
   <!-- /stamp -->`;
 
-let html = readFileSync('index.html', 'utf8');
+let html = readFileSync('app.html', 'utf8');
 if (html.includes('<!-- stamp -->')) html = html.replace(/<!-- stamp -->[\s\S]*?<!-- \/stamp -->/, block);
 else html = html.replace(/<link rel="stylesheet" href="css\/app\.css[^"]*">/, block);
 html = html.replace(/<script type="module" src="js\/app\.js[^"]*"><\/script>/, `<script type="module" src="js/app.js?v=${v}"></script>`);
 html = html.replace(/<meta name="app-version" content="[^"]*">/, `<meta name="app-version" content="${v}">`);
-writeFileSync('index.html', html);
-writeFileSync('version.json', JSON.stringify({ v }) + '\n');
+writeFileSync('app.html', html);
+// the shell (index.html) loads app.html?v=<this version> and watches version.json
+let shell = readFileSync('index.html', 'utf8');
+shell = shell.replace(/<meta name="app-version" content="[^"]*">/, `<meta name="app-version" content="${v}">`);
+writeFileSync('index.html', shell);
+const shellVersion = Number((shell.match(/var SHELL = (\d+)/) || [])[1]) || 1;
+writeFileSync('version.json', JSON.stringify({ v, shell: shellVersion }) + '\n');
 console.log('stamped', v);

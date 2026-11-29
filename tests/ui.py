@@ -193,7 +193,7 @@ def main():
             if init:
                 page.add_init_script(init)
             mock_routes(page, when, rain_in_min, code, offline)
-            page.goto(url)
+            page.goto(url + 'app.html')
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
             page.wait_for_timeout(400)
             return ctx, page
@@ -424,6 +424,35 @@ def main():
         results['agenda_after_reload'] = page.evaluate("document.querySelectorAll('#agenda .ag-item').length")
         ctx.close()
 
+        # the shell: the wall stays on screen while a fresh copy loads behind it, then fades in
+        import re
+        shell_no = int(re.search(r'var SHELL = (\d+)', (ROOT / 'index.html').read_text()).group(1))
+        live = {'v': json.loads((ROOT / 'version.json').read_text())['v']}
+        ctx = browser.new_context(viewport={'width': 1080, 'height': 810}, timezone_id='Europe/Madrid', locale='es-ES')
+        page = ctx.new_page()
+        page.on('pageerror', lambda e: errors.append(f'shell: {e}'))
+        page.clock.set_fixed_time(day)
+        mock_routes(page, day)
+        page.route('**/version.json*', lambda r: r.fulfill(status=200, content_type='application/json',
+                                                           body=json.dumps({'v': live['v'], 'shell': shell_no})))
+        page.goto(url)
+        page.wait_for_function("(() => { const f = document.querySelector('iframe.on'); return f && f.contentWindow.wallReady; })()", timeout=20000)
+        results['shell_first_temp'] = page.evaluate("document.querySelector('iframe.on').contentWindow.document.getElementById('temp').textContent")
+        page.evaluate("""() => { window.__gaps = 0; window.__samples = 0; setInterval(() => {
+            const on = [...document.querySelectorAll('iframe.on')], top = on[on.length - 1], w = top && top.contentWindow;
+            window.__samples++;
+            if (!w || !w.wallReady || w.document.getElementById('temp').textContent === '--') window.__gaps++;
+        }, 20); }""")
+        live['v'] = 'nueva-version'
+        page.evaluate("window.wallShell.check()")
+        page.wait_for_function("(() => { const s = window.wallShell.state(); return s.version === 'nueva-version' && s.frames === 1; })()", timeout=25000)
+        results['shell_swap'] = page.evaluate("({ gaps: window.__gaps, samples: window.__samples, src: document.querySelector('iframe').getAttribute('src') })")
+        page.evaluate("window.wallShell.reload(false)")
+        page.wait_for_function("(() => { const s = window.wallShell.state(); return !s.pending && s.frames === 1; })()", timeout=25000)
+        page.wait_for_timeout(300)
+        results['shell_refresh_gaps'] = page.evaluate("window.__gaps")
+        ctx.close()
+
         # a newer published version makes the wall load it by itself
         ctx, page = open_at(day)
         page.route('**/version.json*', lambda r: r.fulfill(status=200, content_type='application/json', body='{"v":"nueva-version"}'))
@@ -470,6 +499,9 @@ def main():
           and results['dim_opacity'] == '0.2'
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and results['auto_update']
+          and results['shell_first_temp'] != '--' and results['shell_swap']['gaps'] == 0
+          and results['shell_swap']['samples'] > 10 and 'nueva-version' in results['shell_swap']['src']
+          and results['shell_refresh_gaps'] == 0
           and 'countdown' in results['cards_with_event'] and not results['overflow_with_cards']
           and results['night_clock_width_ratio'] > 0.8 and results['night_portrait_height_ratio'] > 0.8)
     print('RESULT:', 'PASS' if ok else 'FAIL')

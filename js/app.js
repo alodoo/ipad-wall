@@ -43,6 +43,7 @@ const state = {
   cards: [],
   cardIndex: 0,
   cardTimer: null,
+  photosReady: false,
   nightView: (() => { try { return localStorage.getItem('ipad-wall:nightView') === 'clock' ? 'clock' : 'globe'; } catch { return 'globe'; } })(),
 };
 
@@ -175,7 +176,8 @@ function buildCards() {
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
   };
   const [today] = todayAndTomorrow(t);
-  const currentId = state.cards[state.cardIndex]?.id;
+  let currentId = state.cards[state.cardIndex]?.id;
+  if (!currentId) { try { currentId = sessionStorage.getItem('ipad-wall:card'); } catch { /* none */ } }
   const cards = [];
   for (const id of cardOrder(t, today?.sunset)) {
     let html = null;
@@ -197,6 +199,7 @@ function showCard(i, animate = true, dir = 'left') {
   const paint = () => {
     stage.innerHTML = state.cards[state.cardIndex].html;
     stage.dataset.card = state.cards[state.cardIndex].id;
+    try { sessionStorage.setItem('ipad-wall:card', stage.dataset.card); } catch { /* private mode */ }
     $('cardDots').innerHTML = n > 1 ? state.cards.map((_, k) => `<span class="${k === state.cardIndex ? 'on' : ''}"></span>`).join('') : '';
   };
   stage.style.transform = '';
@@ -521,11 +524,17 @@ async function setupPhotos() {
   if (!ids.length) {
     $('photoA').classList.remove('on');
     $('photoB').classList.remove('on');
+    state.photosReady = true;
     return;
   }
   state.photoOrder = shuffled(ids);
+  // a fresh copy of the wall carries on with the photo that was on screen
+  let keep = null;
+  try { keep = sessionStorage.getItem('ipad-wall:photo'); } catch { /* none */ }
+  const at = keep == null ? -1 : state.photoOrder.findIndex((id) => String(id) === keep);
+  if (at > 0) state.photoOrder.unshift(...state.photoOrder.splice(at, 1));
   state.photoPos = 0;
-  await showNextPhoto();
+  try { await showNextPhoto(); } finally { state.photosReady = true; }
   state.photoTimer = setInterval(showNextPhoto, state.settings.interval * 1000);
 }
 
@@ -546,8 +555,12 @@ async function showNextPhoto() {
 
   const back = state.front === 'A' ? 'B' : 'A';
   const backEl = $(`photo${back}`), frontEl = $(`photo${state.front}`);
+  const first = !state.photoUrl;
+  if (first) backEl.style.transition = 'none'; // the first photo of this copy is simply there
   backEl.style.backgroundImage = `url("${url}")`;
   backEl.classList.add('on');
+  if (first) requestAnimationFrame(() => requestAnimationFrame(() => { backEl.style.transition = ''; }));
+  try { sessionStorage.setItem('ipad-wall:photo', String(id)); } catch { /* private mode */ }
   frontEl.classList.remove('on');
   const old = state.photoUrl;
   state.photoUrl = url;
@@ -827,10 +840,32 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- updates and diagnostics ---------- */
 
 const APP_VERSION = document.querySelector('meta[name="app-version"]')?.content ?? 'dev';
+// inside the shell (index.html) updates and the hourly fresh start are done there, without a visible reload
+const SHELL = (() => { try { return window.parent !== window ? window.parent.wallShell ?? null : null; } catch { return null; } })();
+let lastTouch = 0;
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+window.wallBusy = () => dialog.open || Date.now() - lastTouch < 90000;
+
+/** Tell the shell this copy is ready to be shown: weather, photo and (at night) the Earth are on screen. */
+function markReadyWhenShown() {
+  const t0 = Date.now();
+  const check = () => {
+    const waited = Date.now() - t0;
+    const nightGlobe = !$('night').hidden && nightViewNow() === 'globe';
+    const weather = $('temp').textContent !== '--' || !$('night').hidden;
+    const done = (weather && state.photosReady && (!nightGlobe || globe.ready())) || waited > 6000;
+    if (!done) { setTimeout(check, 100); return; }
+    const settle = nightGlobe ? 700 : 0; // let the Earth finish fading in
+    (document.fonts?.ready ?? Promise.resolve()).then(() => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+      window.wallReady = true;
+    })), settle));
+  };
+  check();
+}
 
 /** If a newer version is published, load it with a new address so no cached copy gets in the way. */
 async function checkVersion() {
-  if (APP_VERSION === 'dev' || dialog.open) return;
+  if (SHELL || APP_VERSION === 'dev' || dialog.open) return;
   try {
     const res = await fetch(`version.json?x=${Date.now()}`, { cache: 'no-store' });
     const { v } = await res.json();
@@ -848,7 +883,7 @@ function renderDiag() {
   $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}.<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
-$('reloadNow').addEventListener('click', () => location.replace(`${location.pathname}?r=${Date.now()}`));
+$('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}`)));
 
 /* ---------- start ---------- */
 
@@ -860,7 +895,7 @@ function start() {
     safe(renderSky);
     safe(renderNight);
     // fresh start every hour, picks up any update to the app
-    if (shouldReload(now(), loadedAt, dialog.open)) location.reload();
+    if (!SHELL && shouldReload(now(), loadedAt, dialog.open)) location.reload();
   }, 1000);
   setInterval(() => safe(refreshWeather), WEATHER_EVERY);
   setInterval(() => safe(refreshExtras), EXTRAS_EVERY);
@@ -886,6 +921,7 @@ function start() {
   for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
     refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, setupPhotos, keepAwake]) safe(step);
   window.wallStarted = true;
+  markReadyWhenShown();
 }
 
 /** Run a step; log and carry on if it fails (sync or async). */

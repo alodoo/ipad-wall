@@ -8,234 +8,91 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
-  <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="95046b2-mx1ldvdt">
-  <script>
-    // catches errors before and during start-up, and tells you on screen if the app could not start
-    (function () {
-      var KEY = 'ipad-wall:errors';
-      function record(msg) {
-        try {
-          var list = JSON.parse(localStorage.getItem(KEY) || '[]');
-          list.unshift(new Date().toLocaleString('es-ES') + ' ' + String(msg).slice(0, 300));
-          localStorage.setItem(KEY, JSON.stringify(list.slice(0, 8)));
-        } catch (e) {}
-      }
-      window.addEventListener('error', function (e) { record((e.message || 'Error') + ' (' + String(e.filename || '').split('/').pop() + ':' + (e.lineno || '') + ')'); });
-      window.addEventListener('unhandledrejection', function (e) { record('Promesa: ' + (e.reason && e.reason.message || e.reason)); });
-      setTimeout(function () {
-        if (window.wallStarted) return;
-        var d = document.createElement('div');
-        d.style.cssText = 'position:fixed;left:16px;bottom:16px;right:16px;z-index:99;padding:14px 18px;border-radius:14px;background:#fff;color:#14223d;font:16px -apple-system,sans-serif';
-        d.innerHTML = 'La app no ha arrancado bien. <button style="font:inherit;margin-left:8px;padding:6px 12px">Recargar</button>';
-        d.querySelector('button').onclick = function () { location.replace(location.pathname + '?r=' + Date.now()); };
-        document.body.appendChild(d);
-      }, 20000);
-    })();
-  </script>
+  <meta name="theme-color" content="#000000">
+  <meta name="app-version" content="987739d-mx1ma2vg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-  <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-  <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=95046b2-mx1ldvdt","./js/ambient.js":"./js/ambient.js?v=95046b2-mx1ldvdt","./js/app.js":"./js/app.js?v=95046b2-mx1ldvdt","./js/cards.js":"./js/cards.js?v=95046b2-mx1ldvdt","./js/earth.js":"./js/earth.js?v=95046b2-mx1ldvdt","./js/extras.js":"./js/extras.js?v=95046b2-mx1ldvdt","./js/globe.js":"./js/globe.js?v=95046b2-mx1ldvdt","./js/icons.js":"./js/icons.js?v=95046b2-mx1ldvdt","./js/moon.js":"./js/moon.js?v=95046b2-mx1ldvdt","./js/photos.js":"./js/photos.js?v=95046b2-mx1ldvdt","./js/scene.js":"./js/scene.js?v=95046b2-mx1ldvdt","./js/settings.js":"./js/settings.js?v=95046b2-mx1ldvdt","./js/sky.js":"./js/sky.js?v=95046b2-mx1ldvdt","./js/time.js":"./js/time.js?v=95046b2-mx1ldvdt","./js/warnings.js":"./js/warnings.js?v=95046b2-mx1ldvdt","./js/weather.js":"./js/weather.js?v=95046b2-mx1ldvdt"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=95046b2-mx1ldvdt">
-  <!-- /stamp -->
+  <style>
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 0.8s ease; }
+    iframe.on { opacity: 1; }
+  </style>
 </head>
 <body>
-  <div class="bg" aria-hidden="true">
-    <div class="sky" id="sky"></div>
-    <div class="photo" id="photoA"></div>
-    <div class="photo" id="photoB"></div>
-    <canvas class="ambient" id="ambient"></canvas>
-    <div class="scrim"></div>
-  </div>
+<script>
+// The wall runs in a frame. An update or the hourly fresh start loads a new copy in a second, invisible
+// frame; it fades in only once it shows everything, so the screen never shows a half-loaded page.
+(function () {
+  var SHELL = 1; // bump whenever this file changes
+  var version = document.querySelector('meta[name="app-version"]').content;
+  var current = null, pending = null, shownAt = 0, shellStale = false;
 
-  <main class="wall" id="wall">
-    <header class="time">
-      <p class="date" id="date"></p>
-      <p class="clock" id="clock">--:--</p>
-    </header>
+  function win(f) { try { return f ? f.contentWindow : null; } catch (e) { return null; } }
+  function flag(f, name) { try { var w = win(f); return !!(w && w[name]); } catch (e) { return false; } }
+  function busy() { try { var w = win(current); return !!(w && w.wallBusy && w.wallBusy()); } catch (e) { return false; } }
+  function dark() { try { return win(current).document.body.classList.contains('is-night'); } catch (e) { return false; } }
 
-    <section class="now" aria-live="polite">
-      <p class="temp"><span class="deg" id="temp">--</span><span class="cond" id="cond">Cargando el tiempo…</span></p>
-      <p class="rain" id="rain"></p>
-      <p class="advice" id="advice"></p>
-      <div class="warns" id="warns"></div>
-      <p class="feels" id="feels"></p>
-      <p class="stale" id="stale"></p>
-    </section>
+  function show(f) {
+    var old = current;
+    current = f; pending = null; version = f.getAttribute('data-v'); shownAt = Date.now();
+    f.className = 'on';
+    if (old) setTimeout(function () { old.parentNode && old.parentNode.removeChild(old); }, 1000);
+  }
 
-    <div class="side">
-      <aside class="card-slot" id="cardSlot" hidden>
-        <div class="card-stage" id="cardStage"></div>
-        <div class="card-dots" id="cardDots" aria-hidden="true"></div>
-      </aside>
-      <section class="agenda" id="agenda" aria-label="Agenda" aria-live="polite"></section>
-    </div>
+  function load(v) {
+    if (pending) return;
+    var f = document.createElement('iframe');
+    f.setAttribute('allow', 'screen-wake-lock');
+    f.setAttribute('data-v', v);
+    f.src = 'app.html?v=' + encodeURIComponent(v);
+    document.body.appendChild(f);
+    pending = f;
+    var t0 = Date.now(), first = !current;
+    (function wait() {
+      if (pending !== f) return;
+      var waited = Date.now() - t0;
+      if (flag(f, 'wallReady') || (flag(f, 'wallStarted') && waited > (first ? 8000 : 15000)) || (first && waited > 20000)) return show(f);
+      if (waited > 40000) { f.parentNode.removeChild(f); pending = null; return; } // did not start: keep the wall on screen
+      setTimeout(wait, 150);
+    })();
+  }
 
-    <ol class="hours" id="hours" aria-label="Próximas horas"></ol>
+  function check() {
+    fetch('version.json?x=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (j.shell && j.shell !== SHELL) shellStale = true;
+        if (j.v && j.v !== version) load(j.v);
+      })
+      .catch(function () { /* offline: try later */ });
+  }
 
-    <section class="days" aria-label="Próximos días">
-      <div class="tomorrow" id="tomorrow"></div>
-      <ol class="week" id="week"></ol>
-    </section>
+  function tick() {
+    if (pending || !current) return;
+    // a new version of this file is only picked up at night, when the screen is black anyway
+    if (shellStale && dark() && !busy()) { location.replace(location.pathname + '?s=' + Date.now()); return; }
+    if (Date.now() - shownAt > 3600000 && !busy()) load(version); // hourly fresh start
+  }
 
-    <footer class="horizon" id="horizon">
-      <div class="line" id="line">
-        <span class="sun" id="sun"></span>
-      </div>
-      <div class="ends">
-        <span id="rise"></span>
-        <span class="sunnote" id="sunnote"></span>
-        <span id="set"></span>
-      </div>
-    </footer>
-  </main>
+  window.wallShell = {
+    reload: function (hard) { if (hard) location.replace(location.pathname + '?r=' + Date.now()); else load(version); },
+    check: check,
+    state: function () { return { version: version, pending: !!pending, frames: document.getElementsByTagName('iframe').length }; },
+  };
 
-  <div class="dim" id="dim" aria-hidden="true"></div>
+  load(version);
+  setTimeout(check, 20000);
+  setInterval(check, 5 * 60000);
+  setInterval(tick, 30000);
 
-  <div class="night" id="night" hidden>
-    <canvas class="globe" id="globe" aria-hidden="true"></canvas>
-    <div class="night-inner">
-      <p class="night-clock" id="nightClock"></p>
-      <p class="night-line" id="nightLine"></p>
-    </div>
-  </div>
-
-  <button class="open-settings" id="openSettings" type="button" hidden>Ajustes</button>
-
-  <dialog class="settings" id="settings">
-    <form method="dialog" class="sheet" id="settingsForm">
-      <div class="sheet-head">
-        <h2>Ajustes</h2>
-        <button class="btn primary" value="done">Listo</button>
-      </div>
-
-      <section>
-        <h3>Ubicación</h3>
-        <p class="hint">Ahora: <strong id="placeNow"></strong></p>
-        <div class="row">
-          <input type="search" id="placeQuery" placeholder="Busca tu ciudad o pueblo" autocomplete="off" enterkeyhint="search">
-          <button class="btn" type="button" id="placeSearch">Buscar</button>
-        </div>
-        <ul class="results" id="placeResults"></ul>
-      </section>
-
-      <section>
-        <h3>Fotos de fondo</h3>
-        <p class="hint" id="photoCount">Sin fotos todavía. Se verá el color del cielo.</p>
-        <div class="row">
-          <label class="btn primary file">
-            Añadir fotos
-            <input type="file" id="photoInput" accept="image/*" multiple>
-          </label>
-          <button class="btn danger" type="button" id="photoClear">Borrar todas</button>
-        </div>
-        <p class="progress" id="photoProgress" role="status"></p>
-        <label class="field">Cambiar de foto cada
-          <select id="interval">
-            <option value="30">30 segundos</option>
-            <option value="60">1 minuto</option>
-            <option value="300">5 minutos</option>
-            <option value="900">15 minutos</option>
-          </select>
-        </label>
-        <p class="hint">Las fotos se guardan solo en este iPad. Desde Google Fotos: selecciónalas, compártelas con «Guardar imagen», añádelas aquí y luego puedes borrarlas del carrete.</p>
-      </section>
-
-      <section>
-        <h3>Calendario</h3>
-        <p class="hint" id="calStatus">Sin conectar.</p>
-        <div class="row">
-          <input type="url" id="calUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" autocapitalize="off" spellcheck="false">
-          <button class="btn" type="button" id="calPaste">Pegar</button>
-          <button class="btn primary" type="button" id="calSave">Guardar</button>
-        </div>
-        <p class="hint">Copia la URL de tu script de Google Calendar y pulsa Pegar: se guarda y se prueba sola. Los pasos para crear el script están en docs/calendario.md, en el repositorio de la app.</p>
-        <div class="row"><button class="btn danger" type="button" id="calRemove">Desconectar calendario</button></div>
-      </section>
-
-      <section>
-        <h3>Avisos de AEMET</h3>
-        <label class="field">Zona
-          <select id="warnZone"></select>
-        </label>
-        <p class="hint" id="warnStatus">Los avisos amarillos, naranjas o rojos salen arriba del tiempo. Se leen a través del mismo script de Google que el calendario.</p>
-      </section>
-
-      <section>
-        <h3>Tarjetas</h3>
-        <p class="hint">Van pasando solas cada 12 segundos. Desliza el dedo sobre la tarjeta para ir adelante o atrás.</p>
-        <div class="checks">
-          <label class="check"><input type="checkbox" data-card="sunset"> Puesta de sol</label>
-          <label class="check"><input type="checkbox" data-card="boat"> Día de barco</label>
-          <label class="check"><input type="checkbox" data-card="air"> Aire y sol</label>
-          <label class="check"><input type="checkbox" data-card="prices"> Precio de la luz</label>
-          <label class="check"><input type="checkbox" data-card="countdown"> Cuenta atrás</label>
-        </div>
-        <label class="field">Puerto del barco
-          <select id="marina"></select>
-        </label>
-      </section>
-
-      <section>
-        <h3>Cuenta atrás</h3>
-        <ul class="events" id="events"></ul>
-        <div class="row">
-          <input type="text" id="eventName" placeholder="Vacaciones, cumpleaños…" maxlength="40" enterkeyhint="done">
-          <input type="date" id="eventDate">
-          <button class="btn primary" type="button" id="eventAdd">Añadir</button>
-        </div>
-        <p class="progress" id="eventMsg" role="status"></p>
-      </section>
-
-      <section>
-        <h3>Animación del tiempo</h3>
-        <label class="field">Mostrar
-          <select id="ambientMode">
-            <option value="auto">Según el tiempo que hace</option>
-            <option value="sol">Sol</option>
-            <option value="sol-nubes">Sol y nubes</option>
-            <option value="nublado">Nublado</option>
-            <option value="lluvia">Lluvia</option>
-            <option value="tormenta">Tormenta</option>
-            <option value="tormenta-electrica">Tormenta eléctrica</option>
-            <option value="nieve">Nieve</option>
-            <option value="niebla">Niebla</option>
-            <option value="atardecer">Atardecer</option>
-            <option value="amanecer">Amanecer</option>
-            <option value="estrellas">Noche estrellada</option>
-            <option value="off">Sin animación</option>
-          </select>
-        </label>
-        <p class="hint">Elige una para verla. Para el uso diario, deja «Según el tiempo que hace».</p>
-      </section>
-
-      <section>
-        <h3>Modo noche</h3>
-        <label class="check"><input type="checkbox" id="nightOn"> Oscurecer la pantalla por la noche</label>
-        <div class="row">
-          <label class="field">Desde <input type="time" id="nightFrom"></label>
-          <label class="field">Hasta <input type="time" id="nightTo"></label>
-        </div>
-        <label class="check"><input type="checkbox" id="nightDim"> Ir bajando la luz en la hora y media antes</label>
-        <p class="hint">Toca la pantalla para verla un minuto entera. Al acabar la noche, la pantalla se enciende poco a poco durante 20 minutos.</p>
-      </section>
-
-      <section>
-        <h3>Diagnóstico</h3>
-        <p class="hint" id="diag"></p>
-        <div class="row"><button class="btn" type="button" id="reloadNow">Recargar ahora</button></div>
-      </section>
-
-      <section>
-        <h3>Para dejarlo en la pared</h3>
-        <p class="hint">Ajustes del iPad › Pantalla y brillo › Bloqueo automático › Nunca. Para que nadie salga de la app: Accesibilidad › Acceso guiado, y tres clics al botón de inicio.</p>
-      </section>
-    </form>
-  </dialog>
-
-  <script type="module" src="js/app.js?v=95046b2-mx1ldvdt"></script>
+  function keepAwake() {
+    if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+    navigator.wakeLock.request('screen').catch(function () { /* not allowed */ });
+  }
+  document.addEventListener('visibilitychange', keepAwake);
+  keepAwake();
+})();
+</script>
 </body>
 </html>

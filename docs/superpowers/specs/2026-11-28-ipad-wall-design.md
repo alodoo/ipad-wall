@@ -85,3 +85,11 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
 - Hold and drag the globe left/right to turn it; it stays 7 s after release, then turns back to the
   place along the shortest way. A drag that starts mostly vertical counts as the unlock swipe.
 - Globe redraws only when needed (each minute, while dragging, while returning). No WebGL → clock view only.
+
+## v7 (29 Nov 2026)
+- No visible reloads: index.html is a small shell that runs the wall (app.html) in a frame. Updates
+  (version.json, every 5 min) and the hourly fresh start load a new copy in a hidden frame; it fades in
+  only when it reports `wallReady` (weather, photo and, at night, the Earth on screen), carrying on with
+  the same card and photo. A copy that never starts is dropped and the old one stays. No swap while the
+  wall is being used (settings open or touched in the last 90 s). Changes to the shell itself are picked
+  up at night. Opening app.html directly still works on its own (old reload behaviour).
