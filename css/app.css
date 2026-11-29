@@ -107,6 +107,12 @@ body.has-photos .scrim {
   margin-top: 0.05em;
 }
 
+/* current weather icon right of the clock, sized to the digits, thin like the clock */
+.clock-row { display: flex; align-items: center; gap: min(3.2vh, 2.6vw); }
+.now-icon { display: block; width: min(13.5vh, 10.8vw); height: min(13.5vh, 10.8vw); flex: none; margin-top: 0.4vh; }
+.now-icon:empty { display: none; }
+.now-icon svg { width: 100%; height: 100%; stroke-width: 1.35; overflow: visible; }
+
 .now { display: grid; row-gap: 4px; }
 .temp { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 0.35em; margin-bottom: 2px; }
 .deg {
@@ -526,6 +532,7 @@ input[type=text] { flex: 1 1 180px; }
   .side { align-self: stretch; }
   .card-stage { height: 204px; }
   .clock { font-size: 18vw; }
+  .now-icon { width: 12vw; height: 12vw; }
   .days { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
   .week { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .week li:nth-child(n+4) { display: none; }

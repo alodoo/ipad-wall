@@ -123,6 +123,7 @@ function renderWeather() {
   const c = f.current;
   $('temp').textContent = `${c.temp}°`;
   $('cond').textContent = weatherText(c.code);
+  $('nowIcon').innerHTML = icon(weatherKind(c.code, c.isDay));
   const rain = rainOutlook(f, t);
   $('rain').textContent = rain;
   $('rain').classList.toggle('wet', !rain.startsWith('No se espera'));
@@ -257,7 +258,8 @@ function updateSunPath() {
   const landscape = innerWidth > innerHeight;
   const range = document.createRange();
   range.selectNodeContents($('clock'));
-  const clockRight = range.getBoundingClientRect().right;
+  const nowIcon = $('nowIcon').getBoundingClientRect();
+  const clockRight = Math.max(range.getBoundingClientRect().right, nowIcon.width ? nowIcon.right : 0);
   const side = document.querySelector('.side').getBoundingClientRect();
   const hours = $('hours').getBoundingClientRect();
   if (!hours.height) return;

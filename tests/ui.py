@@ -439,6 +439,27 @@ def main():
                     page.screenshot(path=str(OUT / f'barco-solape-{vp[0]}-{cal}.png'))
                 ctx.close()
         results['boat_art_hits'] = boat_hits
+        # weather icon right of the clock: there, matching the weather, clear of the cards even with the widest time
+        icon_checks = {}
+        for vp in ((1080, 810), (810, 1080)):
+            ctx, page = open_at(day, viewport=vp)
+            icon_checks[f'{vp[0]}x{vp[1]}'] = page.evaluate("""(() => {
+                const ic = document.querySelector('#nowIcon svg'), c = document.getElementById('clock');
+                if (!ic) return 'no icon';
+                const text = c.textContent; c.textContent = '20:08';
+                const r = document.createRange(); r.selectNodeContents(c);
+                const digits = r.getBoundingClientRect(), i = ic.getBoundingClientRect();
+                const side = document.querySelector('.side').getBoundingClientRect();
+                const portrait = innerHeight > innerWidth;
+                c.textContent = text;
+                const room = portrait ? innerWidth - 20 : side.left - 12;
+                const middle = Math.abs((i.top + i.bottom) / 2 - (digits.top + digits.bottom) / 2);
+                return { clear: i.left > digits.right + 8 && i.right < room, centred: middle < digits.height * 0.2, size: Math.round(i.height) };
+            })()""")
+            if vp == (1080, 810):
+                page.screenshot(path=str(OUT / '1b-icono-reloj.png'))
+            ctx.close()
+        results['now_icon'] = icon_checks
         ctx, page = open_at(dt.datetime(2026, 11, 28, 17, 30, tzinfo=TZ), code=0)
         results['scene_at_sunset_clear'] = page.get_attribute('#ambient', 'data-scene')
         page.wait_for_timeout(500)
@@ -537,6 +558,7 @@ def main():
           and results['dim_opacity'] == '0.2'
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and results['auto_update']
+          and all(isinstance(v, dict) and v['clear'] and v['centred'] and v['size'] > 60 for v in results['now_icon'].values())
           and results['boat_art_overlap'] == [] and results['boat_art_hits'] == {} and results['boat_art_level'].startswith('boat-art ')
           and results['shell_first_temp'] != '--' and results['shell_swap']['gaps'] == 0
           and results['shell_swap']['samples'] > 10 and 'nueva-version' in results['shell_swap']['src']
