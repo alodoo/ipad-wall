@@ -20,6 +20,7 @@ Pantalla de pared para un iPad que está siempre enchufado: reloj, tiempo (con a
 ## Desarrollo
 
 ```bash
+npm run stamp                              # antes de cada push: versiona JS/CSS para que no se mezclen versiones
 npm test                                   # lógica (Node 22)
 PLAYWRIGHT_BROWSERS_PATH=... python3 tests/ui.py /tmp/shots   # capturas a tamaño iPad
 ```
