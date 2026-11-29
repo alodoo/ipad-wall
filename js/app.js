@@ -305,6 +305,7 @@ function agendaHtml(t, max) {
 }
 
 function renderAgenda() {
+  $('agenda').classList.toggle('can-open', !!state.settings.calendarUrl);
   const el = $('agenda');
   if (!state.settings.calendarUrl) {
     el.innerHTML = '<p class="ag-empty">Conecta tu Google Calendar en Ajustes.</p>';
@@ -835,6 +836,15 @@ document.addEventListener('visibilitychange', () => {
     renderSky(true);
     if (!state.fetchedAt || Date.now() - state.fetchedAt > WEATHER_EVERY) refreshWeather();
   }
+});
+
+/* ---------- open Google Calendar from the agenda ---------- */
+
+const CALENDAR_APP = 'googlecalendar://';
+// the wall runs inside the shell, so the app is opened from the top window
+window.wallOpen = (url) => { try { window.top.location.href = url; } catch { location.href = url; } };
+$('agenda').addEventListener('click', () => {
+  if (state.settings.calendarUrl) window.wallOpen(CALENDAR_APP);
 });
 
 /* ---------- updates and diagnostics ---------- */

@@ -279,6 +279,9 @@ def main():
         page.click('#settingsForm button[value=done]')
         page.wait_for_timeout(200)
         results['cards_with_event'] = page.evaluate('() => window.wallDebug.cards()')
+        page.evaluate("window.__opened = null; window.wallOpen = (u) => { window.__opened = u; }")
+        page.click('#agenda')
+        results['agenda_opens'] = page.evaluate("window.__opened")
         results['agenda'] = page.evaluate("[...document.querySelectorAll('#agenda .ag-label, #agenda .ag-item, #agenda .ag-more')].map(e => e.innerText.replace(/\\s+/g, ' ').trim())")
         page.evaluate("() => window.wallDebug.showCard('prices')")
         page.wait_for_timeout(150)
@@ -491,6 +494,7 @@ def main():
           and results['cal_status'].startswith('Conectado') and 'no parece' in results['cal_bad_url']
           and results['cal_field_selectable'] == 'text'
           and results['agenda'][:3] == ['Hoy', 'Ahora Llamada con Marta', '18:00 Pádel']
+          and results['agenda_opens'] == 'googlecalendar://'
           and 'Próximo: Dentista, hoy a las 10:30' in results['night_line'] and 'Hoy' in results['night_line']
           and len(results['warns']) == 1 and results['warns'][0].startswith('naranja') and results['warns'][0].endswith('+1')
           and 'costeros' in results['boat_warn']
