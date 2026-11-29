@@ -403,8 +403,42 @@ def main():
         page.evaluate("() => window.wallDebug.showCard('boat')")
         page.wait_for_timeout(150)
         results['boat_warn'] = page.evaluate("document.querySelector('#cardStage .card-warn')?.textContent || ''")
+        results['boat_art_overlap'] = page.evaluate("""(() => {
+            const art = document.querySelector('#cardStage .boat-art');
+            if (!art) return 'no art';
+            const a = art.getBoundingClientRect(), hits = [];
+            for (const el of document.querySelectorAll('#cardStage .card-boat > :not(svg)')) {
+                const r = document.createRange(); r.selectNodeContents(el);
+                for (const b of r.getClientRects()) if (b.width && b.right > a.left + 2 && b.left < a.right - 2 && b.bottom > a.top + 2 && b.top < a.bottom - 2) hits.push(el.className);
+            }
+            return hits;
+        })()""")
+        results['boat_art_level'] = page.evaluate("document.querySelector('#cardStage .boat-art')?.getAttribute('class')")
         page.screenshot(path=str(OUT / '9-avisos.png'))
         ctx.close()
+        # the sailboat never covers text: both orientations, with a coastal warning and with the extra line
+        boat_hits = {}
+        for vp in ((1080, 810), (810, 1080)):
+            for cal in (True, False):
+                ctx, page = open_at(day, viewport=vp, calendar=cal, rain_in_min=35 if cal else None)
+                page.wait_for_timeout(400)
+                page.evaluate("() => window.wallDebug.showCard('boat')")
+                page.wait_for_timeout(150)
+                hits = page.evaluate("""(() => {
+            const art = document.querySelector('#cardStage .boat-art');
+            if (!art) return 'no art';
+            const a = art.getBoundingClientRect(), hits = [];
+            for (const el of document.querySelectorAll('#cardStage .card-boat > :not(svg)')) {
+                const r = document.createRange(); r.selectNodeContents(el);
+                for (const b of r.getClientRects()) if (b.width && b.right > a.left + 2 && b.left < a.right - 2 && b.bottom > a.top + 2 && b.top < a.bottom - 2) hits.push(el.className);
+            }
+            return hits;
+        })()""")
+                if hits:
+                    boat_hits[f'{vp[0]}x{vp[1]} cal={cal}'] = hits
+                    page.screenshot(path=str(OUT / f'barco-solape-{vp[0]}-{cal}.png'))
+                ctx.close()
+        results['boat_art_hits'] = boat_hits
         ctx, page = open_at(dt.datetime(2026, 11, 28, 17, 30, tzinfo=TZ), code=0)
         results['scene_at_sunset_clear'] = page.get_attribute('#ambient', 'data-scene')
         page.wait_for_timeout(500)
@@ -503,6 +537,7 @@ def main():
           and results['dim_opacity'] == '0.2'
           and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
           and results['auto_update']
+          and results['boat_art_overlap'] == [] and results['boat_art_hits'] == {} and results['boat_art_level'].startswith('boat-art ')
           and results['shell_first_temp'] != '--' and results['shell_swap']['gaps'] == 0
           and results['shell_swap']['samples'] > 10 and 'nueva-version' in results['shell_swap']['src']
           and results['shell_refresh_gaps'] == 0

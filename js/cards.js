@@ -34,6 +34,36 @@ function moonLine(when) {
 
 const BOAT_WORDS = { verde: 'Buen día para salir', ambar: 'Con precaución', rojo: 'Mejor no salir' };
 
+// Minimal sailboat in the corner: calm water on a green day, some waves and wind on amber, rough on red.
+const SEA = {
+  verde: { amp: 0.7, period: 26, back: null, gusts: 0, every: 0 },
+  ambar: { amp: 2.4, period: 20, back: { amp: 1.6, period: 26 }, gusts: 2, every: 3.4 },
+  rojo: { amp: 4.2, period: 17, back: { amp: 3, period: 22 }, gusts: 4, every: 1.3 },
+};
+const GUSTS = [[14, 18], [26, 12], [7, 14], [34, 20]];
+
+/** A wave line of the given period, long enough to slide left by one period without a gap. */
+function waveLine(y, amp, period, width) {
+  let d = `M0 ${y}Q${period / 4} ${y - amp} ${period / 2} ${y}`;
+  for (let x = period; x <= width + period; x += period / 2) d += `T${x} ${y}`;
+  return d;
+}
+
+export function boatArt(level) {
+  const s = SEA[level] ?? SEA.verde;
+  const W = 120;
+  const gusts = GUSTS.slice(0, s.gusts)
+    .map(([y, len], i) => `<path class="gust" d="M0 ${y}h${len}" style="animation-delay:${(-(i * s.every) / s.gusts).toFixed(2)}s"/>`)
+    .join('');
+  const main = level === 'rojo' ? 'M59 27V46H48Z' : 'M59 15V46H44Z'; // reefed when it blows
+  return `<svg class="boat-art ${level}" viewBox="0 0 ${W} 72" aria-hidden="true">
+    ${gusts ? `<g class="wind">${gusts}</g>` : ''}
+    ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"/>` : ''}
+    <g class="boat"><path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
+    <path class="sea front" d="${waveLine(54, s.amp, s.period, W)}"/>
+  </svg>`;
+}
+
 export function boatCard(boat, marina, now, warnings = []) {
   if (!boat?.wind?.length) return null;
   const days = boatDays(boat.wind, boat.waves, now);
@@ -58,6 +88,7 @@ export function boatCard(boat, marina, now, warnings = []) {
     ${coastal ? `<p class="card-warn"><i class="level ${coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(coastal, now)}</p>`
       : extra.length ? `<p class="card-extra">${extra.map((t) => `<span>${t}</span>`).join('')}</p>` : ''}
     <div class="card-days">${row}</div>
+    ${boatArt(level)}
   </article>`;
 }
 
