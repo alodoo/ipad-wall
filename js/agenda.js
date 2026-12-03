@@ -20,6 +20,7 @@ export function parseAgenda(json) {
         allDay: !!e.todoElDia,
         day: e.todoElDia ? (e.dia ?? ymd(start)) : ymd(start),
         color: typeof e.color === 'string' ? e.color : null,
+        place: String(e.lugar ?? '').trim(),
       };
     })
     .filter(Boolean)

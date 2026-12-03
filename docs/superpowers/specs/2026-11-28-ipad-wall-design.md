@@ -103,3 +103,25 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
 - Card: our coastline, home dot, rain loop, nearest rain distance/direction and where it comes from.
   Shown first only when the radar sees rain within 100 km or the forecast has rain in the next 3 h.
   A tap opens AEMET's radar page. Credit "AEMET".
+
+## v9 (3 Dec 2026): "pared útil", as a test layout (`?layout=v2`)
+Agreed by voice: weather smaller, more room for daily use. Production layout stays untouched until approved.
+- Activation: `index.html?layout=v2` (the shell passes it on) or `app.html?layout=v2`. A small "Versión de prueba" mark.
+- Landscape: left = date, clock + current icon + temperature, one short weather line (rain/warning/advice);
+  "Próximo": next timed event (title, when, place) with drive time and "sal a las HH:MM" / "Sal ya" (5 min margin);
+  the rest of the agenda under it. Right = "Compra" and "Pared" lists (Google Tasks; tap an item to tick it off),
+  rotating card under them. Full width: Spotify strip only while something plays (art, song, artist, progress,
+  previous / play-pause / next). Bottom: hours line, today + next 2 days in one compact row, the sun line.
+- Data, all through the user's Apps Script (keys and tokens never in the repo):
+  `?tareas=1`, `?hecho=<id>&lista=<compra|pared>`, `?apunta=<compra|pared>&texto=…` (Siri shortcuts; "compra"
+  splits on commas and " y "), `?viaje=1&desde=lat,lon` (Maps DirectionFinder, next event with a place in 24 h),
+  `?spotify=conectar|token` + OAuth callback (refresh token in script properties; SPOTIFY_ID/SECRET pasted by the
+  user). Events gain `lugar`. The wall calls Spotify's Web API directly with the short-lived access token.
+- Portrait: everything stacked; the agenda takes the full width and the lists sit beside the card, at the
+  card's height. The lists and the agenda refit (ResizeObserver) whenever their room changes; the lists keep up to
+  3 Pared items and give the rest to Compra, with "y N más" for what does not fit.
+- Until a source is connected, the test layout shows clearly marked example data ("ejemplo").
+- Checks: `tests/ui_v2.py` (old script → examples; updated script → real data, taps reach the script, Spotify
+  calls carry the token and retry once on 401; no overlap or cut text in landscape and portrait; normal wall shows
+  none of it; the shell keeps `layout=v2`). Siri shortcuts: `docs/siri.md`.
+- Night mode, cards, radar unchanged.

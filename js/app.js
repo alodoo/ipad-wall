@@ -16,6 +16,7 @@ import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } 
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, radarCard, cardOrder } from './cards.js';
 import { fetchRadarFrame, loadFrames, saveFrames, addFrame, radarSummary, radarRelevant, paintRadar, AEMET_RADAR_PAGE } from './radar.js';
 import { COAST } from './coast-valencia.js';
+import { createV2 } from './v2.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 
@@ -26,6 +27,11 @@ const AGENDA_EVERY = 10 * 60000;
 const RADAR_EVERY = 5 * 60000; // AEMET publishes every 10 min; the script caches 5
 const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
+
+// test layout "pared útil": index.html?layout=v2 (the shell passes it on)
+const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') === 'v2';
+if (LAYOUT_V2) document.body.classList.add('v2');
+const LAYOUT_QS = LAYOUT_V2 ? '&layout=v2' : '';
 
 const state = {
   settings: loadSettings(),
@@ -138,6 +144,7 @@ function renderWeather() {
   $('feels').textContent = `Sensación de ${c.feels}°, viento de ${c.wind} km/h.`;
   renderWarnings();
   renderHours(f, t);
+  v2?.renderWeather(f, t);
   renderDays(t);
   $('stale').textContent = staleNote(state.fetchedAt, t);
   applyAmbient();
@@ -314,7 +321,7 @@ async function refreshWarnings() {
 /* ---------- agenda ---------- */
 
 function agendaHtml(t, max) {
-  const v = agendaView(state.agenda.events, t, max);
+  const v = agendaView(v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events, t, max);
   let html = v.groups.length
     ? v.groups.map((g) => `<div class="ag-day"><p class="ag-label">${g.label}</p><ul>${g.items.map((i) => `<li class="ag-item${i.now ? ' ag-now' : ''}"><span class="ag-time">${i.time}</span><i class="ag-dot"${i.color ? ` style="background:${escapeHtml(i.color)}"` : ''}></i><span class="ag-title">${escapeHtml(i.title)}</span></li>`).join('')}</ul></div>`).join('')
     : (state.agenda.at ? '<p class="ag-empty">Nada en la agenda estos días.</p>' : '<p class="ag-empty">Cargando la agenda…</p>');
@@ -338,6 +345,7 @@ function renderAgenda() {
     el.innerHTML = agendaHtml(t, max);
     if (el.scrollHeight <= el.clientHeight + 1) break;
   }
+  v2?.renderNext(t);
 }
 
 async function refreshAgenda() {
@@ -936,7 +944,7 @@ async function checkVersion() {
     const tried = sessionStorage.getItem('ipad-wall:tried');
     if (tried === v) return; // already tried this one; the hourly reload will pick it up
     sessionStorage.setItem('ipad-wall:tried', v);
-    location.replace(`${location.pathname}?v=${encodeURIComponent(v)}`);
+    location.replace(`${location.pathname}?v=${encodeURIComponent(v)}${LAYOUT_QS}`);
   } catch { /* offline: try later */ }
 }
 
@@ -948,10 +956,18 @@ function renderDiag() {
     : r.error === 'sin-clave' ? 'Radar: falta la clave de AEMET en el script (AEMET_KEY).'
     : r.error ? `Radar: error ${escapeHtml(r.error)}.`
     : `Radar: ${r.frames.length} imágenes guardadas.`;
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  if (v2) $('v2Status').innerHTML = v2.status();
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V2 ? ' (prueba)' : ''}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
-$('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}`)));
+$('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_QS}`)));
+
+/* ---------- test layout ---------- */
+
+const v2 = LAYOUT_V2 ? createV2({
+  $, state, now, icon, weatherKind, weatherText, escapeHtml, renderAgenda,
+  isDark: () => !$('night').hidden,
+}) : null;
 
 /* ---------- start ---------- */
 
@@ -989,7 +1005,8 @@ function start() {
     state.radar.summary = radarSummary(state.radar.frames, state.settings.place);
   });
   for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
-    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshRadar, setupPhotos, keepAwake]) safe(step);
+    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshRadar, setupPhotos, keepAwake,
+    () => v2?.start()]) safe(step);
   window.wallStarted = true;
   markReadyWhenShown();
 }

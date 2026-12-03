@@ -3,6 +3,13 @@
 // Con ?avisos=<zona> devuelve los avisos de AEMET (vía MeteoAlarm) de esa zona.
 // Con ?radar=<código> devuelve la última imagen del radar regional de AEMET (p. ej. "va", Valencia).
 //   La clave de AEMET OpenData va en Configuración del proyecto › Propiedades del script › AEMET_KEY.
+// Pared nueva (prueba):
+//   ?tareas=1                         listas "Compra" y "Pared" de Google Tasks (servicio avanzado Tasks API)
+//   ?apunta=compra|pared&texto=…      añade (lo usan los atajos de Siri; en compra, "leche, pan y huevos" son 3)
+//   ?hecho=<id>&lista=compra|pared    tacha
+//   ?viaje=1&desde=lat,lon            minutos en coche hasta el próximo evento con lugar (24 h)
+//   ?spotify=conectar                 abre el permiso de Spotify (una vez); ?spotify=token da un token de 1 h
+//   Spotify necesita SPOTIFY_ID y SPOTIFY_SECRET en las propiedades del script (los pega el usuario).
 // Pégalo en https://script.google.com y publícalo como "Aplicación web" (ver docs/calendario.md).
 
 const DIAS = 3;          // hoy y los dos días siguientes
@@ -11,8 +18,29 @@ const CALENDARIOS = [];  // vacío = los calendarios que tienes marcados en Goog
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.code && p.state === 'pared-spotify') return spotifyVuelta(p.code);
+  if (p.error && p.state === 'pared-spotify') return pagina('Spotify no se ha conectado: ' + p.error);
+  if (p.spotify === 'conectar') return spotifyConectar();
+  if (p.spotify === 'token') return json(spotifyToken());
+  if (p.tareas) return json(intenta(tareas));
+  if (p.apunta) return json(intenta(() => apunta(p.apunta, p.texto)));
+  if (p.hecho) return json(intenta(() => hecho(p.lista, p.hecho)));
+  if (p.viaje) return json(intenta(() => viaje(p.desde)));
   if (p.radar) return json(radar(p.radar));
   return json(p.avisos ? avisos(p.avisos) : eventos());
+}
+
+function intenta(fn) {
+  try { return fn(); } catch (err) { return { error: String(err && err.message || err) }; }
+}
+
+function pagina(texto) {
+  return HtmlService.createHtmlOutput('<p style="font:18px -apple-system,sans-serif;margin:40px">' + texto + '</p>');
+}
+
+function calendarios() {
+  return CalendarApp.getAllCalendars().filter((c) =>
+    CALENDARIOS.length ? CALENDARIOS.indexOf(c.getName()) !== -1 : c.isSelected() && !c.isHidden());
 }
 
 function json(data) {
@@ -24,11 +52,8 @@ function eventos() {
   desde.setHours(0, 0, 0, 0);
   const hasta = new Date(desde.getTime() + DIAS * 24 * 60 * 60 * 1000);
 
-  const calendarios = CalendarApp.getAllCalendars().filter((c) =>
-    CALENDARIOS.length ? CALENDARIOS.indexOf(c.getName()) !== -1 : c.isSelected() && !c.isHidden());
-
   const lista = [];
-  calendarios.forEach((cal) => {
+  calendarios().forEach((cal) => {
     cal.getEvents(desde, hasta).forEach((ev) => {
       if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; // invitaciones rechazadas
       const todoElDia = ev.isAllDayEvent();
@@ -39,6 +64,7 @@ function eventos() {
         todoElDia: todoElDia,
         dia: todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : null,
         color: cal.getColor(),
+        lugar: ev.getLocation() || '',
       });
     });
   });
@@ -104,5 +130,146 @@ function radar(codigo) {
     imagen: 'data:image/gif;base64,' + Utilities.base64Encode(r2.getBlob().getBytes()),
   };
   cache.put(clave, JSON.stringify(resultado), 300); // 5 minutos; AEMET publica cada 10
+  return resultado;
+}
+
+/* ---------- Listas "Compra" y "Pared" (Google Tasks) ---------- */
+
+const LISTAS = { compra: 'Compra', pared: 'Pared' };
+
+function listaId(clave) {
+  const nombre = LISTAS[clave];
+  if (!nombre) throw new Error('lista-desconocida');
+  const props = PropertiesService.getScriptProperties();
+  const guardada = props.getProperty('LISTA_' + clave);
+  if (guardada) return guardada;
+  const todas = (Tasks.Tasklists.list({ maxResults: 100 }).items || []);
+  const hay = todas.filter((l) => (l.title || '').toLowerCase() === nombre.toLowerCase())[0];
+  const id = hay ? hay.id : Tasks.Tasklists.insert({ title: nombre }).id;
+  props.setProperty('LISTA_' + clave, id);
+  return id;
+}
+
+// si la lista se borró desde la app, se busca o se crea otra vez
+function conLista(clave, fn) {
+  try { return fn(listaId(clave)); } catch (err) {
+    PropertiesService.getScriptProperties().deleteProperty('LISTA_' + clave);
+    return fn(listaId(clave));
+  }
+}
+
+function tareas() {
+  const listas = {};
+  Object.keys(LISTAS).forEach((clave) => {
+    const items = conLista(clave, (id) => Tasks.Tasks.list(id, { showCompleted: false, showHidden: false, maxResults: 100 }).items || []);
+    listas[clave] = items
+      .filter((t) => t.title && t.title.trim() && t.status !== 'completed')
+      .sort((a, b) => (a.position < b.position ? -1 : a.position > b.position ? 1 : 0))
+      .map((t) => ({ id: t.id, titulo: t.title.trim() }));
+  });
+  return { actualizado: new Date().toISOString(), listas: listas };
+}
+
+function apunta(clave, texto) {
+  const limpio = String(texto || '').trim().slice(0, 200);
+  if (!limpio) return { error: 'sin-texto' };
+  const cosas = clave === 'compra'
+    ? limpio.split(/\s*,\s*|\s+y\s+/i).map((t) => t.trim()).filter(Boolean)
+    : [limpio];
+  conLista(clave, (id) => cosas.forEach((c) => Tasks.Tasks.insert({ title: c.charAt(0).toUpperCase() + c.slice(1) }, id)));
+  return { ok: true, apuntado: cosas };
+}
+
+function hecho(clave, idTarea) {
+  conLista(clave, (id) => Tasks.Tasks.patch({ status: 'completed' }, id, idTarea));
+  return { ok: true };
+}
+
+/* ---------- Tiempo en coche hasta el próximo evento con lugar ---------- */
+
+function viaje(desde) {
+  const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(desde || '');
+  if (!m) return { error: 'sin-origen' };
+  const ahora = new Date(), hasta = new Date(ahora.getTime() + 24 * 3600 * 1000);
+  let proximo = null;
+  calendarios().forEach((cal) => cal.getEvents(ahora, hasta).forEach((ev) => {
+    if (ev.isAllDayEvent() || ev.getStartTime() <= ahora || !(ev.getLocation() || '').trim()) return;
+    if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return;
+    if (!proximo || ev.getStartTime() < proximo.getStartTime()) proximo = ev;
+  }));
+  if (!proximo) return { evento: null };
+
+  const base = { titulo: proximo.getTitle(), inicio: proximo.getStartTime().toISOString(), lugar: proximo.getLocation() };
+  const cache = CacheService.getScriptCache();
+  const clave = 'viaje:' + Utilities.base64EncodeWebSafe(proximo.getId() + base.inicio + desde).slice(0, 200);
+  const guardado = cache.get(clave);
+  if (guardado) return JSON.parse(guardado);
+
+  const ruta = Maps.newDirectionFinder()
+    .setOrigin(Number(m[1]), Number(m[2]))
+    .setDestination(base.lugar)
+    .setMode(Maps.DirectionFinder.Mode.DRIVING)
+    .setDepart(ahora)
+    .getDirections();
+  const tramo = ruta && ruta.routes && ruta.routes[0] && ruta.routes[0].legs && ruta.routes[0].legs[0];
+  if (!tramo) return Object.assign(base, { error: 'sin-ruta' });
+  const segundos = (tramo.duration_in_traffic || tramo.duration).value;
+  const resultado = Object.assign(base, { min: Math.round(segundos / 60), km: Math.round(tramo.distance.value / 100) / 10 });
+  cache.put(clave, JSON.stringify(resultado), 900); // 15 minutos
+  return resultado;
+}
+
+/* ---------- Spotify: permiso una vez, luego tokens de 1 hora para la pared ---------- */
+
+const SPOTIFY_PERMISOS = 'user-read-currently-playing user-read-playback-state user-modify-playback-state';
+
+function spotifyDatos() {
+  const props = PropertiesService.getScriptProperties();
+  return { id: props.getProperty('SPOTIFY_ID'), secreto: props.getProperty('SPOTIFY_SECRET'), props: props };
+}
+
+function spotifyConectar() {
+  const d = spotifyDatos();
+  if (!d.id || !d.secreto) return pagina('Faltan SPOTIFY_ID y SPOTIFY_SECRET en las propiedades del script.');
+  const url = 'https://accounts.spotify.com/authorize?client_id=' + encodeURIComponent(d.id) +
+    '&response_type=code&redirect_uri=' + encodeURIComponent(ScriptApp.getService().getUrl()) +
+    '&scope=' + encodeURIComponent(SPOTIFY_PERMISOS) + '&state=pared-spotify&show_dialog=true';
+  return HtmlService.createHtmlOutput('<div style="font:20px -apple-system,sans-serif;margin:40px">' +
+    '<p><a href="' + url + '" target="_top">Conectar Spotify con la pared</a></p>' +
+    '<p style="font-size:15px;color:#555">Si Spotify dice que la Redirect URI no es válida, en su panel pon exactamente:<br>' +
+    ScriptApp.getService().getUrl() + '</p></div>');
+}
+
+function spotifyPide(campos) {
+  const d = spotifyDatos();
+  const res = UrlFetchApp.fetch('https://accounts.spotify.com/api/token', {
+    method: 'post',
+    payload: campos,
+    headers: { Authorization: 'Basic ' + Utilities.base64Encode(d.id + ':' + d.secreto) },
+    muteHttpExceptions: true,
+  });
+  return { codigo: res.getResponseCode(), datos: JSON.parse(res.getContentText() || '{}'), props: d.props };
+}
+
+function spotifyVuelta(code) {
+  const r = spotifyPide({ grant_type: 'authorization_code', code: code, redirect_uri: ScriptApp.getService().getUrl() });
+  if (r.codigo !== 200 || !r.datos.refresh_token) return pagina('Spotify no ha dado permiso (' + r.codigo + ').');
+  r.props.setProperty('SPOTIFY_REFRESH', r.datos.refresh_token);
+  CacheService.getScriptCache().remove('spotify:token');
+  return pagina('Spotify conectado. Ya puedes cerrar esta pestaña.');
+}
+
+function spotifyToken() {
+  const cache = CacheService.getScriptCache();
+  const guardado = cache.get('spotify:token');
+  if (guardado) return JSON.parse(guardado);
+  const d = spotifyDatos();
+  const refresh = d.props.getProperty('SPOTIFY_REFRESH');
+  if (!d.id || !d.secreto || !refresh) return { error: 'sin-conectar' };
+  const r = spotifyPide({ grant_type: 'refresh_token', refresh_token: refresh });
+  if (r.codigo !== 200 || !r.datos.access_token) return { error: 'spotify-' + r.codigo };
+  if (r.datos.refresh_token) r.props.setProperty('SPOTIFY_REFRESH', r.datos.refresh_token);
+  const resultado = { access_token: r.datos.access_token, expires_in: 3000 };
+  cache.put('spotify:token', JSON.stringify(resultado), 3000); // 50 minutos
   return resultado;
 }

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#000000">
-  <meta name="app-version" content="7be839e-mx25xotq">
+  <meta name="app-version" content="fada0da-mx7vfkfa">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
@@ -24,7 +24,9 @@
 // The wall runs in a frame. An update or the hourly fresh start loads a new copy in a second, invisible
 // frame; it fades in only once it shows everything, so the screen never shows a half-loaded page.
 (function () {
-  var SHELL = 1; // bump whenever this file changes
+  var SHELL = 2; // bump whenever this file changes
+  // test layout: index.html?layout=v2 is passed on to the wall
+  var LAYOUT = /[?&]layout=v2(&|$)/.test(location.search) ? '&layout=v2' : '';
   var version = document.querySelector('meta[name="app-version"]').content;
   var current = null, pending = null, shownAt = 0, shellStale = false;
 
@@ -45,7 +47,7 @@
     var f = document.createElement('iframe');
     f.setAttribute('allow', 'screen-wake-lock');
     f.setAttribute('data-v', v);
-    f.src = 'app.html?v=' + encodeURIComponent(v);
+    f.src = 'app.html?v=' + encodeURIComponent(v) + LAYOUT;
     document.body.appendChild(f);
     pending = f;
     var t0 = Date.now(), first = !current;
@@ -71,12 +73,12 @@
   function tick() {
     if (pending || !current) return;
     // a new version of this file is only picked up at night, when the screen is black anyway
-    if (shellStale && dark() && !busy()) { location.replace(location.pathname + '?s=' + Date.now()); return; }
+    if (shellStale && dark() && !busy()) { location.replace(location.pathname + '?s=' + Date.now() + LAYOUT); return; }
     if (Date.now() - shownAt > 3600000 && !busy()) load(version); // hourly fresh start
   }
 
   window.wallShell = {
-    reload: function (hard) { if (hard) location.replace(location.pathname + '?r=' + Date.now()); else load(version); },
+    reload: function (hard) { if (hard) location.replace(location.pathname + '?r=' + Date.now() + LAYOUT); else load(version); },
     check: check,
     state: function () { return { version: version, pending: !!pending, frames: document.getElementsByTagName('iframe').length }; },
   };

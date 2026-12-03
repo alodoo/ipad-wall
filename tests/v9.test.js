@@ -1,0 +1,86 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { nextOuting, leaveAt, tripFor, travelLine, whenLine } from '../js/travel.js';
+import { parseTasks, visibleItems } from '../js/tasks.js';
+import { parsePlaying, showStrip, progressAt } from '../js/spotify.js';
+import { parseAgenda } from '../js/agenda.js';
+
+const at = (s) => new Date(`2026-12-03T${s}:00+01:00`);
+const ev = (start, extra = {}) => ({ title: 'Cita', start: at(start), end: at(start), allDay: false, place: '', ...extra });
+
+test('nextOuting: the next timed event that has not started, within 24 h', () => {
+  const now = at('09:00');
+  const events = [ev('08:30'), { ...ev('10:00'), allDay: true }, ev('11:30', { title: 'Dentista' }), ev('18:00')];
+  assert.equal(nextOuting(events, now).title, 'Dentista');
+  assert.equal(nextOuting([ev('08:00')], now), null);
+  assert.equal(nextOuting([{ ...ev('09:00'), start: new Date(now.getTime() + 30 * 3600000) }], now), null);
+});
+
+test('leaveAt keeps a 5 minute margin', () => {
+  assert.equal(leaveAt(at('11:30'), 25).getTime(), at('11:00').getTime());
+});
+
+test('tripFor only accepts the trip for this same event', () => {
+  const e = ev('11:30');
+  assert.deepEqual(tripFor(e, { min: 24.6, km: 12.3, inicio: at('11:30').toISOString() }), { min: 25, km: 12.3 });
+  assert.equal(tripFor(e, { min: 25, inicio: at('12:00').toISOString() }), null);
+  assert.equal(tripFor(e, { eventos: [] }), null);
+});
+
+test('travelLine: later, soon, leave now, started', () => {
+  const e = ev('11:30', { place: 'Clínica Dental Sur' });
+  const trip = { min: 25 };
+  assert.deepEqual(travelLine(e, trip, at('08:00')), { text: '25 min en coche · sal a las 11:00', state: 'later' });
+  assert.deepEqual(travelLine(e, trip, at('10:15')), { text: 'Sal a las 11:00 · 25 min en coche', state: 'soon' });
+  assert.deepEqual(travelLine(e, trip, at('11:02')), { text: 'Sal ya · 25 min en coche', state: 'now' });
+  assert.equal(travelLine(e, trip, at('11:30')), null);
+  assert.deepEqual(travelLine(e, null, at('08:00')), { text: 'Clínica Dental Sur', state: 'place' });
+  assert.equal(travelLine(ev('11:30'), null, at('08:00')), null);
+});
+
+test('whenLine says today, tomorrow or the weekday', () => {
+  assert.equal(whenLine(ev('11:30'), at('08:00')), 'Hoy, 11:30');
+  assert.equal(whenLine({ start: new Date('2026-12-04T09:05:00+01:00') }, at('20:00')), 'Mañana, 09:05');
+  assert.equal(whenLine({ start: new Date('2026-12-05T18:00:00+01:00') }, at('20:00')), 'El sábado, 18:00');
+});
+
+test('agenda keeps the event place', () => {
+  const [e] = parseAgenda({ eventos: [{ titulo: 'Dentista', inicio: '2026-12-03T10:30:00Z', fin: '2026-12-03T11:00:00Z', lugar: ' Av. del Puerto 1 ' }] });
+  assert.equal(e.place, 'Av. del Puerto 1');
+});
+
+test('parseTasks reads both lists and ignores blanks; null for an old script', () => {
+  const t = parseTasks({ listas: { compra: [{ id: 'a', titulo: 'Leche' }, { id: 'b', titulo: '  ' }], pared: [{ id: 'c', titulo: 'Fontanero' }] } });
+  assert.deepEqual(t, { compra: [{ id: 'a', title: 'Leche' }], pared: [{ id: 'c', title: 'Fontanero' }] });
+  assert.equal(parseTasks({ eventos: [] }), null);
+  assert.deepEqual(parseTasks({ listas: {} }), { compra: [], pared: [] });
+});
+
+test('visibleItems shows what fits and counts the rest', () => {
+  const items = [1, 2, 3, 4, 5].map((n) => ({ id: String(n), title: String(n) }));
+  assert.equal(visibleItems(items, 3).shown.length, 3);
+  assert.equal(visibleItems(items, 3).more, 2);
+  assert.equal(visibleItems(items, 9).more, 0);
+});
+
+test('parsePlaying picks song, artists and a mid-size cover', () => {
+  const p = parsePlaying({ is_playing: true, progress_ms: 30000, item: { name: 'Tema', duration_ms: 200000,
+    artists: [{ name: 'A' }, { name: 'B' }], album: { images: [{ url: 'big', width: 640 }, { url: 'mid', width: 300 }, { url: 'small', width: 64 }] } } }, 1000);
+  assert.deepEqual(p, { playing: true, title: 'Tema', artist: 'A, B', art: 'mid', progress: 30000, duration: 200000, at: 1000 });
+  assert.equal(parsePlaying({ is_playing: false, item: null }), null);
+});
+
+test('the strip shows while playing and for 10 min after a pause', () => {
+  const s = { playing: false, progress: 0, duration: 1, at: 0 };
+  assert.equal(showStrip({ ...s, playing: true }, 0), true);
+  assert.equal(showStrip(s, 5 * 60000, 0), true);
+  assert.equal(showStrip(s, 11 * 60000, 0), false);
+  assert.equal(showStrip(null), false);
+});
+
+test('progress moves on between polls while playing', () => {
+  const s = { playing: true, progress: 50000, duration: 100000, at: 0 };
+  assert.equal(progressAt(s, 10000), 0.6);
+  assert.equal(progressAt({ ...s, playing: false }, 10000), 0.5);
+  assert.equal(progressAt(s, 99999999), 1);
+});

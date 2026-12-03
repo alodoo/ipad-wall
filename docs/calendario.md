@@ -35,3 +35,38 @@ La tarjeta del radar usa el mismo script. Necesita una clave gratuita de AEMET O
 Configuración del proyecto › Propiedades del script › `AEMET_KEY`. Después, Implementar › Gestionar
 implementaciones › editar › Versión nueva. La clave caduca cada pocos meses: cuando el radar deje de salir,
 Ajustes › Diagnóstico dirá "error aemet-401"; pide otra y cámbiala en la misma propiedad.
+
+## Pared nueva (prueba)
+
+La versión de prueba (`?layout=v2`) usa el mismo script para tres cosas más: las listas **Compra** y
+**Pared** de Google Tasks, el tiempo en coche hasta el próximo evento con lugar (Google Maps) y la música
+de Spotify. Mientras el script no esté actualizado, la pared enseña ejemplos marcados con «ejemplo».
+Se hace una vez, desde el ordenador:
+
+1. **Script nuevo.** En <https://script.google.com>, abre *Pared calendario*, borra todo, pega
+   [`pared-calendario.gs`](pared-calendario.gs) y guarda. La clave de AEMET sigue en sus propiedades.
+2. **Google Tasks.** En la columna de la izquierda, **Servicios +** › **Google Tasks API** › **Añadir**.
+   (Maps no hay que añadirlo.)
+3. **Permisos.** Arriba, elige la función `tareas` y pulsa **Ejecutar**. Google pedirá permisos nuevos
+   (Tasks y servicios externos): **Configuración avanzada › Ir a Pared calendario › Permitir**. Esto crea
+   también las listas *Compra* y *Pared* si no existen.
+4. **Publicar.** **Implementar › Gestionar implementaciones** › lápiz › Versión: **Nueva versión** ›
+   **Implementar**. La URL no cambia.
+5. **Spotify.** En <https://developer.spotify.com/dashboard> › **Create app**: nombre *Pared*, cualquier
+   descripción, **Redirect URI** = la URL del script (la que acaba en `/exec`), marca **Web API** y guarda.
+   En **Settings** copia el *Client ID* y el *Client secret* y pégalos en el script: **Configuración del
+   proyecto › Propiedades del script** › `SPOTIFY_ID` y `SPOTIFY_SECRET`. Si al conectar dice que tu
+   usuario no está dado de alta, añade tu correo de Spotify en **User Management** de esa app.
+6. **Conectar Spotify.** Abre `TU_URL?spotify=conectar` en el navegador (o, en la pared, Ajustes ›
+   *Pared nueva (prueba)* › **Conectar Spotify**), pulsa el enlace y **Acepta**. Debe decir
+   «Spotify conectado».
+7. **En el iPad**, abre <https://alodoo.github.io/ipad-wall/?layout=v2>. Comprueba que Ajustes › Ubicación
+   es tu casa: el tiempo en coche se calcula desde ahí. Si en Safari no sale tu agenda, pega la URL del
+   script en Ajustes, como la primera vez (Safari y la app de la pantalla de inicio guardan los ajustes
+   por separado).
+
+Ajustes › *Pared nueva (prueba)* dice qué está conectado y qué sigue de ejemplo.
+Para apuntar con la voz: [siri.md](siri.md).
+
+Con la URL del script también se pueden leer y tachar tus listas y manejar tu Spotify, otra razón para no
+compartirla.

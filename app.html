@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="7be839e-mx25xotq">
+  <meta name="app-version" content="fada0da-mx7vfkfa">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=7be839e-mx25xotq","./js/ambient.js":"./js/ambient.js?v=7be839e-mx25xotq","./js/app.js":"./js/app.js?v=7be839e-mx25xotq","./js/cards.js":"./js/cards.js?v=7be839e-mx25xotq","./js/coast-valencia.js":"./js/coast-valencia.js?v=7be839e-mx25xotq","./js/earth.js":"./js/earth.js?v=7be839e-mx25xotq","./js/extras.js":"./js/extras.js?v=7be839e-mx25xotq","./js/globe.js":"./js/globe.js?v=7be839e-mx25xotq","./js/icons.js":"./js/icons.js?v=7be839e-mx25xotq","./js/moon.js":"./js/moon.js?v=7be839e-mx25xotq","./js/photos.js":"./js/photos.js?v=7be839e-mx25xotq","./js/radar.js":"./js/radar.js?v=7be839e-mx25xotq","./js/scene.js":"./js/scene.js?v=7be839e-mx25xotq","./js/settings.js":"./js/settings.js?v=7be839e-mx25xotq","./js/sky.js":"./js/sky.js?v=7be839e-mx25xotq","./js/time.js":"./js/time.js?v=7be839e-mx25xotq","./js/warnings.js":"./js/warnings.js?v=7be839e-mx25xotq","./js/weather.js":"./js/weather.js?v=7be839e-mx25xotq"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=7be839e-mx25xotq">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=fada0da-mx7vfkfa","./js/ambient.js":"./js/ambient.js?v=fada0da-mx7vfkfa","./js/app.js":"./js/app.js?v=fada0da-mx7vfkfa","./js/cards.js":"./js/cards.js?v=fada0da-mx7vfkfa","./js/coast-valencia.js":"./js/coast-valencia.js?v=fada0da-mx7vfkfa","./js/earth.js":"./js/earth.js?v=fada0da-mx7vfkfa","./js/extras.js":"./js/extras.js?v=fada0da-mx7vfkfa","./js/globe.js":"./js/globe.js?v=fada0da-mx7vfkfa","./js/icons.js":"./js/icons.js?v=fada0da-mx7vfkfa","./js/moon.js":"./js/moon.js?v=fada0da-mx7vfkfa","./js/photos.js":"./js/photos.js?v=fada0da-mx7vfkfa","./js/radar.js":"./js/radar.js?v=fada0da-mx7vfkfa","./js/scene.js":"./js/scene.js?v=fada0da-mx7vfkfa","./js/settings.js":"./js/settings.js?v=fada0da-mx7vfkfa","./js/sky.js":"./js/sky.js?v=fada0da-mx7vfkfa","./js/spotify.js":"./js/spotify.js?v=fada0da-mx7vfkfa","./js/tasks.js":"./js/tasks.js?v=fada0da-mx7vfkfa","./js/time.js":"./js/time.js?v=fada0da-mx7vfkfa","./js/travel.js":"./js/travel.js?v=fada0da-mx7vfkfa","./js/v2.js":"./js/v2.js?v=fada0da-mx7vfkfa","./js/warnings.js":"./js/warnings.js?v=fada0da-mx7vfkfa","./js/weather.js":"./js/weather.js?v=fada0da-mx7vfkfa"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=fada0da-mx7vfkfa">
   <!-- /stamp -->
 </head>
 <body>
@@ -57,8 +57,11 @@
       <div class="clock-row">
         <p class="clock" id="clock">--:--</p>
         <span class="now-icon" id="nowIcon" aria-hidden="true"></span>
+        <p class="now-temp v2-only" id="nowTemp"></p>
       </div>
     </header>
+
+    <section class="next v2-only" id="next" aria-label="Próximo" aria-live="polite"></section>
 
     <section class="now" aria-live="polite">
       <p class="temp"><span class="deg" id="temp">--</span><span class="cond" id="cond">Cargando el tiempo…</span></p>
@@ -77,7 +80,28 @@
       <section class="agenda" id="agenda" aria-label="Agenda. Toca para abrir Google Calendar" aria-live="polite" role="link"></section>
     </div>
 
+    <div class="lists v2-only" id="lists">
+      <section class="list" id="listCompra" data-list="compra" aria-label="Lista de la compra"></section>
+      <section class="list" id="listPared" data-list="pared" aria-label="Notas de la pared"></section>
+    </div>
+
+    <section class="music v2-only" id="music" aria-label="Spotify" hidden>
+      <div class="music-art" id="musicArt" aria-hidden="true"></div>
+      <div class="music-text">
+        <p class="music-title" id="musicTitle"></p>
+        <p class="music-artist" id="musicArtist"></p>
+        <div class="music-bar"><i id="musicBar"></i></div>
+      </div>
+      <div class="music-buttons">
+        <button type="button" data-act="prev" aria-label="Anterior"></button>
+        <button type="button" data-act="toggle" id="musicToggle" aria-label="Pausar"></button>
+        <button type="button" data-act="next" aria-label="Siguiente"></button>
+      </div>
+    </section>
+
     <ol class="hours" id="hours" aria-label="Próximas horas"></ol>
+
+    <ol class="days3 v2-only" id="days3" aria-label="Hoy y los dos próximos días"></ol>
 
     <section class="days" aria-label="Próximos días">
       <div class="tomorrow" id="tomorrow"></div>
@@ -93,6 +117,7 @@
         <span class="sunnote" id="sunnote"></span>
         <span id="set"></span>
       </div>
+      <p class="test-mark v2-only">Versión de prueba</p>
     </footer>
   </main>
 
@@ -227,6 +252,14 @@
         <p class="hint">Toca la pantalla para verla un minuto entera. Al acabar la noche, la pantalla se enciende poco a poco durante 20 minutos.</p>
       </section>
 
+      <section class="v2-only">
+        <h3>Pared nueva (prueba)</h3>
+        <p class="hint">Compra y Pared salen de Google Tasks; el tiempo en coche, de Google Maps; todo a través de tu script.
+          Spotify necesita conectarse una vez.</p>
+        <div class="row"><button class="btn" type="button" id="spotifyConnect">Conectar Spotify</button></div>
+        <p class="hint" id="v2Status"></p>
+      </section>
+
       <section>
         <h3>Diagnóstico</h3>
         <p class="hint" id="diag"></p>
@@ -240,6 +273,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=7be839e-mx25xotq"></script>
+  <script type="module" src="js/app.js?v=fada0da-mx7vfkfa"></script>
 </body>
 </html>

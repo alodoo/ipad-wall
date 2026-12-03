@@ -142,11 +142,11 @@ body.has-photos .scrim {
 .warns:empty { display: none; }
 .warns:not(:empty) ~ .feels { display: none; }
 .warn {
-  display: inline-flex; align-items: center; gap: 10px; max-width: 100%;
+  display: inline-flex; align-items: center; gap: 10px; max-width: 100%; min-width: 0;
   font-size: clamp(16px, 2.3vh, 19px); font-weight: 620; color: #1c1405;
   padding: 6px 14px 6px 10px; border-radius: 999px; white-space: nowrap;
 }
-.warn span { overflow: hidden; text-overflow: ellipsis; }
+.warn span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .warn small { font-size: 0.85em; font-weight: 700; opacity: 0.75; }
 .warn::before { content: '!'; display: grid; place-items: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: rgba(28, 20, 5, 0.85); color: #fff; font-size: 0.8em; font-weight: 800; }
 .warn.amarillo { background: #f2c94c; }
@@ -559,4 +559,143 @@ input[type=text] { flex: 1 1 180px; }
 @media (prefers-reduced-motion: reduce) {
   :root { --fade: 0.01s; }
   .sky, .sun, .card-stage { transition: none; }
+}
+
+/* ===================== Test layout "pared útil" (body.v2, ?layout=v2) ===================== */
+body:not(.v2) .v2-only { display: none !important; }
+
+body.v2 .wall {
+  --clock-size: min(16.5vh, 13.5vw);
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 38vw, 440px);
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-areas:
+    "time   side"
+    "now    side"
+    "next   side"
+    "agenda side"
+    "music  music"
+    "hours  hours"
+    "days   days"
+    "sun    sun";
+  row-gap: clamp(8px, 1.5vh, 14px);
+}
+/* right column: lists fill what the card leaves */
+body.v2 .side { grid-area: side; grid-template-rows: minmax(0, 1fr) auto; }
+body.v2 .days { display: none; }
+
+/* clock, current icon and temperature side by side */
+body.v2 .now-icon { width: calc(var(--clock-size) * 0.62); height: calc(var(--clock-size) * 0.62); }
+body.v2 .now-temp { font-size: calc(var(--clock-size) * 0.4); font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+body.v2 .now-temp small { display: block; font-size: 0.36em; font-weight: 500; color: var(--ink-soft); margin-top: 0.25em; }
+
+/* one short weather line: rain, warning or advice */
+body.v2 .now, body.v2 .next, body.v2 .agenda, body.v2 .time { min-width: 0; }
+body.v2 .now { grid-area: now; align-self: start; row-gap: 2px; }
+body.v2 .now .temp, body.v2 .now .feels { display: none; }
+body.v2 .now .rain { font-size: clamp(17px, 2.4vh, 20px); }
+body.v2 .now .advice { font-size: clamp(15px, 2.1vh, 18px); }
+
+/* Próximo */
+.next { grid-area: next; display: grid; row-gap: 3px; min-width: 0; }
+.next-label { font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.next-title { font-size: clamp(24px, 4vh, 34px); font-weight: 650; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-when { font-size: clamp(17px, 2.4vh, 20px); color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-go { display: flex; align-items: center; gap: 8px; font-size: clamp(18px, 2.6vh, 22px); font-weight: 600; }
+.next-go svg { width: 1.15em; height: 1.15em; flex: none; }
+.next-go.later { color: var(--ink-soft); font-weight: 500; }
+.next-go.soon { color: #fff; }
+.next-go.now { color: #ffd27a; }
+.next-go.place { color: var(--ink-soft); font-weight: 500; }
+.next-empty { font-size: clamp(17px, 2.4vh, 20px); color: var(--ink-soft); }
+.tag-demo {
+  display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 0.1em;
+  font-size: 12px; font-weight: 600; color: #14223d; background: rgba(255, 214, 150, 0.9); text-shadow: none;
+}
+
+/* the rest of the agenda, lighter than the panels on the right */
+body.v2 .agenda { grid-area: agenda; background: none; border: 0; padding: 6px 0 0; align-self: stretch; }
+
+/* Compra and Pared */
+.lists { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 12px); min-height: 0; overflow: hidden; }
+.lists[hidden] { display: none !important; }
+.list { flex: none; } /* the lists box overflows, so the wall can trim items to fit */
+.list {
+  display: grid; row-gap: 4px; align-content: start; min-height: 0; overflow: hidden;
+  padding: 8px 14px 8px; border-radius: 18px; text-shadow: none;
+  background: rgba(8, 14, 28, 0.3); border: 1px solid rgba(251, 250, 247, 0.1);
+}
+.list-head { display: flex; align-items: baseline; gap: 8px; font-size: 15px; font-weight: 650; color: var(--ink-soft); }
+.list-head b { font-weight: 650; color: var(--ink-soft); opacity: 0.8; }
+.list ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.list li {
+  display: grid; grid-template-columns: 22px minmax(0, 1fr); align-items: center; column-gap: 10px;
+  min-height: 31px; font-size: clamp(17px, 2.4vh, 20px); cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity 0.3s; }
+.list li i { width: 18px; height: 18px; border-radius: 50%; border: 1.6px solid rgba(251, 250, 247, 0.6); box-sizing: border-box; transition: background 0.2s, border-color 0.2s; }
+.list li.done i { background: #8fd3ff; border-color: #8fd3ff; }
+.list li.done span { opacity: 0.45; text-decoration: line-through; }
+.list li.leaving { animation: list-out 0.45s ease-in forwards; }
+@keyframes list-out { to { opacity: 0; transform: translateX(16px); } }
+.list-more, .list-empty { font-size: 15px; color: var(--ink-soft); padding-top: 2px; }
+
+/* Spotify strip, only while something plays */
+.music {
+  grid-area: music; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px;
+  padding: 8px 10px 8px 8px; border-radius: 16px; text-shadow: none;
+  background: rgba(8, 14, 28, 0.36); border: 1px solid rgba(251, 250, 247, 0.1);
+}
+.music[hidden] { display: none !important; }
+.music-art { width: 52px; height: 52px; border-radius: 9px; background: linear-gradient(135deg, #3a6ea5, #8b5fbf) center / cover; flex: none; }
+.music-text { min-width: 0; display: grid; row-gap: 2px; }
+.music-title { font-size: 18px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-artist { font-size: 15px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-bar { height: 3px; border-radius: 2px; background: rgba(251, 250, 247, 0.2); margin-top: 4px; overflow: hidden; }
+.music-bar i { display: block; height: 100%; width: 0; background: rgba(251, 250, 247, 0.85); border-radius: 2px; }
+.music-buttons { display: flex; gap: 4px; }
+.music-buttons button {
+  width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 11px; color: #fff; background: transparent;
+  -webkit-tap-highlight-color: transparent; cursor: pointer;
+}
+.music-buttons button:active { background: rgba(251, 250, 247, 0.16); }
+.music-buttons svg { width: 100%; height: 100%; display: block; }
+
+/* today and the next two days, one compact row */
+.days3 { grid-area: days; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 18px; }
+.days3 li { display: flex; align-items: center; gap: 10px; font-size: clamp(17px, 2.4vh, 20px); white-space: nowrap; min-width: 0; }
+.days3 b { font-weight: 650; min-width: 4.2em; }
+.days3 svg { width: 1.5em; height: 1.5em; flex: none; }
+.days3 .lo { color: var(--ink-soft); }
+.days3 .wet { font-size: 0.82em; color: #8fd3ff; }
+
+/* the cards at their portrait height (every card is tested at it) leave room for the lists */
+body.v2 .card-stage { height: 204px; }
+body.v2 .card-slot { row-gap: 6px; }
+
+/* a lower hours strip leaves more room for the lists */
+body.v2 .hours { padding-top: 8px; }
+body.v2 .hours li { row-gap: 2px; }
+body.v2 .hours .hl { font-size: clamp(14px, 1.9vh, 16px); }
+body.v2 .hours svg { width: 24px; height: 24px; }
+body.v2 .hours .ht { font-size: clamp(17px, 2.4vh, 20px); }
+body.v2 .hours .hp { font-size: 13px; min-height: 0; }
+body.v2 .hours .hsun .ht { font-size: 13px; }
+body.v2 .horizon { row-gap: 5px; }
+
+.test-mark { justify-self: center; font-size: 12px; color: var(--ink-soft); opacity: 0.7; margin-top: -4px; }
+
+@media (orientation: portrait) {
+  body.v2 .wall {
+    /* upright, the agenda takes the full width and the lists sit beside the card, at its height */
+    --clock-size: 14vw;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto auto;
+    grid-template-areas: "time time" "now now" "next next" "agenda agenda" "lists card" "music music" "hours hours" "days days" "sun sun";
+    column-gap: 18px;
+  }
+  body.v2 .side { display: contents; }
+  body.v2 .lists { grid-area: lists; height: 0; min-height: 100%; } /* the card sets the row's height; the lists fill it */
+  body.v2 .card-slot { grid-area: card; }
+  body.v2 .days3 { column-gap: 12px; }
+  body.v2 .days3 b { min-width: 0; }
 }
