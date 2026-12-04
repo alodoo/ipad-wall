@@ -144,3 +144,8 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   stops it. The flick speed comes from the touch events' own timestamps, so a slow frame does not lose it.
 - 7 s after it rests it eases back home (quaternion slerp, north up again).
 - If frames get slow while it moves, it draws at 70 % resolution until it rests.
+
+## v12 (4 Dec 2026): lists stay in step with the phone
+- Compra / Pared are fetched every 30 s while the wall is on show, every 5 min at night or with the screen off,
+  at once when the screen becomes visible, and at once on any touch if the last look is older than 10 s.
+- Items ticked on the wall stay off it (even if a fetch still lists them) until Google confirms, plus a minute.

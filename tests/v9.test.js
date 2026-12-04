@@ -123,3 +123,13 @@ test('placeFromNominatim / placeFromPhoton: street and number, postcode and town
     properties: { street: 'Calle Mayor', housenumber: '3', postcode: '46001', city: 'València', country: 'España' } }),
   { name: 'Calle Mayor, 3', region: '46001 València, España', lat: 39.47, lon: -0.36 });
 });
+
+test('tasksDue: every 30 s on show, every 5 min at night or screen off', async () => {
+  const { tasksDue } = await import('../js/v2.js');
+  assert.equal(tasksDue(0, 1000), true);
+  assert.equal(tasksDue(1000, 1000 + 20000), false);
+  assert.equal(tasksDue(1000, 1000 + 30000), true);
+  assert.equal(tasksDue(1000, 1000 + 60000, { dark: true }), false);
+  assert.equal(tasksDue(1000, 1000 + 5 * 60000, { dark: true }), true);
+  assert.equal(tasksDue(1000, 1000 + 2 * 60000, { hidden: true }), false);
+});

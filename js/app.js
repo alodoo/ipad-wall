@@ -92,6 +92,7 @@ window.wallDebug = {
   radar: () => ({ frames: state.radar.frames.length, summary: state.radar.summary, error: state.radar.error, at: state.radar.at }),
   showRadar: () => { state.radar.force = true; buildCards(); showCard(state.cards.findIndex((c) => c.id === 'radar'), false); },
   nightView: () => (globe.ok ? state.nightView : 'clock'),
+  tasks: () => v2?.refreshTasks(),
   globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), spinning: globe.spinning(), fling: globe.fling?.() }),
 };
 

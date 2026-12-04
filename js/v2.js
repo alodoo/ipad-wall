@@ -8,7 +8,15 @@ import { moonIcon } from './icons.js';
 import { DEMO as DEMO_TASKS, parseTasks, visibleItems, fetchTasks, completeTask } from './tasks.js';
 import { DEMO as DEMO_SONG, createSpotify, showStrip, progressAt } from './spotify.js';
 
-const TASKS_EVERY = 2 * 60000;
+const TASKS_EVERY = 30000; // ticked off on the phone, gone from the wall within half a minute
+const TASKS_EVERY_DARK = 5 * 60000; // at night, or with the screen off, nobody is looking
+const TASKS_ON_TOUCH = 10000; // touching the wall fetches them again if the last look is older than this
+
+/** Whether the lists are due a fresh look. */
+export function tasksDue(lastAt, now, { dark = false, hidden = false } = {}) {
+  if (!lastAt) return true;
+  return now - lastAt >= (dark || hidden ? TASKS_EVERY_DARK : TASKS_EVERY) - 500;
+}
 const TRIP_EVERY = 10 * 60000;
 
 const CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>';
@@ -35,7 +43,8 @@ export function visibilityText(m) {
 export function createV2(ctx) {
   const { $, state, now, icon, weatherKind, weatherText, escapeHtml: esc } = ctx;
   const v = {
-    tasks: null, tasksDemo: false, tasksOld: false, tasksError: null,
+    tasks: null, tasksDemo: false, tasksOld: false, tasksError: null, tasksAt: 0, tasksBusy: false,
+    pending: new Map(), // ticked off here, not yet confirmed by Google: keep them off the wall
     tripJson: null, tripDemo: false, tripOld: false,
     song: null, songDemo: false, pausedAt: null, spotifyError: null,
   };
@@ -140,8 +149,11 @@ export function createV2(ctx) {
 
   async function refreshTasks() {
     if (!scriptUrl()) { renderLists(); return; }
+    if (v.tasksBusy) return;
+    v.tasksBusy = true;
+    v.tasksAt = Date.now();
     try {
-      const parsed = parseTasks(await fetchTasks(scriptUrl()));
+      const parsed = withoutPending(parseTasks(await fetchTasks(scriptUrl())));
       v.tasksOld = !parsed;
       v.tasksDemo = !parsed && DEMO_MODE;
       v.tasks = parsed;
@@ -149,8 +161,23 @@ export function createV2(ctx) {
     } catch (e) {
       v.tasksError = e.message || String(e);
       if (!v.tasks) v.tasksDemo = DEMO_MODE;
+    } finally {
+      v.tasksBusy = false;
     }
     renderLists();
+  }
+
+  function withoutPending(lists) {
+    if (!lists || !v.pending.size) return lists;
+    const t = Date.now();
+    for (const [id, until] of v.pending) if (until < t) v.pending.delete(id);
+    const out = {};
+    for (const key of Object.keys(lists)) out[key] = lists[key].filter((i) => !v.pending.has(i.id));
+    return out;
+  }
+
+  function tasksTick() {
+    if (tasksDue(v.tasksAt, Date.now(), { dark: ctx.isDark(), hidden: document.hidden })) refreshTasks();
   }
 
   function onListTap(e) {
@@ -158,6 +185,7 @@ export function createV2(ctx) {
     if (!li || li.classList.contains('done')) return;
     const key = li.closest('.list').dataset.list;
     const id = li.dataset.id;
+    v.pending.set(id, Date.now() + 2 * 60000);
     li.classList.add('done');
     setTimeout(() => li.classList.add('leaving'), 700);
     setTimeout(async () => {
@@ -168,7 +196,8 @@ export function createV2(ctx) {
       if (v.tasks && !v.tasksDemo) {
         let ok = false;
         try { ok = await completeTask(scriptUrl(), key, id); } catch { ok = false; }
-        if (!ok) { source[key] = before; renderLists(); }
+        if (!ok) { v.pending.delete(id); source[key] = before; renderLists(); }
+        else setTimeout(() => v.pending.delete(id), 60000); // Google has it; a minute to be sure every copy knows
       }
     }, 1150);
   }
@@ -293,7 +322,10 @@ export function createV2(ctx) {
     refreshTasks();
     refreshTrip();
     pollSpotify();
-    setInterval(refreshTasks, TASKS_EVERY);
+    setInterval(tasksTick, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) tasksTick(); });
+    // walking up to the wall and touching it: fresh lists at once
+    document.addEventListener('pointerdown', () => { if (Date.now() - v.tasksAt > TASKS_ON_TOUCH) refreshTasks(); }, true);
     setInterval(refreshTrip, TRIP_EVERY);
     setInterval(() => renderMusic(), 1000);
     setInterval(() => renderNext(), 30000);

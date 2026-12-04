@@ -62,6 +62,8 @@ def new_script(log, when, hecho_ok=True):
             e['lugar'] = 'Clínica Dental Sorolla'
     dentist = next(e for e in cal['eventos'] if e['titulo'] == 'Dentista')
 
+    opts = {'apply_hecho': True}  # False: Google says ok but other copies still list it for a while
+
     def handle(route):
         q = parse_qs(urlparse(route.request.url).query)
         log.append(route.request.url.split('?', 1)[-1])
@@ -69,7 +71,7 @@ def new_script(log, when, hecho_ok=True):
             body = {'listas': lists}
         elif 'hecho' in q:
             ok = hecho_ok
-            if ok:
+            if ok and opts['apply_hecho']:
                 lst = lists[q['lista'][0]]
                 lst[:] = [i for i in lst if i['id'] != q['hecho'][0]]
             body = {'ok': ok}
@@ -85,6 +87,7 @@ def new_script(log, when, hecho_ok=True):
             body = cal
         route.fulfill(status=200, content_type='application/json', body=json.dumps(body),
                       headers={'access-control-allow-origin': '*'})
+    handle.lists, handle.opts = lists, opts
     return handle
 
 
@@ -216,7 +219,8 @@ def main():
         # 2. the updated script, Spotify connected
         for name, vp in (('horizontal', (1080, 810)), ('vertical', (810, 1080))):
             log, slog = [], []
-            ctx, page = open_page(vp, script=new_script(log, WHEN), spotify=spotify_api(slog))
+            script = new_script(log, WHEN)
+            ctx, page = open_page(vp, script=script, spotify=spotify_api(slog))
             page.wait_for_function("document.getElementById('musicTitle').textContent.includes('Luz de tarde')", timeout=8000)
             page.screenshot(path=str(OUT / f'v2-real-{name}.png'))
             r[f'new_{name}_problems'] = page.evaluate(LAYOUT_PROBLEMS, REGIONS)
@@ -239,6 +243,24 @@ def main():
                 page.click('#music button[data-act=next]')
                 page.wait_for_timeout(900)
                 r['new_spotify_calls'] = [(m, pth.rsplit('/', 1)[-1], a) for m, pth, a in slog if m != 'GET' and m != 'OPTIONS']
+                # ticked off on the phone: gone from the wall within half a minute
+                script.lists['pared'].clear()
+                page.clock.set_fixed_time(WHEN + dt.timedelta(seconds=35))
+                page.wait_for_timeout(6000)
+                r['phone_tick_gone'] = page.locator('#listPared li').count() == 0
+                # added on the phone, and a touch on the wall: there at once
+                script.lists['compra'].append({'id': 'c9', 'titulo': 'Aceite'})
+                page.clock.set_fixed_time(WHEN + dt.timedelta(seconds=50))
+                page.mouse.click(200, 120)
+                page.wait_for_timeout(900)
+                r['touch_fetch'] = page.locator('#listCompra li').all_inner_texts()
+                # ticked here while Google's other copies still list it: it does not come back
+                script.opts['apply_hecho'] = False
+                page.click('#listCompra li:has-text("Aceite")')
+                page.wait_for_timeout(1700)
+                page.evaluate('() => window.wallDebug.tasks()')
+                page.wait_for_timeout(600)
+                r['pending_kept_off'] = 'Aceite' not in page.locator('#listCompra li').all_inner_texts()
             ctx.close()
 
         # 3. the script says a task could not be ticked: it comes back
@@ -320,6 +342,7 @@ def main():
           and r['new_toggle_label'] == 'Reproducir'
           and ('PUT', 'pause', 'Bearer tok2') in r['new_spotify_calls'] and ('POST', 'next', 'Bearer tok2') in r['new_spotify_calls']
           and r['revert_pared'] == ['Llamar al fontanero']
+          and r['phone_tick_gone'] and 'Aceite' in r['touch_fetch'] and r['pending_kept_off']
           and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
           and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'
           and not r['v1_body_v2'] and r['v1_v2_only_shown'] == [] and r['v1_days_shown']
