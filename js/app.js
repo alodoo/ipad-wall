@@ -23,7 +23,9 @@ import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
 const EXTRAS_EVERY = 30 * 60000;
-const AGENDA_EVERY = 10 * 60000;
+const AGENDA_EVERY = 3 * 60000; // a new event is on the wall within 3 minutes
+const AGENDA_EVERY_DARK = 10 * 60000; // at night or with the screen off
+const AGENDA_ON_TOUCH = 30000; // a touch fetches it again if the last look is older than this
 const RADAR_EVERY = 5 * 60000; // AEMET publishes every 10 min; the script caches 5
 const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
@@ -351,9 +353,13 @@ function renderAgenda() {
   v2?.renderNext(t);
 }
 
+let agendaTriedAt = 0, agendaBusy = false;
 async function refreshAgenda() {
   const url = state.settings.calendarUrl;
   if (!url) { renderAgenda(); return; }
+  if (agendaBusy) return;
+  agendaBusy = true;
+  agendaTriedAt = Date.now();
   try {
     state.agenda.events = await fetchAgenda(url);
     state.agenda.at = new Date();
@@ -361,9 +367,16 @@ async function refreshAgenda() {
   } catch (e) {
     console.warn('Agenda fetch failed', e);
     state.agenda.error = true;
+  } finally {
+    agendaBusy = false;
   }
   renderAgenda();
   renderNightLine();
+}
+
+function agendaTick() {
+  const resting = document.hidden || !$('night').hidden;
+  if (Date.now() - agendaTriedAt >= (resting ? AGENDA_EVERY_DARK : AGENDA_EVERY) - 500) safe(refreshAgenda);
 }
 
 /* ---------- clock, sky, sun ---------- */
@@ -1023,7 +1036,10 @@ function start() {
   }, 1000);
   setInterval(() => safe(refreshWeather), WEATHER_EVERY);
   setInterval(() => safe(refreshExtras), EXTRAS_EVERY);
-  setInterval(() => safe(refreshAgenda), AGENDA_EVERY);
+  setInterval(agendaTick, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) agendaTick(); });
+  // walking up to the wall and touching it: the latest events at once
+  document.addEventListener('pointerdown', () => { if (Date.now() - agendaTriedAt > AGENDA_ON_TOUCH) safe(refreshAgenda); }, true);
   setInterval(() => safe(refreshRadar), RADAR_EVERY);
   setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
   setInterval(() => { if (state.forecast) safe(renderWeather); safe(renderAgenda); }, 60000); // rain sentence and agenda move with time

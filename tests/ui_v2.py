@@ -87,7 +87,7 @@ def new_script(log, when, hecho_ok=True):
             body = cal
         route.fulfill(status=200, content_type='application/json', body=json.dumps(body),
                       headers={'access-control-allow-origin': '*'})
-    handle.lists, handle.opts = lists, opts
+    handle.lists, handle.opts, handle.cal = lists, opts, cal
     return handle
 
 
@@ -269,6 +269,21 @@ def main():
                 page.evaluate('() => window.wallDebug.tasks()')
                 page.wait_for_timeout(600)
                 r['pending_kept_off'] = 'Aceite' not in page.locator('#listCompra li').all_inner_texts()
+                # a new event in Google Calendar: on the wall within 3 minutes
+                extra = dict(next(e for e in script.cal['eventos'] if e['titulo'] != 'Dentista' and not e.get('todoElDia'))); extra['titulo'] = 'Cena de prueba'
+                fetched0 = sum(1 for x in log if '?' not in x and not x.startswith('tareas') and '=' not in x)
+                script.cal['eventos'].append(extra)
+                page.clock.set_fixed_time(WHEN + dt.timedelta(seconds=50 + 185))
+                page.wait_for_timeout(11000)
+                r['agenda_3min'] = 'Cena de prueba' in page.inner_text('#agenda')
+                r['agenda_fetches'] = sum(1 for x in log if '?' not in x and not x.startswith('tareas') and '=' not in x) - fetched0
+                # another one, and a touch on the wall: there at once
+                extra = dict(extra); extra['titulo'] = 'Otra cena'
+                script.cal['eventos'].append(extra)
+                page.clock.set_fixed_time(WHEN + dt.timedelta(seconds=50 + 185 + 40))
+                page.mouse.click(200, 120)
+                page.wait_for_timeout(1000)
+                r['agenda_touch'] = 'Otra cena' in page.inner_text('#agenda')
             ctx.close()
 
         # time to go: "Sal ya" sits in its card like the other lines
@@ -377,6 +392,7 @@ def main():
           and r['revert_pared'] == ['Llamar al fontanero']
           and 'Luz de tarde' in r['night_song']['text'] and 'Los Ejemplos' in r['night_song']['text'] and r['night_song']['note']
           and r['night_song']['sameType'] and r['night_song']['below'] and r['night_long']['inside']
+          and r['agenda_3min'] and r['agenda_touch']
           and r['phone_tick_gone'] and 'Aceite' in r['touch_fetch'] and r['pending_kept_off']
           and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
           and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'

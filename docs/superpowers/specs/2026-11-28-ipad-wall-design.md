@@ -156,3 +156,8 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   Safari's own pinch/rotate gestures are blocked on the night layer.
 - While a song plays, the night line adds "♪ Title · Artist" under the next event, same type as the rest
   (long titles end in "…"). Spotify keeps being polled at night (10 s while playing, 30 s otherwise).
+
+## v14 (4 Dec 2026): the calendar keeps up
+- The calendar is fetched every 3 min while the wall is on show (was 10), every 10 min at night or screen off,
+  at once when the screen becomes visible, and at once on a touch if the last look is older than 30 s.
+  The script does not cache events, so a new event shows within those times.
