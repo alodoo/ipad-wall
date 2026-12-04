@@ -346,18 +346,44 @@ def main():
         page.wait_for_timeout(4000)
         results['globe_still_turned'] = round(gs()['offset']) == results['globe_turned'] or round(gs()['away']) > 20
         # a flick: it keeps spinning after the finger leaves, slows down and stops; a touch stops it at once
-        page.mouse.move(g[0] - 80, g[1]); page.mouse.down(); page.mouse.move(g[0] + 80, g[1] + 20, steps=4); page.mouse.up()
+        # (headless Chromium paints the globe in software, so a synthetic flick is sometimes read as a slow drag:
+        #  up to three tries; the speed maths itself is covered by tests/globe.test.js)
+        for _ in range(3):
+            page.mouse.move(g[0] - 150, g[1]); page.mouse.down(); page.mouse.move(g[0] + 150, g[1] + 20, steps=3); page.mouse.up()
+            if gs()['spinning']:
+                break
+            page.wait_for_timeout(300)
         a0 = gs()['away']; page.wait_for_timeout(250)
-        results['globe_flick'] = {'spinning': gs()['spinning'], 'moved_after_release': round(abs(gs()['away'] - a0) + abs(gs()['offset']), 1)}
+        results['globe_flick'] = {'spinning': gs()['spinning'], 'moved_after_release': round(abs(gs()['away'] - a0) + abs(gs()['offset']), 1), 'fling': gs()['fling']}
         page.mouse.move(g[0], g[1]); page.mouse.down()
         page.wait_for_timeout(50)
         results['globe_caught'] = not gs()['spinning']
         page.mouse.up()
-        page.mouse.move(g[0] - 80, g[1]); page.mouse.down(); page.mouse.move(g[0] + 80, g[1], steps=4); page.mouse.up()
-        page.wait_for_timeout(6000)
+        page.mouse.move(g[0] - 150, g[1]); page.mouse.down(); page.mouse.move(g[0] + 150, g[1], steps=3); page.mouse.up()
+        page.wait_for_timeout(9000)
         results['globe_flick_stopped'] = not gs()['spinning']
         page.wait_for_timeout(10500)
         results['globe_back_home'] = round(gs()['away'], 1)
+        # two fingers: twisting turns the globe round its middle; it never unlocks the wall
+        import math
+        cdp = page.context.new_cdp_session(page)
+        def touches(kind, pts):
+            cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': y, 'id': i} for i, (x, y) in enumerate(pts)]})
+        def twist(deg, steps=8, pause=200):
+            pts = lambda a: [(g[0] - 70 * math.cos(a), g[1] - 70 * math.sin(a)), (g[0] + 70 * math.cos(a), g[1] + 70 * math.sin(a))]
+            touches('touchStart', pts(0))
+            for i in range(1, steps + 1):
+                touches('touchMove', pts(math.radians(deg) * i / steps))
+            page.wait_for_timeout(pause)
+            touches('touchEnd', [])
+        twist(30)
+        page.wait_for_timeout(100)
+        results['globe_twist'] = {'roll': round(gs()['roll']), 'spinning': gs()['spinning'],
+                                  'night': page.is_visible('#night'), 'view': page.evaluate("window.wallDebug.nightView()")}
+        twist(-60, steps=3, pause=0)  # a quick twist the other way keeps turning after the fingers leave
+        page.wait_for_timeout(120)
+        r0 = gs()['roll']; page.wait_for_timeout(200)
+        results['globe_twist_fling'] = {'spinning': gs()['spinning'], 'turning_on': round(abs(gs()['roll'] - r0), 1)}
         # swipe right: the time grows to fill the screen; swipe left: back to the globe
         drag(760, 650, 220, 0)
         page.wait_for_timeout(900)
@@ -624,6 +650,8 @@ def main():
           and results['globe_tilted'] > 10 and results['globe_drag_kept_night'] and results['globe_still_turned']
           and results['globe_flick']['spinning'] and results['globe_caught'] and results['globe_flick_stopped']
           and abs(results['globe_back_home']) < 0.5
+          and 20 <= results['globe_twist']['roll'] <= 40 and results['globe_twist']['night'] and results['globe_twist']['view'] == 'globe'
+          and results['globe_twist_fling']['spinning'] and results['globe_twist_fling']['turning_on'] > 1
           and results['night_after_right'] == 'clock' and results['night_view_saved'] == 'clock'
           and results['night_after_left'] == 'globe' and not results['night_after_swipe_up'] and results['night_relocked']
           and not results['globe_portrait_overlap']

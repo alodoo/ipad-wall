@@ -149,3 +149,10 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - Compra / Pared are fetched every 30 s while the wall is on show, every 5 min at night or with the screen off,
   at once when the screen becomes visible, and at once on any touch if the last look is older than 10 s.
 - Items ticked on the wall stay off it (even if a fetch still lists them) until Google confirms, plus a minute.
+
+## v13 (4 Dec 2026): two fingers on the globe, the song at night
+- Two fingers on the night screen (globe view) twist the globe round the middle of the screen and move it with
+  their midpoint; a quick twist keeps turning after the fingers leave. Two fingers never unlock or switch views.
+  Safari's own pinch/rotate gestures are blocked on the night layer.
+- While a song plays, the night line adds "♪ Title · Artist" under the next event, same type as the rest
+  (long titles end in "…"). Spotify keeps being polled at night (10 s while playing, 30 s otherwise).

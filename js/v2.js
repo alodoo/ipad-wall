@@ -27,6 +27,7 @@ const BTN = {
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>',
 };
 const demoTag = '<span class="tag-demo">ejemplo</span>';
+const NOTE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 17.5V6.2a1 1 0 0 1 .78-.98l9-2A1 1 0 0 1 20 4.2v11.3a3 3 0 1 1-2-2.83V8.04l-7 1.56v7.9A3 3 0 1 1 9 14.67z"/></svg>';
 const DEMO_MODE = typeof location !== 'undefined' && /[?&]demo=1(&|$)/.test(location.search);
 
 /** "25 km", "3,5 km", "800 m" */
@@ -218,11 +219,20 @@ export function createV2(ctx) {
     $('musicBar').style.width = `${(progressAt(song, t) * 100).toFixed(2)}%`;
   }
 
-  let pollTimer = 0;
+  /** The song on the night screen, under the next event: only while it plays. */
+  function nightMusicHtml() {
+    const s = v.song;
+    if (!s || !s.playing) return '';
+    const artist = s.artist ? ` · ${esc(s.artist)}` : '';
+    return `<span class="nl-music">${NOTE}<span><b>${esc(s.title)}</b>${artist}</span></span>`;
+  }
+
+  let pollTimer = 0, nightKey = '';
   async function pollSpotify() {
     clearTimeout(pollTimer);
     let wait = 20000;
-    if (document.hidden || ctx.isDark()) {
+    const dark = ctx.isDark();
+    if (document.hidden) {
       wait = 30000;
     } else if (scriptUrl()) {
       try {
@@ -232,7 +242,7 @@ export function createV2(ctx) {
         v.song = song;
         v.songDemo = false;
         v.spotifyError = null;
-        wait = song?.playing ? 5000 : 20000;
+        wait = song?.playing ? (dark ? 10000 : 5000) : (dark ? 30000 : 20000);
       } catch (e) {
         v.spotifyError = e.message || String(e);
         // not connected yet: nothing (an example strip with ?demo=1)
@@ -240,6 +250,9 @@ export function createV2(ctx) {
         wait = 60000;
       }
       renderMusic();
+      // the night screen shows the song too: redraw it when the song starts, changes or stops
+      const key = nightMusicHtml();
+      if (key !== nightKey) { nightKey = key; if (dark) ctx.renderNight?.(); }
     }
     pollTimer = setTimeout(pollSpotify, wait);
   }
@@ -332,5 +345,5 @@ export function createV2(ctx) {
     addEventListener('resize', () => { ctx.renderAgenda(); renderLists(); });
   }
 
-  return { start, renderWeather, renderNext, renderSunLine, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
+  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
 }

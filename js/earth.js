@@ -142,7 +142,7 @@ export function basisAngle(a, b) {
 /** Finger speed (px/ms) from recent moves [{t, dx, dy}], only if the finger was still moving at `now`. */
 export function flingVelocity(samples, now, window = 90, max = 3.2) {
   const last = samples[samples.length - 1];
-  if (!last || samples.length < 2 || now - last.t > 100) return { vx: 0, vy: 0 }; // the finger had stopped
+  if (!last || samples.length < 2 || now - last.t > 120) return { vx: 0, vy: 0 }; // the finger had stopped
   let recent = samples.filter((s) => now - s.t <= window);
   if (recent.length < 2) recent = samples.slice(-2); // slow frames: the last two moves still tell the speed
   if (recent[recent.length - 1].t - recent[0].t > 250) return { vx: 0, vy: 0 };
@@ -152,4 +152,26 @@ export function flingVelocity(samples, now, window = 90, max = 3.2) {
   const sp = Math.hypot(vx, vy);
   if (sp > max) { vx *= max / sp; vy *= max / sp; }
   return { vx, vy };
+}
+
+/** Two fingers twisting by `angle` radians (clockwise on screen, CSS y down): the globe turns with them. */
+export function twistBasis(b, angle) {
+  if (!angle) return b;
+  return tidyBasis({ E: turn(b.E, b.C, angle), N: turn(b.N, b.C, angle), C: b.C });
+}
+
+/** How far north is from straight up on screen, degrees clockwise. */
+export function basisRoll(b) {
+  const z = [0, 0, 1], k = dot3(b.C, z);
+  const n = [z[0] - b.C[0] * k, z[1] - b.C[1] * k, z[2] - b.C[2] * k];
+  if (Math.hypot(...n) < 1e-9) return 0; // looking straight down a pole
+  return Math.atan2(dot3(n, b.E), dot3(n, b.N)) / RAD;
+}
+
+/** Signed change between two finger angles, the short way (radians). */
+export function angleStep(from, to) {
+  let d = to - from;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basisAt, dragBasis, basisCentre, basisToQuat, quatToBasis, slerp, basisAngle, flingVelocity } from '../js/earth.js';
+import { basisAt, dragBasis, basisCentre, basisToQuat, quatToBasis, slerp, basisAngle, flingVelocity, twistBasis, basisRoll, angleStep } from '../js/earth.js';
 
 const close = (a, b, eps = 1e-6) => Math.abs(a - b) < eps;
 
@@ -42,4 +42,20 @@ test('flingVelocity: a fast flick keeps its speed, a stop before letting go has 
   assert.ok(Math.abs(slowFrames.vx - 40 / 120) < 1e-9, JSON.stringify(slowFrames));
   const fast = flingVelocity([{ t: 0, dx: 0, dy: 0 }, { t: 10, dx: 400, dy: 300 }], 12);
   assert.ok(Math.hypot(fast.vx, fast.vy) <= 3.2 + 1e-9);
+});
+
+test('two fingers turning clockwise turn the globe clockwise, around the middle of the screen', () => {
+  const a = basisAt(29, -0.4);
+  const b = twistBasis(a, 30 * Math.PI / 180);
+  // the point that was on the right edge goes down the screen
+  const P = a.E, x = P[0] * b.E[0] + P[1] * b.E[1] + P[2] * b.E[2], y = P[0] * b.N[0] + P[1] * b.N[1] + P[2] * b.N[2];
+  assert.ok(x > 0.8 && y < -0.4, JSON.stringify({ x, y }));
+  assert.ok(Math.abs(basisRoll(b) - 30) < 1e-6, basisRoll(b));
+  assert.deepEqual(basisCentre(b), basisCentre(a)); // the middle stays put
+  assert.ok(Math.abs(basisRoll(a)) < 1e-9);
+});
+
+test('angleStep goes the short way across ±180°', () => {
+  assert.ok(Math.abs(angleStep(3.1, -3.1) - (2 * Math.PI - 6.2)) < 1e-9);
+  assert.ok(Math.abs(angleStep(0.2, 0.5) - 0.3) < 1e-9);
 });

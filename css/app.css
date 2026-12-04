@@ -398,6 +398,10 @@ body.has-photos .scrim {
 .night-line .nl-w { display: inline-flex; align-items: center; gap: 0.45em; }
 .night-line svg { width: 1.15em; height: 1.15em; flex: none; }
 .night-line .nl-ev b { font-weight: 560; }
+.night-line .nl-music { display: inline-flex; align-items: center; gap: 0.45em; max-width: 100%; min-width: 0; }
+.night-line .nl-music > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.night-line .nl-music b { font-weight: 560; }
+.night-line .nl-music svg { width: 1em; height: 1em; }
 .night-clock {
   display: grid;
   justify-items: center;

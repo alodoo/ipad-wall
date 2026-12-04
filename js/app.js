@@ -11,7 +11,7 @@ import { icon, moonIcon } from './icons.js';
 import { sceneFor, presetScene, twilightFor } from './scene.js';
 import { createAmbient } from './ambient.js';
 import { createGlobe } from './globe.js';
-import { swipeKind, nextNightView } from './earth.js';
+import { swipeKind, nextNightView, angleStep } from './earth.js';
 import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, radarCard, cardOrder } from './cards.js';
 import { fetchRadarFrame, loadFrames, saveFrames, addFrame, radarSummary, radarRelevant, paintRadar, AEMET_RADAR_PAGE } from './radar.js';
@@ -33,6 +33,7 @@ const WAKE_FOR = 60000;
 const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') !== 'v1';
 if (LAYOUT_V2) document.body.classList.add('v2');
 const LAYOUT_QS = LAYOUT_V2 ? '' : '&layout=v1';
+const hooks = { nightMusic: () => '' }; // filled in by the new wall once it starts
 
 const state = {
   settings: loadSettings(),
@@ -93,7 +94,7 @@ window.wallDebug = {
   showRadar: () => { state.radar.force = true; buildCards(); showCard(state.cards.findIndex((c) => c.id === 'radar'), false); },
   nightView: () => (globe.ok ? state.nightView : 'clock'),
   tasks: () => v2?.refreshTasks(),
-  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), spinning: globe.spinning(), fling: globe.fling?.() }),
+  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), roll: globe.roll(), spinning: globe.spinning(), fling: globe.fling?.() }),
 };
 
 /* ---------- weather ---------- */
@@ -421,6 +422,8 @@ function renderNightLine(t = now()) {
   const parts = [];
   if (l.max != null) parts.push(`<span class="nl-w">${l.code != null ? icon(weatherKind(l.code, true)) : ''}<span>${l.label} ${l.max}°</span></span>`);
   if (l.event) parts.push(`<span class="nl-ev">Próximo: <b>${escapeHtml(l.event.title)}</b>, ${l.event.when}</span>`);
+  const music = hooks.nightMusic();
+  if (music) parts.push(music);
   $('nightLine').innerHTML = parts.join('');
 }
 
@@ -510,33 +513,65 @@ function renderNight() {
 }
 
 // night gestures: a touch that starts on the globe turns it, in any direction, from the first pixel;
-// elsewhere left/right switch views and up/down unlock
+// two fingers (globe view) twist it round and move it; elsewhere left/right switch views and up/down unlock
 let nightGesture = null;
+const nightTouches = new Map(); // pointerId -> { x, y }
+const twoFingers = () => {
+  const [a, b] = [...nightTouches.values()];
+  return { angle: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+};
 $('night').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
+  nightTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  try { $('night').setPointerCapture(e.pointerId); } catch { /* not supported */ }
+  if (nightTouches.size === 2 && nightViewNow() === 'globe' && nightGesture) {
+    globe.grab();
+    nightGesture.mode = 'twist';
+    nightGesture.two = twoFingers();
+    return;
+  }
+  if (nightTouches.size > 1) return;
   const onGlobe = nightViewNow() === 'globe' && globe.hit(e.clientX, e.clientY);
   nightGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, mode: onGlobe ? 'spin' : null };
   if (onGlobe) globe.grab(); // a spinning globe stops under the finger
-  try { $('night').setPointerCapture(e.pointerId); } catch { /* not supported */ }
 });
 $('night').addEventListener('pointermove', (e) => {
   const g = nightGesture;
-  if (!g || e.pointerId !== g.id) return;
+  if (!g || !nightTouches.has(e.pointerId)) return;
+  nightTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (g.mode === 'twist') {
+    if (nightTouches.size < 2) return;
+    const now2 = twoFingers();
+    globe.twistBy(angleStep(g.two.angle, now2.angle), e.timeStamp);
+    globe.dragBy(now2.x - g.two.x, now2.y - g.two.y, e.timeStamp);
+    g.two = now2;
+    return;
+  }
+  if (e.pointerId !== g.id || g.mode === 'done') return;
   if (!g.mode && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) g.mode = 'swipe';
   if (g.mode === 'spin') globe.dragBy(e.clientX - g.lastX, e.clientY - g.lastY, e.timeStamp);
   g.lastX = e.clientX;
   g.lastY = e.clientY;
 });
 function endNightGesture(e, cancelled) {
+  if (!nightTouches.delete(e.pointerId)) return;
   const g = nightGesture;
-  if (!g || e.pointerId !== g.id) return;
+  if (!g) return;
+  if (g.mode === 'twist') { // the first finger up ends the twist; the other one is ignored until it lifts
+    globe.release(e.timeStamp);
+    g.mode = 'done';
+  }
+  if (nightTouches.size) return;
   nightGesture = null;
+  if (g.mode === 'done' || e.pointerId !== g.id) return;
   if (g.mode === 'spin') { globe.release(e.timeStamp); return; }
   if (cancelled) return;
   const next = nextNightView(nightViewNow(), swipeKind(e.clientX - g.x, e.clientY - g.y), { globe: globe.ok });
   if (next.unlock) unlockNight(e.clientY - g.y < 0 ? 'up' : 'down');
   else if (next.view !== nightViewNow()) setNightView(next.view);
 }
+// Safari's own pinch and rotate gestures would zoom the page: the night layer handles fingers itself
+for (const type of ['gesturestart', 'gesturechange']) $('night').addEventListener(type, (e) => e.preventDefault());
 $('night').addEventListener('pointerup', (e) => endNightGesture(e, false));
 $('night').addEventListener('pointercancel', (e) => endNightGesture(e, true));
 // while unlocked at night, any touch keeps the wall on a little longer
@@ -970,7 +1005,9 @@ $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : loc
 const v2 = LAYOUT_V2 ? createV2({
   $, state, now, icon, weatherKind, weatherText, escapeHtml, renderAgenda,
   isDark: () => !$('night').hidden,
+  renderNight: () => renderNightClock(), // the line under the time changed size: fit the time again
 }) : null;
+if (v2) hooks.nightMusic = v2.nightMusicHtml;
 
 /* ---------- start ---------- */
 

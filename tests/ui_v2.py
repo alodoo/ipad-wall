@@ -91,7 +91,7 @@ def new_script(log, when, hecho_ok=True):
     return handle
 
 
-def spotify_api(log):
+def spotify_api(log, title='Luz de tarde'):
     state = {'playing': True, 'first': True}
     png = io.BytesIO()
     Image.new('RGB', (300, 300), (200, 120, 60)).save(png, 'PNG')
@@ -111,7 +111,7 @@ def spotify_api(log):
                 return route.fulfill(status=401, headers=cors, body='{}')
             return route.fulfill(status=200, content_type='application/json', headers=cors, body=json.dumps({
                 'is_playing': state['playing'], 'progress_ms': 60000,
-                'item': {'name': 'Luz de tarde', 'duration_ms': 200000, 'artists': [{'name': 'Los Ejemplos'}],
+                'item': {'name': title, 'duration_ms': 200000, 'artists': [{'name': 'Los Ejemplos'}],
                          'album': {'images': [{'url': 'https://i.scdn.co/image/big', 'width': 640},
                                               {'url': 'https://i.scdn.co/image/mid', 'width': 300},
                                               {'url': 'https://i.scdn.co/image/small', 'width': 64}]}}}))
@@ -131,15 +131,15 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_page(viewport, layout='', script=None, spotify=None, path='app.html', radar_rain=False):
+        def open_page(viewport, layout='', script=None, spotify=None, path='app.html', radar_rain=False, when=WHEN):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
             page.on('console', lambda m: m.type == 'error' and errors.append(f'{viewport}: {m.text}'))
             page.on('pageerror', lambda e: errors.append(f'{viewport}: {e}'))
-            page.clock.set_fixed_time(WHEN)
+            page.clock.set_fixed_time(when)
             page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}))")
-            mock_routes(page, WHEN, radar_rain=radar_rain)
+            mock_routes(page, when, radar_rain=radar_rain)
             if script:
                 page.route('https://script.google.com/**', script)
             if spotify:
@@ -293,6 +293,21 @@ def main():
         r['address_trip_from'] = [x for x in log if x.startswith('viaje=')][-1]
         ctx.close()
 
+        # at night the song shows under the next event, in the night screen's own type, with a note
+        night = dt.datetime(2026, 11, 29, 1, 30, tzinfo=TZ)
+        for key, title in (('night_song', 'Luz de tarde'), ('night_long', 'Una canción con un título larguísimo que no cabe en la columna de la noche')):
+            ctx, page = open_page((1080, 810), script=new_script([], night), spotify=spotify_api([], title), when=night)
+            page.wait_for_function("document.querySelector('#nightLine .nl-music') !== null", timeout=8000)
+            r[key] = page.evaluate("""() => {
+              const m = document.querySelector('#nightLine .nl-music'), ev = document.querySelector('#nightLine .nl-ev');
+              const r = m.getBoundingClientRect(), cs = getComputedStyle(m), ce = getComputedStyle(ev || m);
+              return { text: m.textContent, note: !!m.querySelector('svg'), sameType: cs.fontFamily === ce.fontFamily && cs.fontSize === ce.fontSize && cs.color === ce.color,
+                       inside: r.right <= innerWidth + 1 && r.left >= -1, below: !ev || ev.getBoundingClientRect().bottom <= r.top + 1 };
+            }""")
+            if key == 'night_song':
+                page.screenshot(path=str(OUT / 'v2-noche-musica.png'))
+            ctx.close()
+
         # 4. the classic wall (?layout=v1) shows none of this
         ctx, page = open_page((1080, 810), layout='?layout=v1')
         r['v1_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
@@ -342,6 +357,8 @@ def main():
           and r['new_toggle_label'] == 'Reproducir'
           and ('PUT', 'pause', 'Bearer tok2') in r['new_spotify_calls'] and ('POST', 'next', 'Bearer tok2') in r['new_spotify_calls']
           and r['revert_pared'] == ['Llamar al fontanero']
+          and 'Luz de tarde' in r['night_song']['text'] and 'Los Ejemplos' in r['night_song']['text'] and r['night_song']['note']
+          and r['night_song']['sameType'] and r['night_song']['below'] and r['night_long']['inside']
           and r['phone_tick_gone'] and 'Aceite' in r['touch_fetch'] and r['pending_kept_off']
           and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
           and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'
