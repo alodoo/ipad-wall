@@ -47,7 +47,8 @@ def forecast(now, rain_in_min=None, code=2):
                    'precipitation': [0] * 48,
                    'is_day': [1 if 8 <= (h0 + dt.timedelta(hours=i)).hour < 18 else 0 for i in range(48)],
                    'cloud_cover_low': [5] * 48, 'cloud_cover_mid': [20] * 48, 'cloud_cover_high': [50] * 48,
-                   'uv_index': [4 if 11 <= (h0 + dt.timedelta(hours=i)).hour <= 15 else 0.5 for i in range(48)]},
+                   'uv_index': [4 if 11 <= (h0 + dt.timedelta(hours=i)).hour <= 15 else 0.5 for i in range(48)],
+                   'visibility': [24140] * 48},
         'daily': {
             'time': [ts(d) for d in days],
             'weather_code': [2, 1, 61, 80, 3, 0, 1],
@@ -213,7 +214,7 @@ def main():
             if init:
                 page.add_init_script(init)
             mock_routes(page, when, rain_in_min, code, offline, radar_rain)
-            page.goto(url + 'app.html')
+            page.goto(url + 'app.html?layout=v1')  # the classic weather wall; the new one is in ui_v2.py
             page.wait_for_function("document.getElementById('temp').textContent !== '--' || document.getElementById('stale').textContent")
             page.wait_for_timeout(400)
             return ctx, page

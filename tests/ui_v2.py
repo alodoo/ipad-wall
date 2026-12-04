@@ -1,7 +1,9 @@
-"""Browser checks for the test layout (?layout=v2): next event with the drive, Compra / Pared, Spotify, the 3 days.
+"""Browser checks for the wall's default layout: next event with the drive, Compra / Pared, Spotify, the 3 days,
+sunset and moon on the sun line.
 
 Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v2.py
-Two cases: a script that is not updated yet (examples, tagged "ejemplo") and an updated one (real data, taps reach it).
+Cases: a script that is not updated yet (those parts stay hidden), ?demo=1 (marked examples, the fullest screen),
+an updated script (real data, taps reach it), the classic wall (?layout=v1) and the shell.
 """
 import datetime as dt
 import io
@@ -126,7 +128,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_page(viewport, layout='?layout=v2', script=None, spotify=None, path='app.html'):
+        def open_page(viewport, layout='', script=None, spotify=None, path='app.html', radar_rain=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -134,7 +136,7 @@ def main():
             page.on('pageerror', lambda e: errors.append(f'{viewport}: {e}'))
             page.clock.set_fixed_time(WHEN)
             page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}))")
-            mock_routes(page, WHEN)
+            mock_routes(page, WHEN, radar_rain=radar_rain)
             if script:
                 page.route('https://script.google.com/**', script)
             if spotify:
@@ -147,34 +149,68 @@ def main():
             page.wait_for_timeout(1800)
             return ctx, page
 
+        def cards_cut(page):
+            """Cards whose content does not fit the card's height."""
+            over = []
+            for cid in page.evaluate('() => window.wallDebug.cards()'):
+                page.evaluate('id => window.wallDebug.showCard(id)', cid)
+                page.wait_for_timeout(120)
+                if page.evaluate("(() => { const c = document.querySelector('#cardStage > .card'); return c.scrollHeight > c.clientHeight + 1; })()"):
+                    over.append(cid)
+            return over
+
         visible_tags = "() => [...document.querySelectorAll('.tag-demo')].filter(e => e.getClientRects().length).length"
 
-        # 1. the script is not updated yet: examples everywhere, tagged
+        # 1. the script is not updated yet: lists, drive and music stay hidden; the rest works
+        ctx, page = open_page((1080, 810))
+        r['old_problems'] = page.evaluate(LAYOUT_PROBLEMS, REGIONS)
+        r['old_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
+        r['old_hidden'] = page.evaluate("['lists', 'music'].map(id => document.getElementById(id).hidden)")
+        r['old_next'] = page.inner_text('#next')
+        r['old_tags'] = page.evaluate(visible_tags)
+        r['old_agenda'] = page.locator('#agenda .ag-title').all_inner_texts()
+        r['old_days3'] = page.locator('#days3 li').all_inner_texts()
+        r['old_v1_days_hidden'] = page.evaluate("getComputedStyle(document.querySelector('.days')).display") == 'none'
+        r['old_rise'] = page.inner_text('#rise')
+        r['old_set'] = page.inner_text('#set')
+        r['old_set_dots'] = page.evaluate("[...document.querySelectorAll('#set .score i')].map(i => i.className === 'on' ? 1 : 0)")
+        r['old_cards'] = page.evaluate('() => window.wallDebug.cards()')
+        r['old_cards_cut'] = cards_cut(page)
+        page.mouse.click(300, 160)
+        page.click('#openSettings')
+        page.wait_for_timeout(200)
+        r['old_status'] = page.inner_text('#v2Status')
+        r['old_diag'] = page.inner_text('#diag')
+        r['old_sunset_setting_hidden'] = not page.locator('input[data-card="sunset"]').is_visible()
+        ctx.close()
+
+        # rain near on the radar: the radar card comes back, first
+        ctx, page = open_page((1080, 810), radar_rain=True)
+        page.wait_for_function("window.wallDebug.cards().includes('radar')", timeout=10000)
+        r['rain_cards'] = page.evaluate('() => window.wallDebug.cards()')
+        ctx.close()
+
+        # ?demo=1: marked examples everywhere, the fullest screen, in both orientations
         for name, vp in (('horizontal', (1080, 810)), ('vertical', (810, 1080))):
-            ctx, page = open_page(vp)
+            ctx, page = open_page(vp, layout='?demo=1')
             page.screenshot(path=str(OUT / f'v2-ejemplo-{name}.png'))
-            r[f'old_{name}_problems'] = page.evaluate(LAYOUT_PROBLEMS, REGIONS)
+            r[f'demo_{name}_problems'] = page.evaluate(LAYOUT_PROBLEMS, REGIONS)
+            r[f'demo_{name}_cards_cut'] = cards_cut(page)
             if name == 'horizontal':
-                r['old_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
-                r['old_days3'] = page.locator('#days3 li').all_inner_texts()
-                r['old_next'] = page.inner_text('#next')
-                r['old_tags'] = page.evaluate(visible_tags)
-                r['old_compra'] = page.locator('#listCompra li').all_inner_texts()
-                r['old_music'] = page.inner_text('#musicTitle')
-                r['old_v1_days_hidden'] = page.evaluate("getComputedStyle(document.querySelector('.days')).display") == 'none'
+                r['demo_tags'] = page.evaluate(visible_tags)
+                r['demo_next'] = page.inner_text('#next')
+                r['demo_compra'] = page.locator('#listCompra li').all_inner_texts()
+                r['demo_music'] = page.inner_text('#musicTitle')
+                r['demo_agenda_count'] = page.locator('#agenda .ag-item').count()
                 hecho = []
                 page.on('request', lambda q: 'hecho=' in q.url and hecho.append(q.url))
                 page.click('#listCompra li:has-text("Leche")')
                 page.wait_for_timeout(1500)
-                r['old_after_tap'] = page.locator('#listCompra li').all_inner_texts()
-                r['old_tap_reached_script'] = len(hecho)
+                r['demo_after_tap'] = page.locator('#listCompra li').all_inner_texts()
+                r['demo_tap_reached_script'] = len(hecho)
                 page.click('#musicToggle')
                 page.wait_for_timeout(200)
-                r['old_toggle_label'] = page.get_attribute('#musicToggle', 'aria-label')
-                page.click('#openSettings')  # the tap above showed the button
-                page.wait_for_timeout(200)
-                r['old_status'] = page.inner_text('#v2Status')
-                r['old_diag'] = page.inner_text('#diag')
+                r['demo_toggle_label'] = page.get_attribute('#musicToggle', 'aria-label')
             ctx.close()
 
         # 2. the updated script, Spotify connected
@@ -213,20 +249,21 @@ def main():
         r['revert_pared'] = page.locator('#listPared li').all_inner_texts()
         ctx.close()
 
-        # 4. the normal wall shows none of this
-        ctx, page = open_page((1080, 810), layout='')
+        # 4. the classic wall (?layout=v1) shows none of this
+        ctx, page = open_page((1080, 810), layout='?layout=v1')
         r['v1_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
         r['v1_v2_only_shown'] = page.evaluate(
             "[...document.querySelectorAll('.v2-only')].filter(e => getComputedStyle(e).display !== 'none').map(e => e.id || e.className)")
         r['v1_days_shown'] = page.evaluate("getComputedStyle(document.querySelector('.days')).display") != 'none'
         ctx.close()
 
-        # 5. the shell keeps the test layout when it loads the wall and when it swaps in a new copy
-        ctx, page = open_page((1080, 810), path='index.html')
-        page.wait_for_function("(() => { const f = document.querySelector('iframe.on'); return f && f.contentWindow.wallReady; })()", timeout=20000)
-        r['shell_src'] = page.evaluate("document.querySelector('iframe.on').getAttribute('src')")
-        r['shell_inner_v2'] = page.evaluate("document.querySelector('iframe.on').contentDocument.body.classList.contains('v2')")
-        ctx.close()
+        # 5. the shell loads the new wall, or the classic one when asked
+        for key, layout in (('shell', ''), ('shell_v1', '?layout=v1')):
+            ctx, page = open_page((1080, 810), path='index.html', layout=layout)
+            page.wait_for_function("(() => { const f = document.querySelector('iframe.on'); return f && f.contentWindow.wallReady; })()", timeout=20000)
+            r[f'{key}_src'] = page.evaluate("document.querySelector('iframe.on').getAttribute('src')")
+            r[f'{key}_inner_v2'] = page.evaluate("document.querySelector('iframe.on').contentDocument.body.classList.contains('v2')")
+            ctx.close()
 
         browser.close()
     srv.shutdown()
@@ -237,12 +274,20 @@ def main():
     errors = [e for e in errors if 'status of 401' not in e]
     print('console errors:', errors or 'none')
     ok = (not errors
-          and all(r[f'{c}_{n}_problems'] == [] for c in ('old', 'new') for n in ('horizontal', 'vertical'))
-          and r['old_body_v2'] and len(r['old_days3']) == 3 and r['old_days3'][0].startswith('Hoy')
-          and 'Dentista' in r['old_next'] and 'Sal a las 10:00 · 25 min en coche' in r['old_next']
-          and r['old_tags'] >= 3 and r['old_compra'][0] == 'Leche' and 'Canción de ejemplo' in r['old_music']
-          and r['old_v1_days_hidden'] and 'Leche' not in r['old_after_tap'] and r['old_tap_reached_script'] == 0
-          and r['old_toggle_label'] == 'Reproducir' and 'de ejemplo' in r['old_status'] and '(prueba)' in r['old_diag']
+          and r['old_problems'] == [] and all(r[f'{c}_{n}_problems'] == [] for c in ('demo', 'new') for n in ('horizontal', 'vertical'))
+          and r['old_body_v2'] and r['old_hidden'] == [True, True] and r['old_tags'] == 0
+          and 'Dentista' in r['old_next'] and 'Hoy, 10:30' in r['old_next'] and 'coche' not in r['old_next']
+          and len(r['old_agenda']) >= 4 and 'Dentista' not in r['old_agenda']
+          and len(r['old_days3']) == 3 and r['old_days3'][0].startswith('Hoy') and r['old_v1_days_hidden']
+          and 'Amanecer 08:01' in r['old_rise'] and '%' in r['old_rise']
+          and 'Atardecer 17:52' in r['old_set'] and 'Visibilidad 24 km' in r['old_set'] and len(r['old_set_dots']) == 4
+          and 'sunset' not in r['old_cards'] and 'radar' not in r['old_cards'] and r['old_cards_cut'] == []
+          and 'falta actualizar el script' in r['old_status'] and 'prueba' not in r['old_diag']
+          and r['old_sunset_setting_hidden']
+          and r['rain_cards'][0] == 'radar' and r['demo_horizontal_cards_cut'] == [] and r['demo_vertical_cards_cut'] == []
+          and r['demo_tags'] >= 3 and 'Sal a las 10:00 · 25 min en coche' in r['demo_next']
+          and r['demo_compra'][0] == 'Leche' and 'Canción de ejemplo' in r['demo_music'] and r['demo_agenda_count'] >= 4
+          and 'Leche' not in r['demo_after_tap'] and r['demo_tap_reached_script'] == 0 and r['demo_toggle_label'] == 'Reproducir'
           and r['new_tags'] == 0
           and 'Sal a las 10:00 · 25 min en coche' in r['new_next'] and 'Clínica Dental Sorolla' in r['new_next']
           and r['new_trip_asked_from'] == 'viaje=1&desde=39.4699,-0.3763'
@@ -254,7 +299,8 @@ def main():
           and ('PUT', 'pause', 'Bearer tok2') in r['new_spotify_calls'] and ('POST', 'next', 'Bearer tok2') in r['new_spotify_calls']
           and r['revert_pared'] == ['Llamar al fontanero']
           and not r['v1_body_v2'] and r['v1_v2_only_shown'] == [] and r['v1_days_shown']
-          and 'layout=v2' in r['shell_src'] and r['shell_inner_v2'])
+          and 'layout' not in r['shell_src'] and r['shell_inner_v2']
+          and 'layout=v1' in r['shell_v1_src'] and not r['shell_v1_inner_v2'])
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 

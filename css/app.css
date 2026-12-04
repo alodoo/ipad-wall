@@ -567,20 +567,23 @@ body:not(.v2) .v2-only { display: none !important; }
 body.v2 .wall {
   --clock-size: min(16.5vh, 13.5vw);
   grid-template-columns: minmax(0, 1fr) clamp(330px, 38vw, 440px);
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto auto;
   grid-template-areas:
     "time   side"
     "now    side"
     "next   side"
     "agenda side"
-    "music  music"
     "hours  hours"
     "days   days"
     "sun    sun";
   row-gap: clamp(8px, 1.5vh, 14px);
 }
-/* right column: lists fill what the card leaves */
-body.v2 .side { grid-area: side; grid-template-rows: minmax(0, 1fr) auto; }
+/* right column: lists fill what the card and the player leave; the column never pushes the wall taller */
+body.v2 .side { grid-area: side; grid-template-rows: minmax(0, 1fr) auto auto; height: 0; min-height: 100%; }
+@media (orientation: landscape) {
+  body.v2 .side > .music { grid-area: auto; } /* in the column, not in a grid area of its own */
+  body.v2 .side > .card-slot { align-self: end; } /* without the lists, the card sits low, beside the agenda */
+}
 body.v2 .days { display: none; }
 
 /* clock, current icon and temperature side by side */
@@ -595,11 +598,16 @@ body.v2 .now .temp, body.v2 .now .feels { display: none; }
 body.v2 .now .rain { font-size: clamp(17px, 2.4vh, 20px); }
 body.v2 .now .advice { font-size: clamp(15px, 2.1vh, 18px); }
 
-/* Próximo */
+/* the calendar as two fixed panels, like the lists: Próximo, then the rest */
+.next, body.v2 .agenda {
+  padding: 10px 16px; border-radius: 18px; text-shadow: none;
+  background: rgba(8, 14, 28, 0.3); border: 1px solid rgba(251, 250, 247, 0.1);
+}
 .next { grid-area: next; display: grid; row-gap: 3px; min-width: 0; }
+.next:empty { display: none; }
 .next-label { font-size: 15px; font-weight: 600; color: var(--ink-soft); }
 .next-title { font-size: clamp(24px, 4vh, 34px); font-weight: 650; line-height: 1.12; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.next-when { font-size: clamp(17px, 2.4vh, 20px); color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-title small { margin-left: 12px; font-size: clamp(17px, 2.4vh, 20px); font-weight: 500; color: var(--ink-soft); }
 .next-go { display: flex; align-items: center; gap: 8px; font-size: clamp(18px, 2.6vh, 22px); font-weight: 600; }
 .next-go svg { width: 1.15em; height: 1.15em; flex: none; }
 .next-go.later { color: var(--ink-soft); font-weight: 500; }
@@ -612,8 +620,11 @@ body.v2 .now .advice { font-size: clamp(15px, 2.1vh, 18px); }
   font-size: 12px; font-weight: 600; color: #14223d; background: rgba(255, 214, 150, 0.9); text-shadow: none;
 }
 
-/* the rest of the agenda, lighter than the panels on the right */
-body.v2 .agenda { grid-area: agenda; background: none; border: 0; padding: 6px 0 0; align-self: stretch; }
+/* the rest of the agenda: the day's name beside its first event, so more events fit */
+body.v2 .agenda { grid-area: agenda; padding: 12px 16px; align-self: stretch; row-gap: 8px; }
+body.v2 .ag-day { grid-template-columns: 5em minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+body.v2 .ag-label { font-size: 16px; }
+body.v2 .ag-item { grid-template-columns: 5.2em 10px minmax(0, 1fr); column-gap: 8px; font-size: clamp(17px, 2.4vh, 18px); }
 
 /* Compra and Pared */
 .lists { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 12px); min-height: 0; overflow: hidden; }
@@ -639,22 +650,22 @@ body.v2 .agenda { grid-area: agenda; background: none; border: 0; padding: 6px 0
 @keyframes list-out { to { opacity: 0; transform: translateX(16px); } }
 .list-more, .list-empty { font-size: 15px; color: var(--ink-soft); padding-top: 2px; }
 
-/* Spotify strip, only while something plays */
+/* Spotify: a small player under the card, only while something plays */
 .music {
-  grid-area: music; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 14px;
-  padding: 8px 10px 8px 8px; border-radius: 16px; text-shadow: none;
+  grid-area: music; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 10px;
+  padding: 8px 8px 8px 8px; border-radius: 14px; text-shadow: none;
   background: rgba(8, 14, 28, 0.36); border: 1px solid rgba(251, 250, 247, 0.1);
 }
 .music[hidden] { display: none !important; }
-.music-art { width: 52px; height: 52px; border-radius: 9px; background: linear-gradient(135deg, #3a6ea5, #8b5fbf) center / cover; flex: none; }
+.music-art { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, #3a6ea5, #8b5fbf) center / cover; flex: none; }
 .music-text { min-width: 0; display: grid; row-gap: 2px; }
-.music-title { font-size: 18px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.music-artist { font-size: 15px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-title { font-size: 16px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.music-artist { font-size: 13px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .music-bar { height: 3px; border-radius: 2px; background: rgba(251, 250, 247, 0.2); margin-top: 4px; overflow: hidden; }
 .music-bar i { display: block; height: 100%; width: 0; background: rgba(251, 250, 247, 0.85); border-radius: 2px; }
-.music-buttons { display: flex; gap: 4px; }
+.music-buttons { display: flex; gap: 2px; }
 .music-buttons button {
-  width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 11px; color: #fff; background: transparent;
+  width: 40px; height: 40px; border-radius: 50%; border: 0; padding: 11px; color: #fff; background: transparent;
   -webkit-tap-highlight-color: transparent; cursor: pointer;
 }
 .music-buttons button:active { background: rgba(251, 250, 247, 0.16); }
@@ -668,9 +679,9 @@ body.v2 .agenda { grid-area: agenda; background: none; border: 0; padding: 6px 0
 .days3 .lo { color: var(--ink-soft); }
 .days3 .wet { font-size: 0.82em; color: #8fd3ff; }
 
-/* the cards at their portrait height (every card is tested at it) leave room for the lists */
-body.v2 .card-stage { height: 204px; }
-body.v2 .card-slot { row-gap: 6px; }
+/* a slightly lower card leaves room for the lists; swiping still moves between cards */
+body.v2 .card-stage { height: 232px; }
+body.v2 .card-dots { display: none; }
 
 /* a lower hours strip leaves more room for the lists */
 body.v2 .hours { padding-top: 8px; }
@@ -682,7 +693,16 @@ body.v2 .hours .hp { font-size: 13px; min-height: 0; }
 body.v2 .hours .hsun .ht { font-size: 13px; }
 body.v2 .horizon { row-gap: 5px; }
 
-.test-mark { justify-self: center; font-size: 12px; color: var(--ink-soft); opacity: 0.7; margin-top: -4px; }
+/* the sun line: tonight's moon under the sunrise, how the sunset looks (0-4) under the sunset */
+body.v2 .ends { align-items: start; }
+body.v2 #rise, body.v2 #set { display: grid; row-gap: 3px; }
+body.v2 #set { justify-items: end; text-align: right; }
+.sun-extra { display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--ink-soft); white-space: nowrap; }
+.sun-extra svg { width: 17px; height: 17px; flex: none; }
+.sun-extra .score { display: inline-flex; gap: 4px; }
+.sun-extra .score i { width: 9px; height: 9px; }
+.sun-extra .score i.on { box-shadow: 0 0 5px rgba(238, 138, 91, 0.6); }
+body.v2 .v1-only { display: none !important; }
 
 @media (orientation: portrait) {
   body.v2 .wall {
@@ -696,6 +716,7 @@ body.v2 .horizon { row-gap: 5px; }
   body.v2 .side { display: contents; }
   body.v2 .lists { grid-area: lists; height: 0; min-height: 100%; } /* the card sets the row's height; the lists fill it */
   body.v2 .card-slot { grid-area: card; }
+  body.v2 .card-stage { height: 244px; } /* half width upright: the boat card needs a little more */
   body.v2 .days3 { column-gap: 12px; }
   body.v2 .days3 b { min-width: 0; }
 }

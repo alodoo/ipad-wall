@@ -196,12 +196,11 @@ test('radarSummary on an empty picture finds nothing', () => {
   assert.equal(radarWords(s).big, 'Sin lluvia cerca');
 });
 
-test('radarRelevant: radar rain within 100 km or forecast rain in 3 h', () => {
-  const now = new Date('2026-11-29T12:00:00+01:00');
-  const hour = (h, prob, precip = 0) => ({ time: new Date(now.getTime() + h * 3600000), prob, precip });
-  assert.equal(radarRelevant({ nearestKm: 60 }, { hourly: [] }, now), true);
-  assert.equal(radarRelevant({ nearestKm: 160 }, { hourly: [hour(1, 10)] }, now), false);
-  assert.equal(radarRelevant({ nearestKm: null }, { hourly: [hour(2, 55)] }, now), true);
-  assert.equal(radarRelevant(null, { hourly: [hour(5, 90)] }, now), false);
-  assert.equal(radarRelevant(null, { hourly: [hour(1, 0, 0.4)] }, now), true);
+test('radarRelevant: only when the radar itself sees rain within 100 km', () => {
+  assert.equal(radarRelevant({ nearestKm: 0 }), true);
+  assert.equal(radarRelevant({ nearestKm: 60 }), true);
+  assert.equal(radarRelevant({ nearestKm: 100 }), true);
+  assert.equal(radarRelevant({ nearestKm: 160 }), false);
+  assert.equal(radarRelevant({ nearestKm: null }), false); // a forecast chance alone is not enough
+  assert.equal(radarRelevant(null), false);
 });

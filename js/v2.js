@@ -1,6 +1,10 @@
-// Test layout "pared útil" (?layout=v2): next event with drive time, Compra / Pared lists, Spotify strip,
-// today + 2 days. Until a source is connected in the Google script, it shows marked example data.
+// The wall with the day's things: next event with drive time, Compra / Pared lists, Spotify, today + 2 days,
+// sunset and moon on the sun line. Parts the Google script does not offer yet stay hidden
+// (?demo=1 fills them with marked examples, for screenshots and checks).
 import { nextOuting, travelLine, whenLine, tripFor, fetchTrip, DEMO_TRIP_MIN } from './travel.js';
+import { sunsetFor } from './extras.js';
+import { moonPhase } from './moon.js';
+import { moonIcon } from './icons.js';
 import { DEMO as DEMO_TASKS, parseTasks, visibleItems, fetchTasks, completeTask } from './tasks.js';
 import { DEMO as DEMO_SONG, createSpotify, showStrip, progressAt } from './spotify.js';
 
@@ -15,6 +19,15 @@ const BTN = {
   pause: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>',
 };
 const demoTag = '<span class="tag-demo">ejemplo</span>';
+const DEMO_MODE = typeof location !== 'undefined' && /[?&]demo=1(&|$)/.test(location.search);
+
+/** "25 km", "3,5 km", "800 m" */
+export function visibilityText(m) {
+  if (m == null || !Number.isFinite(m)) return '';
+  if (m >= 10000) return `${Math.round(m / 1000)} km`;
+  if (m >= 1000) return `${(m / 1000).toFixed(1).replace('.', ',').replace(',0', '')} km`;
+  return `${Math.max(100, Math.round(m / 100) * 100)} m`;
+}
 
 /**
  * ctx: { $, state, now, icon, weatherKind, weatherText, escapeHtml, isDark }
@@ -22,8 +35,8 @@ const demoTag = '<span class="tag-demo">ejemplo</span>';
 export function createV2(ctx) {
   const { $, state, now, icon, weatherKind, weatherText, escapeHtml: esc } = ctx;
   const v = {
-    tasks: null, tasksDemo: false, tasksError: null,
-    tripJson: null, tripDemo: false,
+    tasks: null, tasksDemo: false, tasksOld: false, tasksError: null,
+    tripJson: null, tripDemo: false, tripOld: false,
     song: null, songDemo: false, pausedAt: null, spotifyError: null,
   };
   const scriptUrl = () => state.settings.calendarUrl;
@@ -57,7 +70,7 @@ export function createV2(ctx) {
 
   function renderNext(t = now()) {
     const el = $('next');
-    if (!scriptUrl()) { el.innerHTML = '<p class="next-empty">Conecta tu Google Calendar en Ajustes.</p>'; return; }
+    if (!scriptUrl()) { el.innerHTML = ''; return; } // the agenda already says how to connect it
     const ev = nextEvent(t);
     if (!ev) {
       el.innerHTML = state.agenda.at ? '<p class="next-label">Próximo</p><p class="next-empty">Nada en el calendario en las próximas 24 horas.</p>' : '';
@@ -69,8 +82,7 @@ export function createV2(ctx) {
     const go = travelLine(ev, trip, t);
     const place = ev.place && go?.state !== 'place' ? ` · ${esc(ev.place)}` : '';
     el.innerHTML = `<p class="next-label">Próximo</p>
-      <p class="next-title">${esc(ev.title)}</p>
-      <p class="next-when">${whenLine(ev, t)}${place}</p>
+      <p class="next-title">${esc(ev.title)}<small>${whenLine(ev, t)}${place}</small></p>
       ${go ? `<p class="next-go ${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span>${demo ? demoTag : ''}</p>` : ''}`;
   }
 
@@ -80,10 +92,11 @@ export function createV2(ctx) {
       const j = await fetchTrip(scriptUrl(), state.settings.place);
       // an older script answers with the calendar instead: show an example until it is updated
       const knows = j && ('min' in j || 'evento' in j || j.error === 'sin-ruta' || j.error === 'sin-origen');
-      v.tripDemo = !knows;
+      v.tripOld = !knows;
+      v.tripDemo = !knows && DEMO_MODE;
       v.tripJson = knows ? j : null;
     } catch {
-      v.tripDemo = !v.tripJson;
+      v.tripDemo = !v.tripJson && DEMO_MODE;
     }
     renderNext();
   }
@@ -104,7 +117,7 @@ export function createV2(ctx) {
   function renderLists() {
     const data = v.tasks ?? (v.tasksDemo ? DEMO_TASKS : null);
     const box = $('lists');
-    if (!data) { box.hidden = !scriptUrl(); $('listCompra').innerHTML = ''; $('listPared').innerHTML = ''; return; }
+    if (!data) { box.hidden = true; $('listCompra').innerHTML = ''; $('listPared').innerHTML = ''; return; }
     box.hidden = false;
     // fill the space: try every split (Pared keeps up to 3) and keep the one that shows most, Compra first
     const fits = (c, p) => {
@@ -129,12 +142,13 @@ export function createV2(ctx) {
     if (!scriptUrl()) { renderLists(); return; }
     try {
       const parsed = parseTasks(await fetchTasks(scriptUrl()));
-      v.tasksDemo = !parsed;
+      v.tasksOld = !parsed;
+      v.tasksDemo = !parsed && DEMO_MODE;
       v.tasks = parsed;
       v.tasksError = null;
     } catch (e) {
       v.tasksError = e.message || String(e);
-      if (!v.tasks) v.tasksDemo = true;
+      if (!v.tasks) v.tasksDemo = DEMO_MODE;
     }
     renderLists();
   }
@@ -192,8 +206,8 @@ export function createV2(ctx) {
         wait = song?.playing ? 5000 : 20000;
       } catch (e) {
         v.spotifyError = e.message || String(e);
-        // not connected yet: an example strip in the test layout
-        if (!v.song || v.songDemo) { v.songDemo = true; v.song = v.song ?? { ...DEMO_SONG, at: Date.now() }; }
+        // not connected yet: nothing (an example strip with ?demo=1)
+        if (DEMO_MODE && (!v.song || v.songDemo)) { v.songDemo = true; v.song = v.song ?? { ...DEMO_SONG, at: Date.now() }; }
         wait = 60000;
       }
       renderMusic();
@@ -220,11 +234,25 @@ export function createV2(ctx) {
     setTimeout(pollSpotify, 500);
   }
 
+  /* ---------- sun line: tonight's moon under the sunrise, the sunset's look under the sunset ---------- */
+
+  function renderSunLine(t = now()) {
+    const rise = $('rise'), set = $('set');
+    const m = moonPhase(t);
+    rise.innerHTML = `<span>${esc(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} · ${Math.round(m.illumination * 100)} %</span>`;
+    const s = state.forecast ? sunsetFor(state.forecast, t) : null;
+    if (!s) return;
+    const dots = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? 'on' : ''}"></i>`).join('');
+    const vis = visibilityText(s.visibility);
+    set.innerHTML = `<span>${esc(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? 'Mañana · ' : ''}${vis ? `Visibilidad ${vis} · ` : ''}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
+  }
+
   /* ---------- settings ---------- */
 
   function status() {
-    const tasks = v.tasks ? 'conectadas' : v.tasksDemo ? 'de ejemplo (falta actualizar el script)' : '—';
-    const trip = v.tripJson ? 'conectado' : v.tripDemo ? 'de ejemplo (falta actualizar el script)' : '—';
+    const old = 'falta actualizar el script';
+    const tasks = v.tasks ? 'conectadas' : v.tasksOld ? old : v.tasksError ? `error ${v.tasksError}` : '—';
+    const trip = v.tripJson ? 'conectado' : v.tripOld ? old : '—';
     const music = v.song && !v.songDemo ? 'conectado' : v.spotifyError === 'sin-conectar' ? 'sin conectar' : v.spotifyError ? `error ${v.spotifyError}` : '—';
     return `Compra y Pared: ${tasks}.<br>Tiempo en coche: ${trip}.<br>Spotify: ${music}.`;
   }
@@ -236,6 +264,7 @@ export function createV2(ctx) {
     const wall = $('wall'), side = document.querySelector('.side');
     wall.insertBefore($('agenda'), $('next').nextSibling);
     side.insertBefore($('lists'), side.firstChild);
+    side.appendChild($('music')); // a small player under the card
     // the lists and the agenda fill whatever room is left: refit whenever that room changes
     // (the card appearing, music starting or stopping, a turn of the iPad)
     if ('ResizeObserver' in window) {
@@ -271,5 +300,5 @@ export function createV2(ctx) {
     addEventListener('resize', () => { ctx.renderAgenda(); renderLists(); });
   }
 
-  return { start, renderWeather, renderNext, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
+  return { start, renderWeather, renderNext, renderSunLine, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
 }

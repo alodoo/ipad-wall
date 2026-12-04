@@ -243,10 +243,9 @@ export function radarWords(s) {
 }
 
 /** Show the card when the radar sees rain within 100 km, or the forecast has rain in the next 3 hours. */
-export function radarRelevant(s, forecast, now) {
-  if (s && s.nearestKm != null && s.nearestKm <= 100) return true;
-  const end = now.getTime() + 3 * 3600000;
-  return (forecast?.hourly ?? []).some((h) => h.time >= now - 3600000 && h.time <= end && (h.prob >= 40 || h.precip >= 0.2));
+export function radarRelevant(s) {
+  // only when the radar itself sees rain: a forecast chance alone made a card saying "no rain near"
+  return !!(s && s.nearestKm != null && s.nearestKm <= 100);
 }
 
 /* ---------- fetching ---------- */

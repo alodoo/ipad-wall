@@ -125,3 +125,14 @@ Agreed by voice: weather smaller, more room for daily use. Production layout sta
   calls carry the token and retry once on 401; no overlap or cut text in landscape and portrait; normal wall shows
   none of it; the shell keeps `layout=v2`). Siri shortcuts: `docs/siri.md`.
 - Night mode, cards, radar unchanged.
+
+## v10 (4 Dec 2026): the new wall goes to production
+Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v1` keeps the classic weather wall.
+- Calendar as two fixed panels like the lists: "Próximo" (title with time beside it, place, drive line) and the
+  rest of the agenda with the day's name beside its first event (fits ~5 events).
+- Spotify: a small player under the card in the right column (portrait: its own row), only while playing.
+- Sunset card removed: under "Atardecer" the sky's verdict as 4 dots (same 0–4 score) and the visibility at
+  sunset hour (Open-Meteo `visibility`); under "Amanecer" tonight's moon (phase, % lit).
+- Radar card only when the radar itself sees rain within 100 km (a forecast chance alone no longer adds it).
+- Card height 232 px (244 px portrait, half width) so every card fits; no dots.
+- Parts the script does not offer yet (lists, drive, music) stay hidden; `?demo=1` fills them with tagged examples.

@@ -46,7 +46,7 @@ export function sunsetFor(f, now) {
   if (!day?.sunset) return null;
   const hourStart = new Date(day.sunset); hourStart.setMinutes(0, 0, 0);
   const h = f.hourly.find((x) => x.time.getTime() === hourStart.getTime()) ?? {};
-  return { time: day.sunset, tomorrow: !sameDay(day.date, now), ...sunsetScore(h) };
+  return { time: day.sunset, tomorrow: !sameDay(day.date, now), visibility: h.vis ?? null, ...sunsetScore(h) };
 }
 
 /* ---------- hourly strip ---------- */

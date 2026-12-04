@@ -29,9 +29,10 @@ const CARD_EVERY = 12000;
 const WAKE_FOR = 60000;
 
 // test layout "pared útil": index.html?layout=v2 (the shell passes it on)
-const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') === 'v2';
+// The wall with the day's things (next event, lists, music) is the default; ?layout=v1 keeps the old weather wall.
+const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') !== 'v1';
 if (LAYOUT_V2) document.body.classList.add('v2');
-const LAYOUT_QS = LAYOUT_V2 ? '&layout=v2' : '';
+const LAYOUT_QS = LAYOUT_V2 ? '' : '&layout=v1';
 
 const state = {
   settings: loadSettings(),
@@ -184,14 +185,14 @@ function buildCards() {
   const t = now();
   const on = state.settings.cards;
   const make = {
-    sunset: () => on.sunset && sunsetCard(state.forecast, t),
+    sunset: () => !LAYOUT_V2 && on.sunset && sunsetCard(state.forecast, t), // the new wall puts it on the sun line
     boat: () => on.boat && boatCard(state.extras.boat, marina(), t, parseWarnings(state.warnings.json, t)),
     air: () => on.air && airCard(state.extras.air, state.forecast, t),
     prices: () => on.prices && pricesCard(state.extras.prices, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
     radar: () => radarCard(state.radar.summary, state.radar.frames),
   };
-  const showRadar = radarOn() && radarFresh(t) && (state.radar.force || radarRelevant(state.radar.summary, state.forecast, t));
+  const showRadar = radarOn() && radarFresh(t) && (state.radar.force || radarRelevant(state.radar.summary));
   const [today] = todayAndTomorrow(t);
   let currentId = state.cards[state.cardIndex]?.id;
   if (!currentId) { try { currentId = sessionStorage.getItem('ipad-wall:card'); } catch { /* none */ } }
@@ -389,6 +390,7 @@ function renderSky(force = false) {
 
   $('rise').textContent = `Amanecer ${fmtTime(sunrise)}`;
   $('set').textContent = `Atardecer ${fmtTime(sunset)}`;
+  if (LAYOUT_V2) v2?.renderSunLine(t);
   horizon.classList.toggle('before', p < 0);
   horizon.classList.toggle('after', p > 1);
 
@@ -957,7 +959,7 @@ function renderDiag() {
     : r.error ? `Radar: error ${escapeHtml(r.error)}.`
     : `Radar: ${r.frames.length} imágenes guardadas.`;
   if (v2) $('v2Status').innerHTML = v2.status();
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V2 ? ' (prueba)' : ''}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V2 ? '' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
 $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_QS}`)));

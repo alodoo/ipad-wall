@@ -84,3 +84,22 @@ test('progress moves on between polls while playing', () => {
   assert.equal(progressAt({ ...s, playing: false }, 10000), 0.5);
   assert.equal(progressAt(s, 99999999), 1);
 });
+
+test('visibilityText: km when far, metres when close', async () => {
+  const { visibilityText } = await import('../js/v2.js');
+  assert.equal(visibilityText(24140), '24 km');
+  assert.equal(visibilityText(3500), '3,5 km');
+  assert.equal(visibilityText(2000), '2 km');
+  assert.equal(visibilityText(780), '800 m');
+  assert.equal(visibilityText(null), '');
+});
+
+test('sunsetFor carries the visibility at the sunset hour', async () => {
+  const { sunsetFor } = await import('../js/extras.js');
+  const day = new Date('2026-11-28T00:00:00+01:00');
+  const sunset = new Date('2026-11-28T17:52:00+01:00');
+  const f = { daily: [{ date: day, sunset }], hourly: [{ time: new Date('2026-11-28T17:00:00+01:00'), low: 5, mid: 10, high: 50, prob: 0, vis: 24140 }] };
+  const s = sunsetFor(f, new Date('2026-11-28T09:40:00+01:00'));
+  assert.equal(s.visibility, 24140);
+  assert.ok(s.score >= 0 && s.score <= 4);
+});

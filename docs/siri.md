@@ -6,7 +6,7 @@ Dos atajos del iPhone que añaden cosas a las listas de Google Tasks que salen e
 - **"Oye Siri, pon en la pared"** → Siri pregunta → "llamar al fontanero el lunes" → una nota en **Pared**.
 
 Siri no deja meter lo que dices dentro de la frase que lanza un atajo, por eso pregunta después.
-Hace falta el script actualizado (ver [calendario.md](calendario.md#pared-nueva-prueba)) y su URL, la que acaba en `/exec`.
+Hace falta el script actualizado (ver [calendario.md](calendario.md#compra-pared-coche-y-spotify)) y su URL, la que acaba en `/exec`.
 
 ## Atajo "Apunta en la compra"
 

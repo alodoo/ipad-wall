@@ -36,11 +36,11 @@ Configuración del proyecto › Propiedades del script › `AEMET_KEY`. Después
 implementaciones › editar › Versión nueva. La clave caduca cada pocos meses: cuando el radar deje de salir,
 Ajustes › Diagnóstico dirá "error aemet-401"; pide otra y cámbiala en la misma propiedad.
 
-## Pared nueva (prueba)
+## Compra, Pared, coche y Spotify
 
-La versión de prueba (`?layout=v2`) usa el mismo script para tres cosas más: las listas **Compra** y
+La pared usa el mismo script para tres cosas más: las listas **Compra** y
 **Pared** de Google Tasks, el tiempo en coche hasta el próximo evento con lugar (Google Maps) y la música
-de Spotify. Mientras el script no esté actualizado, la pared enseña ejemplos marcados con «ejemplo».
+de Spotify. Mientras el script no esté actualizado, esas partes no salen (con `?demo=1` se ven con ejemplos).
 Se hace una vez, desde el ordenador:
 
 1. **Script nuevo.** En <https://script.google.com>, abre *Pared calendario*, borra todo, pega
@@ -58,14 +58,12 @@ Se hace una vez, desde el ordenador:
    proyecto › Propiedades del script** › `SPOTIFY_ID` y `SPOTIFY_SECRET`. Si al conectar dice que tu
    usuario no está dado de alta, añade tu correo de Spotify en **User Management** de esa app.
 6. **Conectar Spotify.** Abre `TU_URL?spotify=conectar` en el navegador (o, en la pared, Ajustes ›
-   *Pared nueva (prueba)* › **Conectar Spotify**), pulsa el enlace y **Acepta**. Debe decir
+   *Compra, Pared, coche y Spotify* › **Conectar Spotify**), pulsa el enlace y **Acepta**. Debe decir
    «Spotify conectado».
-7. **En el iPad**, abre <https://alodoo.github.io/ipad-wall/?layout=v2>. Comprueba que Ajustes › Ubicación
-   es tu casa: el tiempo en coche se calcula desde ahí. Si en Safari no sale tu agenda, pega la URL del
-   script en Ajustes, como la primera vez (Safari y la app de la pantalla de inicio guardan los ajustes
-   por separado).
+7. **En el iPad**, comprueba que Ajustes › Ubicación es tu casa: el tiempo en coche se calcula desde ahí.
+   La pared clásica, solo con el tiempo, sigue en <https://alodoo.github.io/ipad-wall/?layout=v1>.
 
-Ajustes › *Pared nueva (prueba)* dice qué está conectado y qué sigue de ejemplo.
+Ajustes › *Compra, Pared, coche y Spotify* dice qué está conectado y qué falta.
 Para apuntar con la voz: [siri.md](siri.md).
 
 Con la URL del script también se pueden leer y tachar tus listas y manejar tu Spotify, otra razón para no

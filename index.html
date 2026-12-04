@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#000000">
-  <meta name="app-version" content="fada0da-mx7vfkfa">
+  <meta name="app-version" content="f68a564-mx8852v4">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
@@ -24,9 +24,9 @@
 // The wall runs in a frame. An update or the hourly fresh start loads a new copy in a second, invisible
 // frame; it fades in only once it shows everything, so the screen never shows a half-loaded page.
 (function () {
-  var SHELL = 2; // bump whenever this file changes
+  var SHELL = 3; // bump whenever this file changes
   // test layout: index.html?layout=v2 is passed on to the wall
-  var LAYOUT = /[?&]layout=v2(&|$)/.test(location.search) ? '&layout=v2' : '';
+  var LAYOUT = /[?&]layout=v1(&|$)/.test(location.search) ? '&layout=v1' : ''; // the old weather wall, on request
   var version = document.querySelector('meta[name="app-version"]').content;
   var current = null, pending = null, shownAt = 0, shellStale = false;
 
