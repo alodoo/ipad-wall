@@ -306,10 +306,12 @@ export function createV2(ctx) {
 
   function status() {
     const old = 'falta actualizar el script';
+    const evs = state.agenda.events ?? [];
+    const colours = !evs.length ? '—' : evs.some((e) => e.sendsOwnColor) ? 'los del evento' : `los del calendario (${old})`;
     const tasks = v.tasks ? 'conectadas' : v.tasksOld ? old : v.tasksError ? `error ${v.tasksError}` : '—';
     const trip = v.tripJson ? 'conectado' : v.tripOld ? old : '—';
     const music = v.song && !v.songDemo ? 'conectado' : v.spotifyError === 'sin-conectar' ? 'sin conectar' : v.spotifyError ? `error ${v.spotifyError}` : '—';
-    return `Compra y Pared: ${tasks}.<br>Tiempo en coche: ${trip}.<br>Spotify: ${music}.`;
+    return `Compra y Pared: ${tasks}.<br>Tiempo en coche: ${trip}.<br>Spotify: ${music}.<br>Colores de la agenda: ${colours}.`;
   }
 
   /* ---------- start ---------- */

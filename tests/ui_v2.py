@@ -392,7 +392,7 @@ def main():
           and 'Amanecer 08:01' in r['old_rise'] and '%' in r['old_rise']
           and 'Atardecer 17:52' in r['old_set'] and 'Visibilidad 24 km' in r['old_set'] and len(r['old_set_dots']) == 4
           and 'sunset' not in r['old_cards'] and 'radar' not in r['old_cards'] and r['old_cards_cut'] == []
-          and 'falta actualizar el script' in r['old_status'] and 'prueba' not in r['old_diag']
+          and 'falta actualizar el script' in r['old_status'] and 'Colores de la agenda: los del calendario' in r['old_status'] and 'prueba' not in r['old_diag']
           and r['old_sunset_setting_hidden']
           and r['price_bars'] == {'lit': 1, 'floating': 0}
           and r['go_now']['text'].startswith('Sal ya') and r['go_now']['problems'] == [] and r['go_now']['aligned']

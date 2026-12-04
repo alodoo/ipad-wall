@@ -42,6 +42,7 @@ export function parseAgenda(json) {
         allDay: !!e.todoElDia,
         day: e.todoElDia ? (e.dia ?? ymd(start)) : ymd(start),
         color: eventColor(e),
+        sendsOwnColor: 'colorEvento' in e, // an older script does not send event colours
         place: String(e.lugar ?? '').trim(),
       };
     })
