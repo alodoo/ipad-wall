@@ -179,6 +179,14 @@ def main():
         r['old_set_dots'] = page.evaluate("[...document.querySelectorAll('#set .score i')].map(i => i.className === 'on' ? 1 : 0)")
         r['old_cards'] = page.evaluate('() => window.wallDebug.cards()')
         r['old_cards_cut'] = cards_cut(page)
+        page.evaluate("id => window.wallDebug.showCard(id)", 'prices')
+        page.wait_for_timeout(150)
+        r['price_bars'] = page.evaluate("""() => {
+          const box = document.querySelector('#cardStage .bars').getBoundingClientRect();
+          const bars = [...document.querySelectorAll('#cardStage .bars i')];
+          return { lit: bars.filter(b => b.classList.contains('cur')).length,
+                   floating: bars.filter(b => Math.abs(b.getBoundingClientRect().bottom - box.bottom) > 1).length };
+        }""")
         page.mouse.click(300, 160)
         page.click('#openSettings')
         page.wait_for_timeout(200)
@@ -263,6 +271,14 @@ def main():
                 r['pending_kept_off'] = 'Aceite' not in page.locator('#listCompra li').all_inner_texts()
             ctx.close()
 
+        # time to go: "Sal ya" sits in its card like the other lines
+        go_time = WHEN.replace(hour=10, minute=2)
+        ctx, page = open_page((1080, 810), script=new_script([], go_time), spotify=spotify_api([]), when=go_time)
+        page.wait_for_selector('#next .next-go')
+        r['go_now'] = {'text': page.inner_text('#next .next-go'), 'problems': page.evaluate(LAYOUT_PROBLEMS, REGIONS),
+                       'aligned': page.evaluate("Math.abs(document.querySelector('#next .next-go').getBoundingClientRect().left - document.querySelector('#next .next-title').getBoundingClientRect().left) < 2")}
+        ctx.close()
+
         # 3. the script says a task could not be ticked: it comes back
         log = []
         ctx, page = open_page((1080, 810), script=new_script(log, WHEN, hecho_ok=False), spotify=spotify_api([]))
@@ -343,6 +359,8 @@ def main():
           and 'sunset' not in r['old_cards'] and 'radar' not in r['old_cards'] and r['old_cards_cut'] == []
           and 'falta actualizar el script' in r['old_status'] and 'prueba' not in r['old_diag']
           and r['old_sunset_setting_hidden']
+          and r['price_bars'] == {'lit': 1, 'floating': 0}
+          and r['go_now']['text'].startswith('Sal ya') and r['go_now']['problems'] == [] and r['go_now']['aligned']
           and r['rain_cards'][0] == 'radar' and r['demo_horizontal_cards_cut'] == [] and r['demo_vertical_cards_cut'] == []
           and r['demo_tags'] >= 3 and 'Sal a las 10:00 · 25 min en coche' in r['demo_next']
           and r['demo_compra'][0] == 'Leche' and 'Canción de ejemplo' in r['demo_music'] and r['demo_agenda_count'] >= 4

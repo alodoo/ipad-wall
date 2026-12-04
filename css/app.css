@@ -278,7 +278,8 @@ body.has-photos .scrim {
 .bars i { flex: 1; border-radius: 2px 2px 0 0; background: rgba(251, 250, 247, 0.5); }
 .bars i.past { opacity: 0.3; }
 .bars i.cheap { background: #5fd38d; }
-.bars i.now { background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); }
+/* the hour we are in: lit, at its own height (own class: .now is the weather block's) */
+.bars i.cur { background: #fff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.7); align-self: auto; }
 .bars-axis { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-soft); margin-top: -4px; }
 .cd-list { display: grid; row-gap: 10px; }
 .cd { display: flex; align-items: center; gap: 16px; }
@@ -614,10 +615,10 @@ body.v2 .now .advice { font-size: clamp(15px, 2.1vh, 18px); }
 .next-title small { margin-left: 12px; font-size: clamp(17px, 2.4vh, 20px); font-weight: 500; color: var(--ink-soft); }
 .next-go { display: flex; align-items: center; gap: 8px; font-size: clamp(18px, 2.6vh, 22px); font-weight: 600; }
 .next-go svg { width: 1.15em; height: 1.15em; flex: none; }
-.next-go.later { color: var(--ink-soft); font-weight: 500; }
-.next-go.soon { color: #fff; }
-.next-go.now { color: #ffd27a; }
-.next-go.place { color: var(--ink-soft); font-weight: 500; }
+.next-go.go-later { color: var(--ink-soft); font-weight: 500; }
+.next-go.go-soon { color: #fff; }
+.next-go.go-now { color: #ffd27a; }
+.next-go.go-place { color: var(--ink-soft); font-weight: 500; }
 .next-empty { font-size: clamp(17px, 2.4vh, 20px); color: var(--ink-soft); }
 .tag-demo {
   display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; vertical-align: 0.1em;

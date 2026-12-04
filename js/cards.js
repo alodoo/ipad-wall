@@ -137,7 +137,7 @@ export function pricesCard(ree, now) {
   const win = cheapestWindow(today, now, 2);
   const max = Math.max(...today.map((x) => x.value));
   const bars = today.map((x) => {
-    const cls = [x.time < hourStart ? 'past' : '', cur && x === cur ? 'now' : '', win && x.time >= win.start && x.time < win.end ? 'cheap' : ''].join(' ').trim();
+    const cls = [x.time < hourStart ? 'past' : '', cur && x === cur ? 'cur' : '', win && x.time >= win.start && x.time < win.end ? 'cheap' : ''].join(' ').trim();
     return `<i class="${cls}" style="height:${Math.max(8, Math.round((x.value / max) * 100))}%"></i>`;
   }).join('');
   const level = cur ? priceLevel(cur.value, today) : null;

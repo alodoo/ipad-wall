@@ -93,7 +93,7 @@ export function createV2(ctx) {
     const place = ev.place && go?.state !== 'place' ? ` · ${esc(ev.place)}` : '';
     el.innerHTML = `<p class="next-label">Próximo</p>
       <p class="next-title">${esc(ev.title)}<small>${whenLine(ev, t)}${place}</small></p>
-      ${go ? `<p class="next-go ${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span>${demo ? demoTag : ''}</p>` : ''}`;
+      ${go ? `<p class="next-go go-${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span>${demo ? demoTag : ''}</p>` : ''}`;
   }
 
   async function refreshTrip() {
