@@ -43,6 +43,16 @@ function calendarios() {
     CALENDARIOS.length ? CALENDARIOS.indexOf(c.getName()) !== -1 : c.isSelected() && !c.isHidden());
 }
 
+// The event's own colour; for a repeating event Google may keep it on the series instead.
+function colorDe(ev) {
+  try {
+    const propio = ev.getColor();
+    if (propio) return propio;
+    if (ev.isRecurringEvent()) return ev.getEventSeries().getColor() || '';
+  } catch (err) { /* an event we cannot read in full: the calendar's colour will do */ }
+  return '';
+}
+
 function json(data) {
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -64,7 +74,7 @@ function eventos() {
         todoElDia: todoElDia,
         dia: todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : null,
         color: cal.getColor(),
-        colorEvento: ev.getColor() || '', // "1"–"11" if the event has its own colour; the wall prefers it
+        colorEvento: colorDe(ev), // "1"–"11" if the event has its own colour; the wall prefers it
         lugar: ev.getLocation() || '',
       });
     });
