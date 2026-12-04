@@ -64,6 +64,7 @@ function eventos() {
         todoElDia: todoElDia,
         dia: todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : null,
         color: cal.getColor(),
+        colorEvento: ev.getColor() || '', // "1"–"11" if the event has its own colour; the wall prefers it
         lugar: ev.getLocation() || '',
       });
     });

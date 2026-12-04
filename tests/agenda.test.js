@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseAgenda, agendaView, nightLine } from '../js/agenda.js';
+import { parseAgenda, agendaView, nightLine, eventColor } from '../js/agenda.js';
 
 const at = (iso) => new Date(iso);
 const iso = (s) => new Date(s).toISOString();
@@ -71,4 +71,14 @@ test('nightLine: after midnight the coming day is "Hoy"', () => {
 test('nightLine: no events at all', () => {
   const l = nightLine(forecast, [], at('2026-11-28T23:45:00'));
   assert.equal(l.event, null);
+});
+
+test('the dot takes the event\'s own colour, else its calendar\'s', () => {
+  assert.equal(eventColor({ color: '#42D692', colorEvento: '11' }), '#D50000'); // Tomate
+  assert.equal(eventColor({ color: '#42D692', colorEvento: '2' }), '#33B679'); // Salvia
+  assert.equal(eventColor({ color: '#42D692', colorEvento: '' }), '#42D692'); // no colour of its own
+  assert.equal(eventColor({ color: '#42D692' }), '#42D692'); // an older script
+  assert.equal(eventColor({ color: '#42D692', colorEvento: '99' }), '#42D692');
+  const [ev] = parseAgenda({ eventos: [{ titulo: 'x', inicio: '2026-12-04T10:00:00Z', fin: '2026-12-04T11:00:00Z', color: '#42D692', colorEvento: '5' }] });
+  assert.equal(ev.color, '#F6BF26');
 });

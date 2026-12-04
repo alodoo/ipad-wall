@@ -7,6 +7,28 @@ const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 const dayFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'long' });
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Google Calendar's own event colours ("1"–"11", as the Calendar app shows them). */
+export const EVENT_COLORS = {
+  1: '#7986CB', // Lavanda
+  2: '#33B679', // Salvia
+  3: '#8E24AA', // Uva
+  4: '#E67C73', // Flamenco
+  5: '#F6BF26', // Plátano
+  6: '#F4511E', // Mandarina
+  7: '#039BE5', // Pavo real
+  8: '#616161', // Grafito
+  9: '#3F51B5', // Arándano
+  10: '#0B8043', // Albahaca
+  11: '#D50000', // Tomate
+};
+
+/** The event's own colour if it has one, else its calendar's. */
+export function eventColor(e) {
+  const own = EVENT_COLORS[String(e?.colorEvento ?? '').trim()];
+  if (own) return own;
+  return typeof e?.color === 'string' ? e.color : null;
+}
+
 /** Events from the script's JSON, sorted, with Date objects. Bad input gives []. */
 export function parseAgenda(json) {
   const list = Array.isArray(json?.eventos) ? json.eventos : [];
@@ -19,7 +41,7 @@ export function parseAgenda(json) {
         start, end: Number.isNaN(end.getTime()) ? start : end,
         allDay: !!e.todoElDia,
         day: e.todoElDia ? (e.dia ?? ymd(start)) : ymd(start),
-        color: typeof e.color === 'string' ? e.color : null,
+        color: eventColor(e),
         place: String(e.lugar ?? '').trim(),
       };
     })
