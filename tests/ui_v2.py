@@ -170,6 +170,12 @@ def main():
         r['old_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
         r['old_hidden'] = page.evaluate("['lists', 'music'].map(id => document.getElementById(id).hidden)")
         r['old_next'] = page.inner_text('#next')
+        r['old_after'] = page.evaluate("(document.querySelector('#next .next-after')?.textContent || '').replace(/\\s+/g, '')")
+        r['old_next_dot'] = page.evaluate("getComputedStyle(document.querySelector('#next .next-dot')).backgroundColor") != 'rgba(0, 0, 0, 0)'
+        r['old_today_bigger'] = page.evaluate("""() => {
+          const today = document.querySelector('#agenda .ag-today .ag-item'), other = document.querySelector('#agenda .ag-day:not(.ag-today) .ag-item');
+          return !today || !other || parseFloat(getComputedStyle(today).fontSize) > parseFloat(getComputedStyle(other).fontSize);
+        }""")
         r['old_tags'] = page.evaluate(visible_tags)
         r['old_agenda'] = page.locator('#agenda .ag-title').all_inner_texts()
         r['old_days3'] = page.locator('#days3 li').all_inner_texts()
@@ -291,7 +297,7 @@ def main():
         ctx, page = open_page((1080, 810), script=new_script([], go_time), spotify=spotify_api([]), when=go_time)
         page.wait_for_selector('#next .next-go')
         r['go_now'] = {'text': page.inner_text('#next .next-go'), 'problems': page.evaluate(LAYOUT_PROBLEMS, REGIONS),
-                       'aligned': page.evaluate("Math.abs(document.querySelector('#next .next-go').getBoundingClientRect().left - document.querySelector('#next .next-title').getBoundingClientRect().left) < 2")}
+                       'aligned': page.evaluate("Math.abs(document.querySelector('#next .next-go').getBoundingClientRect().left - document.querySelector('#next .next-main').getBoundingClientRect().left) < 2")}
         ctx.close()
 
         # 3. the script says a task could not be ticked: it comes back
@@ -366,8 +372,9 @@ def main():
     ok = (not errors
           and r['old_problems'] == [] and all(r[f'{c}_{n}_problems'] == [] for c in ('demo', 'new') for n in ('horizontal', 'vertical'))
           and r['old_body_v2'] and r['old_hidden'] == [True, True] and r['old_tags'] == 0
-          and 'Dentista' in r['old_next'] and 'Hoy, 10:30' in r['old_next'] and 'coche' not in r['old_next']
-          and len(r['old_agenda']) >= 4 and 'Dentista' not in r['old_agenda']
+          and 'Dentista' in r['old_next'] and '10:30' in r['old_next'] and 'coche' not in r['old_next']
+          and r['old_after'] == 'Después15:00LlamadaconMarta' and 'Próximo · hoy' in r['old_next'] and r['old_next_dot']
+          and len(r['old_agenda']) >= 3 and 'Dentista' not in r['old_agenda'] and 'Llamada con Marta' not in r['old_agenda'] and r['old_today_bigger']
           and len(r['old_days3']) == 3 and r['old_days3'][0].startswith('Hoy') and r['old_v1_days_hidden']
           and 'Amanecer 08:01' in r['old_rise'] and '%' in r['old_rise']
           and 'Atardecer 17:52' in r['old_set'] and 'Visibilidad 24 km' in r['old_set'] and len(r['old_set_dots']) == 4

@@ -133,3 +133,17 @@ test('tasksDue: every 30 s on show, every 5 min at night or screen off', async (
   assert.equal(tasksDue(1000, 1000 + 5 * 60000, { dark: true }), true);
   assert.equal(tasksDue(1000, 1000 + 2 * 60000, { hidden: true }), false);
 });
+
+test('afterOuting: the next timed event later today, only for today', async () => {
+  const { afterOuting, dayWord } = await import('../js/travel.js');
+  const now = new Date('2026-11-28T09:40:00+01:00');
+  const at = (h, title, allDay = false) => ({ title, allDay, start: new Date(`2026-11-28T${h}:00+01:00`) });
+  const dentist = at('10:30', 'Dentista'), call = at('15:00', 'Llamada'), padel = at('18:00', 'Pádel');
+  const birthday = { title: 'Cumple', allDay: true, start: new Date('2026-11-28T00:00:00+01:00') };
+  assert.equal(afterOuting([birthday, dentist, call, padel], dentist, now), call);
+  assert.equal(afterOuting([dentist, padel], padel, now), null);
+  const tomorrow = { title: 'Reunión', allDay: false, start: new Date('2026-11-29T09:00:00+01:00') };
+  assert.equal(afterOuting([tomorrow, { ...tomorrow, start: new Date('2026-11-29T11:00:00+01:00') }], tomorrow, now), null);
+  assert.equal(dayWord(dentist, now), 'Hoy');
+  assert.equal(dayWord(tomorrow, now), 'Mañana');
+});

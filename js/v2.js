@@ -1,7 +1,8 @@
 // The wall with the day's things: next event with drive time, Compra / Pared lists, Spotify, today + 2 days,
 // sunset and moon on the sun line. Parts the Google script does not offer yet stay hidden
 // (?demo=1 fills them with marked examples, for screenshots and checks).
-import { nextOuting, travelLine, whenLine, tripFor, fetchTrip, DEMO_TRIP_MIN } from './travel.js';
+import { nextOuting, travelLine, tripFor, fetchTrip, DEMO_TRIP_MIN, dayWord, afterOuting } from './travel.js';
+import { fmtTime } from './time.js';
 import { sunsetFor } from './extras.js';
 import { moonPhase } from './moon.js';
 import { moonIcon } from './icons.js';
@@ -73,10 +74,18 @@ export function createV2(ctx) {
   }
 
   /** The agenda under "Próximo" leaves out the event shown above it. */
-  function agendaEvents(events, t) {
+  // what the Próximo card already shows is left out of the agenda card
+  function shownInNext(t) {
     const ev = nextEvent(t);
-    return ev ? events.filter((e) => e !== ev) : events;
+    return [ev, afterOuting(state.agenda.events, ev, t)].filter(Boolean);
   }
+
+  function agendaEvents(events, t) {
+    const shown = shownInNext(t);
+    return shown.length ? events.filter((e) => !shown.includes(e)) : events;
+  }
+
+  const dot = (color, cls = 'ag-dot') => `<i class="${cls}"${color ? ` style="background:${esc(color)}"` : ''}></i>`;
 
   function renderNext(t = now()) {
     const el = $('next');
@@ -90,10 +99,14 @@ export function createV2(ctx) {
     let demo = false;
     if (!trip && v.tripDemo) { trip = { min: DEMO_TRIP_MIN }; demo = true; }
     const go = travelLine(ev, trip, t);
-    const place = ev.place && go?.state !== 'place' ? ` · ${esc(ev.place)}` : '';
-    el.innerHTML = `<p class="next-label">Próximo</p>
-      <p class="next-title">${esc(ev.title)}<small>${whenLine(ev, t)}${place}</small></p>
-      ${go ? `<p class="next-go go-${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span>${demo ? demoTag : ''}</p>` : ''}`;
+    const place = ev.place && go?.state !== 'place' ? esc(ev.place) : '';
+    const after = afterOuting(state.agenda.events, ev, t);
+    // the day in the label; the time first and as big as the title; the place under it; then the next one today
+    el.innerHTML = `<p class="next-label">Próximo · ${dayWord(ev, t).toLowerCase()}</p>
+      <p class="next-main">${dot(ev.color, 'next-dot')}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc(ev.title)}</span></p>
+      ${place ? `<p class="next-when">${place}</p>` : ''}
+      ${go ? `<p class="next-go go-${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span>${demo ? demoTag : ''}</p>` : ''}
+      ${after ? `<p class="next-after"><span class="next-after-label">Después</span>${dot(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc(after.title)}</span></p>` : ''}`;
   }
 
   async function refreshTrip() {

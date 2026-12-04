@@ -328,7 +328,7 @@ async function refreshWarnings() {
 function agendaHtml(t, max) {
   const v = agendaView(v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events, t, max);
   let html = v.groups.length
-    ? v.groups.map((g) => `<div class="ag-day"><p class="ag-label">${g.label}</p><ul>${g.items.map((i) => `<li class="ag-item${i.now ? ' ag-now' : ''}"><span class="ag-time">${i.time}</span><i class="ag-dot"${i.color ? ` style="background:${escapeHtml(i.color)}"` : ''}></i><span class="ag-title">${escapeHtml(i.title)}</span></li>`).join('')}</ul></div>`).join('')
+    ? v.groups.map((g) => `<div class="ag-day${g.label === 'Hoy' ? ' ag-today' : ''}"><p class="ag-label">${g.label}</p><ul>${g.items.map((i) => `<li class="ag-item${i.now ? ' ag-now' : ''}"><span class="ag-time">${i.time}</span><i class="ag-dot"${i.color ? ` style="background:${escapeHtml(i.color)}"` : ''}></i><span class="ag-title">${escapeHtml(i.title)}</span></li>`).join('')}</ul></div>`).join('')
     : (state.agenda.at ? '<p class="ag-empty">Nada en la agenda estos días.</p>' : '<p class="ag-empty">Cargando la agenda…</p>');
   if (v.more > 0) html += `<p class="ag-more">y ${v.more} más</p>`;
   if (state.agenda.error && (!state.agenda.at || t - state.agenda.at > 30 * 60000)) {
@@ -345,12 +345,18 @@ function renderAgenda() {
     return;
   }
   const t = now();
+  v2?.renderNext(t); // first: its height decides the room the agenda has
   // show as many events as fit in the space under the card
+  const fits = () => el.scrollHeight <= el.clientHeight + 1;
   for (let max = 6; max >= 1; max--) {
     el.innerHTML = agendaHtml(t, max);
-    if (el.scrollHeight <= el.clientHeight + 1) break;
+    if (fits()) return;
   }
-  v2?.renderNext(t);
+  // not even one: just say how many there are, or nothing at all rather than a cut line
+  const all = agendaView(v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events, t, 99);
+  const n = all.groups.reduce((a, g) => a + g.items.length, 0) + all.more;
+  el.innerHTML = n ? `<p class="ag-more">${n === 1 ? '1 evento más' : `${n} eventos más`} estos días</p>` : '';
+  if (!fits()) el.innerHTML = '';
 }
 
 let agendaTriedAt = 0, agendaBusy = false;

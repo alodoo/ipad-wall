@@ -37,14 +37,25 @@ export function travelLine(ev, trip, now) {
 }
 
 /** "Hoy, 11:30" / "Mañana, 9:00" / "El sábado, 18:00", plus the place when there is one. */
-export function whenLine(ev, now) {
-  const pad = (n) => String(n).padStart(2, '0');
-  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const pad2 = (n) => String(n).padStart(2, '0');
+const ymdOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+/** "Hoy", "Mañana", "El sábado". */
+export function dayWord(ev, now) {
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
-  const day = ymd(ev.start) === ymd(now) ? 'Hoy'
-    : ymd(ev.start) === ymd(tomorrow) ? 'Mañana'
+  return ymdOf(ev.start) === ymdOf(now) ? 'Hoy'
+    : ymdOf(ev.start) === ymdOf(tomorrow) ? 'Mañana'
     : `El ${new Intl.DateTimeFormat('es-ES', { weekday: 'long' }).format(ev.start)}`;
-  return `${day}, ${fmtTime(ev.start)}`;
+}
+
+export function whenLine(ev, now) {
+  return `${dayWord(ev, now)}, ${fmtTime(ev.start)}`;
+}
+
+/** The timed event after `ev` on the same day, if that day is today. */
+export function afterOuting(events, ev, now) {
+  if (!ev || ymdOf(ev.start) !== ymdOf(now)) return null;
+  return events.find((e) => e !== ev && !e.allDay && e.start > ev.start && ymdOf(e.start) === ymdOf(ev.start)) ?? null;
 }
 
 export async function fetchTrip(scriptUrl, place) {

@@ -161,3 +161,10 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - The calendar is fetched every 3 min while the wall is on show (was 10), every 10 min at night or screen off,
   at once when the screen becomes visible, and at once on a touch if the last look is older than 30 s.
   The script does not cache events, so a new event shows within those times.
+
+## v15 (4 Dec 2026): a clearer Próximo
+- Label "Próximo · hoy/mañana/el sábado"; then the event's colour dot, its time and title at the same large size;
+  the place under it; the drive line; and, under a hairline, "Después" with the next timed event of the same day
+  (today only). Both are left out of the agenda card.
+- The agenda's today rows are a little bigger. The agenda is fitted after the Próximo card; if not even one event
+  fits it says how many there are, or hides, never a cut line.
