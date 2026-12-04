@@ -249,6 +249,28 @@ def main():
         r['revert_pared'] = page.locator('#listPared li').all_inner_texts()
         ctx.close()
 
+        # an exact home address in Ajustes › Ubicación: the drive is then measured from there
+        log = []
+        ctx, page = open_page((1080, 810), script=new_script(log, WHEN), spotify=spotify_api([]))
+        page.route('https://nominatim.openstreetmap.org/**', lambda rt: rt.fulfill(
+            status=200, content_type='application/json', headers={'access-control-allow-origin': '*'},
+            body=json.dumps([{'lat': '39.4712', 'lon': '-0.3601', 'display_name': 'Calle Mayor, 3, València',
+                              'address': {'road': 'Calle Mayor', 'house_number': '3', 'postcode': '46001',
+                                          'city': 'València', 'country': 'España'}}])))
+        page.mouse.click(300, 160)
+        page.click('#openSettings')
+        page.fill('#placeQuery', 'Calle Mayor 3, Valencia')
+        page.click('#placeSearch')
+        page.wait_for_selector('#placeResults button')
+        r['address_result'] = page.inner_text('#placeResults button')
+        page.click('#placeResults button')
+        page.wait_for_timeout(300)
+        r['address_now'] = page.text_content('#placeNow')
+        page.click('#settingsForm button[value=done]')
+        page.wait_for_timeout(600)
+        r['address_trip_from'] = [x for x in log if x.startswith('viaje=')][-1]
+        ctx.close()
+
         # 4. the classic wall (?layout=v1) shows none of this
         ctx, page = open_page((1080, 810), layout='?layout=v1')
         r['v1_body_v2'] = page.evaluate("document.body.classList.contains('v2')")
@@ -298,6 +320,8 @@ def main():
           and r['new_toggle_label'] == 'Reproducir'
           and ('PUT', 'pause', 'Bearer tok2') in r['new_spotify_calls'] and ('POST', 'next', 'Bearer tok2') in r['new_spotify_calls']
           and r['revert_pared'] == ['Llamar al fontanero']
+          and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
+          and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'
           and not r['v1_body_v2'] and r['v1_v2_only_shown'] == [] and r['v1_days_shown']
           and 'layout' not in r['shell_src'] and r['shell_inner_v2']
           and 'layout=v1' in r['shell_v1_src'] and not r['shell_v1_inner_v2'])

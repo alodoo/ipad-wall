@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="f68a564-mx8852v4">
+  <meta name="app-version" content="ff0cc2e-mx88zzre">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=f68a564-mx8852v4","./js/ambient.js":"./js/ambient.js?v=f68a564-mx8852v4","./js/app.js":"./js/app.js?v=f68a564-mx8852v4","./js/cards.js":"./js/cards.js?v=f68a564-mx8852v4","./js/coast-valencia.js":"./js/coast-valencia.js?v=f68a564-mx8852v4","./js/earth.js":"./js/earth.js?v=f68a564-mx8852v4","./js/extras.js":"./js/extras.js?v=f68a564-mx8852v4","./js/globe.js":"./js/globe.js?v=f68a564-mx8852v4","./js/icons.js":"./js/icons.js?v=f68a564-mx8852v4","./js/moon.js":"./js/moon.js?v=f68a564-mx8852v4","./js/photos.js":"./js/photos.js?v=f68a564-mx8852v4","./js/radar.js":"./js/radar.js?v=f68a564-mx8852v4","./js/scene.js":"./js/scene.js?v=f68a564-mx8852v4","./js/settings.js":"./js/settings.js?v=f68a564-mx8852v4","./js/sky.js":"./js/sky.js?v=f68a564-mx8852v4","./js/spotify.js":"./js/spotify.js?v=f68a564-mx8852v4","./js/tasks.js":"./js/tasks.js?v=f68a564-mx8852v4","./js/time.js":"./js/time.js?v=f68a564-mx8852v4","./js/travel.js":"./js/travel.js?v=f68a564-mx8852v4","./js/v2.js":"./js/v2.js?v=f68a564-mx8852v4","./js/warnings.js":"./js/warnings.js?v=f68a564-mx8852v4","./js/weather.js":"./js/weather.js?v=f68a564-mx8852v4"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=f68a564-mx8852v4">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=ff0cc2e-mx88zzre","./js/ambient.js":"./js/ambient.js?v=ff0cc2e-mx88zzre","./js/app.js":"./js/app.js?v=ff0cc2e-mx88zzre","./js/cards.js":"./js/cards.js?v=ff0cc2e-mx88zzre","./js/coast-valencia.js":"./js/coast-valencia.js?v=ff0cc2e-mx88zzre","./js/earth.js":"./js/earth.js?v=ff0cc2e-mx88zzre","./js/extras.js":"./js/extras.js?v=ff0cc2e-mx88zzre","./js/globe.js":"./js/globe.js?v=ff0cc2e-mx88zzre","./js/icons.js":"./js/icons.js?v=ff0cc2e-mx88zzre","./js/moon.js":"./js/moon.js?v=ff0cc2e-mx88zzre","./js/photos.js":"./js/photos.js?v=ff0cc2e-mx88zzre","./js/radar.js":"./js/radar.js?v=ff0cc2e-mx88zzre","./js/scene.js":"./js/scene.js?v=ff0cc2e-mx88zzre","./js/settings.js":"./js/settings.js?v=ff0cc2e-mx88zzre","./js/sky.js":"./js/sky.js?v=ff0cc2e-mx88zzre","./js/spotify.js":"./js/spotify.js?v=ff0cc2e-mx88zzre","./js/tasks.js":"./js/tasks.js?v=ff0cc2e-mx88zzre","./js/time.js":"./js/time.js?v=ff0cc2e-mx88zzre","./js/travel.js":"./js/travel.js?v=ff0cc2e-mx88zzre","./js/v2.js":"./js/v2.js?v=ff0cc2e-mx88zzre","./js/warnings.js":"./js/warnings.js?v=ff0cc2e-mx88zzre","./js/weather.js":"./js/weather.js?v=ff0cc2e-mx88zzre"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=ff0cc2e-mx88zzre">
   <!-- /stamp -->
 </head>
 <body>
@@ -142,8 +142,9 @@
       <section>
         <h3>Ubicación</h3>
         <p class="hint">Ahora: <strong id="placeNow"></strong></p>
+        <p class="hint">Con la dirección de tu casa, el tiempo en coche se cuenta desde la puerta.</p>
         <div class="row">
-          <input type="search" id="placeQuery" placeholder="Busca tu ciudad o pueblo" autocomplete="off" enterkeyhint="search">
+          <input type="search" id="placeQuery" placeholder="Tu dirección, ciudad o pueblo" autocomplete="off" enterkeyhint="search">
           <button class="btn" type="button" id="placeSearch">Buscar</button>
         </div>
         <ul class="results" id="placeResults"></ul>
@@ -272,6 +273,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=f68a564-mx8852v4"></script>
+  <script type="module" src="js/app.js?v=ff0cc2e-mx88zzre"></script>
 </body>
 </html>

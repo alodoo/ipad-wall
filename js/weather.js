@@ -156,7 +156,54 @@ export async function fetchForecast(lat, lon) {
   return { forecast: normalizeForecast(json), fetchedAt };
 }
 
-export async function searchPlaces(name) {
+/** A street address rather than a town: it has a number or starts like a street. */
+export function looksLikeAddress(q) {
+  return /\d/.test(q) || /^(c\/|calle|carrer|avda\.?|avenida|av\.|plaza|pza\.?|pla[çc]a|paseo|passeig|camino|cam[ií]|ronda|traves[ií]a)\s/i.test(q.trim());
+}
+
+const streetName = (road, number) => (road ? `${road}${number ? `, ${number}` : ''}` : '');
+
+/** One OpenStreetMap (Nominatim) result as a place. */
+export function placeFromNominatim(x) {
+  const a = x.address ?? {};
+  const town = a.city ?? a.town ?? a.village ?? a.municipality ?? '';
+  return {
+    name: streetName(a.road ?? a.pedestrian, a.house_number) || x.name || String(x.display_name ?? '').split(',')[0],
+    region: [[a.postcode, town].filter(Boolean).join(' '), a.country].filter(Boolean).join(', '),
+    lat: Number(x.lat), lon: Number(x.lon),
+  };
+}
+
+/** One Photon (komoot) result as a place. */
+export function placeFromPhoton(f) {
+  const p = f.properties ?? {};
+  const [lon, lat] = f.geometry?.coordinates ?? [];
+  return {
+    name: streetName(p.street, p.housenumber) || p.name || '',
+    region: [[p.postcode, p.city ?? p.town ?? p.village].filter(Boolean).join(' '), p.country].filter(Boolean).join(', '),
+    lat: Number(lat), lon: Number(lon),
+  };
+}
+
+const okPlace = (p) => p.name && Number.isFinite(p.lat) && Number.isFinite(p.lon);
+
+/** Street addresses (home, for the drive time): OpenStreetMap first, Photon if that finds nothing. */
+export async function searchAddresses(q) {
+  try {
+    const p = new URLSearchParams({ q, format: 'jsonv2', addressdetails: '1', limit: '5', countrycodes: 'es', 'accept-language': 'es' });
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${p}`);
+    if (res.ok) {
+      const found = (await res.json()).map(placeFromNominatim).filter(okPlace);
+      if (found.length) return found;
+    }
+  } catch { /* try the other one */ }
+  const p = new URLSearchParams({ q, limit: '5', lang: 'es' });
+  const res = await fetch(`https://photon.komoot.io/api/?${p}`);
+  if (!res.ok) throw new Error(`Photon ${res.status}`);
+  return ((await res.json()).features ?? []).map(placeFromPhoton).filter(okPlace);
+}
+
+async function searchTowns(name) {
   const p = new URLSearchParams({ name, count: '6', language: 'es', format: 'json' });
   const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${p}`);
   if (!res.ok) throw new Error(`Geocoding ${res.status}`);
@@ -165,4 +212,15 @@ export async function searchPlaces(name) {
     name: x.name, lat: x.latitude, lon: x.longitude,
     region: [x.admin2 ?? x.admin1, x.country].filter(Boolean).join(', '),
   }));
+}
+
+/** Towns by name, or exact street addresses ("Calle Mayor 3, Valencia"). */
+export async function searchPlaces(name) {
+  if (looksLikeAddress(name)) {
+    const found = await searchAddresses(name).catch(() => []);
+    if (found.length) return found;
+  }
+  const towns = await searchTowns(name);
+  if (towns.length || looksLikeAddress(name)) return towns;
+  return searchAddresses(name).catch(() => []);
 }

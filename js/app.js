@@ -771,6 +771,7 @@ async function runPlaceSearch() {
         state.forecast = null;
         refreshWeather();
         refreshExtras();
+        v2?.refreshTrip(); // the drive now starts from here
       });
       li.append(b);
       list.append(li);

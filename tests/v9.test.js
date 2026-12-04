@@ -103,3 +103,23 @@ test('sunsetFor carries the visibility at the sunset hour', async () => {
   assert.equal(s.visibility, 24140);
   assert.ok(s.score >= 0 && s.score <= 4);
 });
+
+test('looksLikeAddress: numbers or street words mean an address', async () => {
+  const { looksLikeAddress } = await import('../js/weather.js');
+  assert.equal(looksLikeAddress('Calle Mayor 3, Valencia'), true);
+  assert.equal(looksLikeAddress('calle mayor valencia'), true);
+  assert.equal(looksLikeAddress('Avenida del Puerto'), true);
+  assert.equal(looksLikeAddress('46010'), true);
+  assert.equal(looksLikeAddress('Paterna'), false);
+  assert.equal(looksLikeAddress('Callosa de Segura'), false); // a town that starts like "calle"
+});
+
+test('placeFromNominatim / placeFromPhoton: street and number, postcode and town', async () => {
+  const { placeFromNominatim, placeFromPhoton } = await import('../js/weather.js');
+  assert.deepEqual(placeFromNominatim({ lat: '39.47', lon: '-0.36', display_name: 'x',
+    address: { road: 'Calle Mayor', house_number: '3', postcode: '46001', city: 'València', country: 'España' } }),
+  { name: 'Calle Mayor, 3', region: '46001 València, España', lat: 39.47, lon: -0.36 });
+  assert.deepEqual(placeFromPhoton({ geometry: { coordinates: [-0.36, 39.47] },
+    properties: { street: 'Calle Mayor', housenumber: '3', postcode: '46001', city: 'València', country: 'España' } }),
+  { name: 'Calle Mayor, 3', region: '46001 València, España', lat: 39.47, lon: -0.36 });
+});
