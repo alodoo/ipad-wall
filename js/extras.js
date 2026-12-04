@@ -158,6 +158,17 @@ export const aqiLevel = (aqi) => (aqi == null ? null : aqi <= 40 ? 'verde' : aqi
 export const uvLevel = (uv) => (uv == null ? null : uv < 3 ? 'verde' : uv < 6 ? 'ambar' : 'rojo');
 export const pollenLevel = (p) => (!p ? null : p.level === 'bajo' ? 'verde' : p.level === 'moderado' ? 'ambar' : 'rojo');
 
+/**
+ * Something about the air worth a card on the wall: very poor air (European AQI > 80), UV 10 or more today,
+ * or very high pollen (≥ 100 grains/m³). Anything milder is not shown.
+ */
+export function airIsSerious(air, forecast, now) {
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  const uv = forecast?.daily?.find((x) => sameDay(x.date, now))?.uvMax;
+  const pollen = pollenSummary(air);
+  return (air?.european_aqi ?? 0) > 80 || (uv ?? 0) >= 10 || (pollen?.value ?? 0) >= 100;
+}
+
 /** Hours today with UV ≥ 3, as "11:00–16:00", or null. */
 export function uvWindow(hourly, now) {
   const hrs = (hourly ?? []).filter((x) => sameDay(x.time, now) && Math.round(x.uv ?? 0) >= 3);

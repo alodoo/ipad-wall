@@ -12,7 +12,7 @@ import { sceneFor, presetScene, twilightFor } from './scene.js';
 import { createAmbient } from './ambient.js';
 import { createGlobe } from './globe.js';
 import { swipeKind, nextNightView, angleStep } from './earth.js';
-import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices } from './extras.js';
+import { hourlyStrip, MARINAS, fetchAir, fetchBoat, boatFromData, fetchPrices, airIsSerious } from './extras.js';
 import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, radarCard, cardOrder } from './cards.js';
 import { fetchRadarFrame, loadFrames, saveFrames, addFrame, radarSummary, radarRelevant, paintRadar, AEMET_RADAR_PAGE } from './radar.js';
 import { COAST } from './coast-valencia.js';
@@ -193,7 +193,7 @@ function buildCards() {
   const make = {
     sunset: () => !LAYOUT_V2 && on.sunset && sunsetCard(state.forecast, t), // the new wall puts it on the sun line
     boat: () => on.boat && boatCard(state.extras.boat, marina(), t, parseWarnings(state.warnings.json, t), state.forecast),
-    air: () => on.air && airCard(state.extras.air, state.forecast, t),
+    air: () => on.air && airIsSerious(state.extras.air, state.forecast, t) && airCard(state.extras.air, state.forecast, t), // only when it matters
     prices: () => on.prices && pricesCard(state.extras.prices, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
     radar: () => radarCard(state.radar.summary, state.radar.frames),

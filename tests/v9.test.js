@@ -171,3 +171,15 @@ test('boat card: tomorrow in large, today small, tomorrow\'s weather around the 
   assert.doesNotMatch(late, /card-today/);
   assert.match(late, /Día de barco · mañana/);
 });
+
+test('airIsSerious: the air card only when something is really bad', async () => {
+  const { airIsSerious } = await import('../js/extras.js');
+  const now = new Date('2026-07-15T12:00:00+02:00');
+  const fc = (uv) => ({ daily: [{ date: new Date('2026-07-15T00:00:00+02:00'), uvMax: uv }] });
+  assert.equal(airIsSerious({ european_aqi: 35 }, fc(8), now), false); // a sunny summer day: no card
+  assert.equal(airIsSerious({ european_aqi: 70 }, fc(5), now), false);
+  assert.equal(airIsSerious({ european_aqi: 85 }, fc(5), now), true); // very poor air
+  assert.equal(airIsSerious({ european_aqi: 30 }, fc(10), now), true); // extreme UV
+  assert.equal(airIsSerious({ european_aqi: 30, grass_pollen: 120 }, fc(4), now), true); // very high pollen
+  assert.equal(airIsSerious(null, null, now), false);
+});

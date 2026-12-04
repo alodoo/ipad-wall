@@ -260,7 +260,7 @@ def main():
 
         # cards: every one renders, countdown appears once an event exists
         ctx, page = open_at(day)
-        page.wait_for_function("window.wallDebug.cards().length >= 4", timeout=15000)
+        page.wait_for_function("window.wallDebug.cards().length >= 3", timeout=15000)
         results['cards'] = page.evaluate('() => window.wallDebug.cards()')
         card_shots = []
         for cid in results['cards']:
@@ -586,7 +586,7 @@ def main():
 
         # second start with yesterday's data cached (what the iPad does every hour)
         ctx, page = open_at(day, calendar=True)
-        page.wait_for_function("window.wallDebug.cards().length >= 4", timeout=15000)
+        page.wait_for_function("window.wallDebug.cards().length >= 3", timeout=15000)
         page.reload()
         page.wait_for_timeout(1500)
         results['cards_after_reload'] = page.evaluate('() => window.wallDebug.cards().length')
@@ -659,7 +659,7 @@ def main():
           and results['stored_photo_w_h_bytes'][0] == 2160
           and results['auto_scene_for_rain_code'] == 'lluvia' and results['auto_scene_clear_night'] == 'estrellas'
           and results['scene_off'] == 'nada'
-          and set(['sunset', 'boat', 'air', 'prices']) <= set(results['cards']) and 'sky' not in results['cards']
+          and set(['sunset', 'boat', 'prices']) <= set(results['cards']) and 'air' not in results['cards'] and 'sky' not in results['cards']
           and results['swipe'] == ['boat', 'sunset', 'boat']
           and results['cal_status'].startswith('Conectado') and 'no parece' in results['cal_bad_url']
           and results['cal_field_selectable'] == 'text'
@@ -671,7 +671,7 @@ def main():
           and results['scene_at_sunset_clear'] == 'atardecer'
           and results['dawn_visible'] and abs(float(results['dawn_opacity']) - 0.5) < 0.06
           and results['dim_opacity'] == '0.2'
-          and results['cards_after_reload'] >= 4 and results['agenda_after_reload'] > 0
+          and results['cards_after_reload'] >= 3 and results['agenda_after_reload'] > 0
           and results['auto_update']
           and all(isinstance(v, dict) and v['clear'] and v['centred'] and v['size'] > 60 for v in results['now_icon'].values())
           and all(v == [] for v in results['sun_clear'].values())
