@@ -31,6 +31,7 @@ html, body {
   margin: 0;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none; /* no rubber band: a swipe must never move the whole page */
   background: #000;
   -webkit-user-select: none;
   user-select: none;
@@ -66,10 +67,13 @@ body.has-photos .scrim {
 }
 
 
+body { position: fixed; inset: 0; }
+
 /* The wall: fixed weather on the left, a rotating card on the right, hours and days below */
 .wall {
   position: fixed;
   inset: 0;
+  touch-action: none; /* the wall handles its own swipes and taps; Safari must not pan the page */
   padding: calc(clamp(24px, 4.4vh, 40px) + env(safe-area-inset-top)) var(--pad) calc(clamp(18px, 3.4vh, 30px) + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(330px, 37vw, 420px);
@@ -162,7 +166,7 @@ body.has-photos .scrim {
 /* Rotating card */
 .card-slot { display: grid; row-gap: 10px; text-shadow: none; }
 .card-slot[hidden] { display: none; }
-.card-stage { height: 236px; transition: opacity 0.28s ease, transform 0.28s ease; cursor: grab; touch-action: pan-y; }
+.card-stage { height: 236px; transition: opacity 0.28s ease, transform 0.28s ease; cursor: grab; touch-action: none; }
 .card-stage > .card { height: 100%; align-content: start; overflow: hidden; }
 .card-stage.dragging { transition: none; }
 .card-stage.out-left { opacity: 0; transform: translateX(-48px); }

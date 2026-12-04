@@ -36,6 +36,8 @@ const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') !== 'v1';
 if (LAYOUT_V2) document.body.classList.add('v2');
 const LAYOUT_QS = LAYOUT_V2 ? '' : '&layout=v1';
 const hooks = { nightMusic: () => '' }; // filled in by the new wall once it starts
+// if anything ever scrolls the page (iPad Safari can, despite everything being fixed), put it straight back
+addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
 
 const state = {
   settings: loadSettings(),

@@ -359,6 +359,19 @@ def main():
             page.wait_for_function("(() => { const f = document.querySelector('iframe.on'); return f && f.contentWindow.wallReady; })()", timeout=20000)
             r[f'{key}_src'] = page.evaluate("document.querySelector('iframe.on').getAttribute('src')")
             r[f'{key}_inner_v2'] = page.evaluate("document.querySelector('iframe.on').contentDocument.body.classList.contains('v2')")
+            if key == 'shell':
+                # swiping up anywhere (the card, the agenda, the bottom) never moves the page: no black band
+                cdp = page.context.new_cdp_session(page)
+                for x, y in ((860, 600), (300, 500), (540, 760)):
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+                    for k in range(1, 9):
+                        cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - 40 * k}]})
+                    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+                    page.mouse.wheel(0, 400)
+                page.wait_for_timeout(300)
+                r['shell_scroll'] = page.evaluate("""() => { const w = document.querySelector('iframe.on').contentWindow;
+                  return [scrollY, w.scrollY, document.scrollingElement.scrollTop, w.document.scrollingElement.scrollTop,
+                          Math.round(w.document.querySelector('.wall').getBoundingClientRect().bottom) - w.innerHeight]; }""")
             ctx.close()
 
         browser.close()
@@ -404,7 +417,7 @@ def main():
           and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
           and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'
           and not r['v1_body_v2'] and r['v1_v2_only_shown'] == [] and r['v1_days_shown']
-          and 'layout' not in r['shell_src'] and r['shell_inner_v2']
+          and 'layout' not in r['shell_src'] and r['shell_inner_v2'] and r['shell_scroll'] == [0, 0, 0, 0, 0]
           and 'layout=v1' in r['shell_v1_src'] and not r['shell_v1_inner_v2'])
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)

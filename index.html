@@ -9,12 +9,14 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#000000">
-  <meta name="app-version" content="c040d3d-mx8v5s05">
+  <meta name="app-version" content="e75d5e0-mx8vn6vk">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
   <style>
-    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+    /* pinned to the screen: iPad Safari would otherwise let a swipe drag the whole page up and leave a black band */
+    html, body { margin: 0; height: 100%; background: #000; overflow: hidden; overscroll-behavior: none; }
+    body { position: fixed; inset: 0; touch-action: none; }
     iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity 0.8s ease; }
     iframe.on { opacity: 1; }
   </style>
@@ -24,11 +26,13 @@
 // The wall runs in a frame. An update or the hourly fresh start loads a new copy in a second, invisible
 // frame; it fades in only once it shows everything, so the screen never shows a half-loaded page.
 (function () {
-  var SHELL = 3; // bump whenever this file changes
+  var SHELL = 4; // bump whenever this file changes
   // test layout: index.html?layout=v2 is passed on to the wall
   var LAYOUT = /[?&]layout=v1(&|$)/.test(location.search) ? '&layout=v1' : ''; // the old weather wall, on request
   var version = document.querySelector('meta[name="app-version"]').content;
   var current = null, pending = null, shownAt = 0, shellStale = false;
+  // if anything ever scrolls the page, put it straight back
+  window.addEventListener('scroll', function () { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); }, { passive: true });
 
   function win(f) { try { return f ? f.contentWindow : null; } catch (e) { return null; } }
   function flag(f, name) { try { var w = win(f); return !!(w && w[name]); } catch (e) { return false; } }
@@ -46,6 +50,7 @@
     if (pending) return;
     var f = document.createElement('iframe');
     f.setAttribute('allow', 'screen-wake-lock');
+    f.setAttribute('scrolling', 'no');
     f.setAttribute('data-v', v);
     f.src = 'app.html?v=' + encodeURIComponent(v) + LAYOUT;
     document.body.appendChild(f);
