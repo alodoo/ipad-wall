@@ -162,7 +162,9 @@ test('boat card: tomorrow in large, today small, tomorrow\'s weather around the 
   assert.match(html, /Día de barco · mañana/);
   assert.match(html, /<p class="card-big"><i class="level verde"><\/i>Buen día para salir/); // tomorrow: 12 kn, 0.4 m
   assert.match(html, /Rachas de 12 nudos del E, olas de 0,4 m/);
-  assert.match(html, /card-today"><i class="level ambar"><\/i>Hoy: 22&nbsp;nudos · olas 0,9&nbsp;m/); // today: 22 kn
+  assert.match(html, /Agua a 18°/); // tomorrow's water
+  assert.match(html, /card-days"><span><i class="level ambar"><\/i>Hoy<\/span><span><i class="level verde"><\/i>Mañana<\/span>/); // the traffic light
+  assert.match(html, /card-today">Hoy: rachas 22&nbsp;kn · olas 0,9&nbsp;m · agua 18°/); // today, small, under it
   assert.match(html, /boat-art verde sky-storm/); // tomorrow's weather, not today's rain
   // after 19 h today is over: no small line, still tomorrow in large
   const late = boatCard({ wind, waves }, { short: 'RCNV' }, new Date('2026-12-04T20:30:00+01:00'), [], forecast);

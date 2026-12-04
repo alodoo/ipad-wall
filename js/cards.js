@@ -118,18 +118,27 @@ export function boatCard(boat, marina, now, warnings = [], forecast = null) {
   const wave = (x) => (boat.waves.length ? `, olas de ${String(x.wave).replace('.', ',')} m` : '');
   const hourStart = new Date(now); hourStart.setMinutes(0, 0, 0);
   const sst = boat.waves.find((x) => x.time.getTime() === hourStart.getTime())?.sst;
+  // the water tomorrow around midday
+  const noon = new Date(d.date); noon.setHours(13, 0, 0, 0);
+  const sstDay = boat.waves.find((x) => x.time.getTime() === noon.getTime())?.sst
+    ?? boat.waves.find((x) => sameDay(x.time, d.date) && x.sst != null)?.sst;
   const best = level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date);
-  const extra = [best, sst != null ? `Agua a ${Math.round(sst)}°` : null].filter(Boolean);
+  const extra = [best, sstDay != null ? `Agua a ${Math.round(sstDay)}°` : null].filter(Boolean);
   const coastal = coastalFor(d) ?? (today ? coastalFor(today) : null);
   const code = forecast?.daily?.find((x) => sameDay(x.date, d.date))?.code;
   const sky = code == null ? null : weatherKind(code, true);
+  // the traffic light for the three days, and under it today's numbers in small
+  const row = days.map((x) => `<span><i class="level ${levelOf(x)}"></i>${sameDay(x.date, now) ? 'Hoy' : sameDay(x.date, tomorrow) ? 'Mañana' : fmtWeekday(x.date)}</span>`).join('');
+  const todayLine = today ? [`rachas ${today.gust}&nbsp;kn`, boat.waves.length ? `olas ${String(today.wave).replace('.', ',')}&nbsp;m` : null,
+    sst != null ? `agua ${Math.round(sst)}°` : null].filter(Boolean).join(' · ') : '';
   return `<article class="card card-boat">
     ${head(`Día de barco · ${which.toLowerCase()}`, esc(marina.short))}
     <p class="card-big"><i class="level ${level}"></i>${BOAT_WORDS[level]}</p>
     <p class="card-note">Rachas de ${d.gust} nudos del ${d.dir}${wave(d)}.</p>
     ${coastal ? `<p class="card-warn"><i class="level ${coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(coastal, now)}</p>`
       : extra.length ? `<p class="card-extra">${extra.map((t) => `<span>${t}</span>`).join('')}</p>` : ''}
-    ${today ? `<p class="card-today"><i class="level ${levelOf(today)}"></i>Hoy: ${today.gust}&nbsp;nudos${boat.waves.length ? ` · olas ${String(today.wave).replace('.', ',')}&nbsp;m` : ''}</p>` : ''}
+    <div class="card-days">${row}</div>
+    ${todayLine ? `<p class="card-today">Hoy: ${todayLine}</p>` : ''}
     ${boatArt(level, BOAT_SKIES.includes(sky) ? sky : null)}
   </article>`;
 }

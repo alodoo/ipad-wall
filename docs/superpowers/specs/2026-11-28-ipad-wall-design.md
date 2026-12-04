@@ -176,3 +176,6 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - The sailboat shows tomorrow's weather (daily WMO code): sun, sun and cloud, clouds, fog banks, cloud with rain,
   cloud with rain and a flashing bolt, cloud with snow — drawn either side of the mast, never over the text.
   The three-day row of dots is gone (today and tomorrow are spelled out).
+- v16b: back to the earlier layout, for tomorrow: verdict, gusts/waves, best window and tomorrow's water (13 h),
+  or the coastal warning; the three-day traffic light ("Hoy · Mañana · Lun") is back; under it, small,
+  "Hoy: rachas 23 kn · olas 1 m · agua 19°" while the day is on. Animations kept.
