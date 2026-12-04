@@ -147,3 +147,25 @@ test('afterOuting: the next timed event later today, only for today', async () =
   assert.equal(dayWord(dentist, now), 'Hoy');
   assert.equal(dayWord(tomorrow, now), 'Mañana');
 });
+
+test('boat card: tomorrow in large, today small, tomorrow\'s weather around the boat', async () => {
+  const { boatCard } = await import('../js/cards.js');
+  const now = new Date('2026-12-04T10:00:00+01:00');
+  const wind = [], waves = [];
+  for (let d = 0; d < 3; d++) for (let h = 0; h < 24; h++) {
+    const time = new Date(`2026-12-0${4 + d}T${String(h).padStart(2, '0')}:00:00+01:00`);
+    wind.push({ time, wind: 8, gust: d === 0 ? 22 : 12, dir: 90 });
+    waves.push({ time, wave: d === 0 ? 0.9 : 0.4, sst: 18 });
+  }
+  const forecast = { daily: [{ date: new Date('2026-12-04T00:00:00+01:00'), code: 61 }, { date: new Date('2026-12-05T00:00:00+01:00'), code: 95 }] };
+  const html = boatCard({ wind, waves }, { short: 'RCNV' }, now, [], forecast);
+  assert.match(html, /Día de barco · mañana/);
+  assert.match(html, /<p class="card-big"><i class="level verde"><\/i>Buen día para salir/); // tomorrow: 12 kn, 0.4 m
+  assert.match(html, /Rachas de 12 nudos del E, olas de 0,4 m/);
+  assert.match(html, /card-today"><i class="level ambar"><\/i>Hoy: 22&nbsp;nudos · olas 0,9&nbsp;m/); // today: 22 kn
+  assert.match(html, /boat-art verde sky-storm/); // tomorrow's weather, not today's rain
+  // after 19 h today is over: no small line, still tomorrow in large
+  const late = boatCard({ wind, waves }, { short: 'RCNV' }, new Date('2026-12-04T20:30:00+01:00'), [], forecast);
+  assert.doesNotMatch(late, /card-today/);
+  assert.match(late, /Día de barco · mañana/);
+});

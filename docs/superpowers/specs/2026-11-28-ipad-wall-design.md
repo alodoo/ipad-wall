@@ -168,3 +168,11 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   (today only). Both are left out of the agenda card.
 - The agenda's today rows are a little bigger. The agenda is fitted after the Próximo card; if not even one event
   fits it says how many there are, or hides, never a cut line.
+
+## v16 (4 Dec 2026): the boat card looks at tomorrow
+- Title "Día de barco · mañana"; the large verdict, the gust/wave line and the best window are tomorrow's
+  (it is checked the day before). Today stays as one small line ("Hoy: 23 nudos · olas 1 m") while the day is on
+  (until 19 h). Coastal warnings raise each day's level; the warning line shows one for tomorrow or, failing that, today.
+- The sailboat shows tomorrow's weather (daily WMO code): sun, sun and cloud, clouds, fog banks, cloud with rain,
+  cloud with rain and a flashing bolt, cloud with snow — drawn either side of the mast, never over the text.
+  The three-day row of dots is gone (today and tomorrow are spelled out).

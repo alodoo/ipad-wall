@@ -7,6 +7,7 @@ import {
 import { moonPhase } from './moon.js';
 import { moonIcon } from './icons.js';
 import { warningText } from './warnings.js';
+import { weatherKind } from './weather.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const euro = (v) => v.toFixed(2).replace('.', ',');
@@ -51,14 +52,38 @@ function waveLine(y, amp, period, width) {
   return d;
 }
 
-export function boatArt(level) {
+// The day's weather around the boat, in the open sky either side of the mast (the boat is x 41–81).
+const CLOUD = (x, y, k = 1) => `<path class="cloud" d="M${x - 10 * k} ${y}h${20 * k}a${4.5 * k} ${4.5 * k} 0 0 0-${2 * k}-${8.6 * k}a${6.2 * k} ${6.2 * k} 0 0 0-${11.6 * k}-${1.8 * k}a${5 * k} ${5 * k} 0 0 0-${6.4 * k} ${10.4 * k}z"/>`;
+const DROPS = (x, y, n = 4) => Array.from({ length: n }, (_, i) =>
+  `<path class="drop" d="M${x - 7 + i * 5} ${y}l-1.5 4" style="animation-delay:${(-i * 0.27).toFixed(2)}s"/>`).join('');
+const FLAKES = (x, y, n = 4) => Array.from({ length: n }, (_, i) =>
+  `<circle class="flake" cx="${x - 7 + i * 5}" cy="${y}" r="0.9" style="animation-delay:${(-i * 0.6).toFixed(2)}s"/>`).join('');
+const SUN = (x, y, r = 5.5) => `<g class="sun-g"><circle cx="${x}" cy="${y}" r="${r}"/>${[0, 45, 90, 135, 180, 225, 270, 315]
+  .map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180);
+    return `<path d="M${(x + c * (r + 2.5)).toFixed(1)} ${(y + s * (r + 2.5)).toFixed(1)}L${(x + c * (r + 5)).toFixed(1)} ${(y + s * (r + 5)).toFixed(1)}"/>`; }).join('')}</g>`;
+export const BOAT_SKIES = ['sun', 'partly', 'cloud', 'fog', 'rain', 'storm', 'snow'];
+function boatSky(kind) {
+  switch (kind) {
+    case 'sun': return SUN(23, 17);
+    case 'partly': return `${SUN(20, 14, 4.5)}<g class="drift">${CLOUD(27, 22, 0.8)}</g>`;
+    case 'cloud': return `<g class="drift">${CLOUD(24, 18, 0.85)}</g><g class="drift slow">${CLOUD(98, 13, 0.7)}</g>`;
+    case 'fog': return `<g class="fog">${[30, 36, 42].map((y, i) => `<path d="M${-6 + i * 7} ${y}h${44 - i * 6}M${84 - i * 4} ${y}h${42 - i * 5}"/>`).join('')}</g>`;
+    case 'rain': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(23, 21)}</g>`;
+    case 'storm': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(22, 21, 3)}</g><path class="bolt" d="M30 19l-3.5 6h4l-3.5 7"/>`;
+    case 'snow': return `${CLOUD(24, 17, 0.85)}<g class="snow">${FLAKES(23, 22)}</g>`;
+    default: return '';
+  }
+}
+
+export function boatArt(level, sky = null) {
   const s = SEA[level] ?? SEA.verde;
   const W = 120;
   const gusts = GUSTS.slice(0, s.gusts)
     .map(([y, len], i) => `<path class="gust" d="M0 ${y}h${len}" style="animation-delay:${(-(i * s.every) / s.gusts).toFixed(2)}s"/>`)
     .join('');
   const main = level === 'rojo' ? 'M59 27V46H48Z' : 'M59 15V46H44Z'; // reefed when it blows
-  return `<svg class="boat-art ${level}" viewBox="0 0 ${W} 72" aria-hidden="true">
+  return `<svg class="boat-art ${level}${sky ? ` sky-${sky}` : ''}" viewBox="0 0 ${W} 72" aria-hidden="true">
+    ${sky ? `<g class="sky">${boatSky(sky)}</g>` : ''}
     ${gusts ? `<g class="wind">${gusts}</g>` : ''}
     ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"/>` : ''}
     <g class="boat"><path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
@@ -66,31 +91,46 @@ export function boatArt(level) {
   </svg>`;
 }
 
-export function boatCard(boat, marina, now, warnings = []) {
+/**
+ * Tomorrow in large (it is looked at the day before), today small underneath while the day is still on,
+ * and tomorrow's weather drawn around the boat.
+ */
+export function boatCard(boat, marina, now, warnings = [], forecast = null) {
   if (!boat?.wind?.length) return null;
   const days = boatDays(boat.wind, boat.waves, now);
   if (!days.length) return null;
-  const d = days[0];
-  const dayEnd = new Date(d.date); dayEnd.setHours(23, 59, 0, 0);
-  const coastal = warnings.find((w) => w.coastal && w.from <= dayEnd && w.to > now);
+  const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
+  const d = days.find((x) => sameDay(x.date, tomorrow)) ?? days[0];
+  const today = days.find((x) => x !== d && sameDay(x.date, now)) ?? null;
   const rank = { verde: 0, ambar: 1, rojo: 2 };
-  let level = d.level;
-  if (coastal) { const wl = coastal.level === 'amarillo' ? 'ambar' : 'rojo'; if (rank[wl] > rank[level]) level = wl; }
+  const coastalFor = (day) => {
+    const from = new Date(day.date); from.setHours(0, 0, 0, 0);
+    const to = new Date(day.date); to.setHours(23, 59, 0, 0);
+    return warnings.find((w) => w.coastal && w.from <= to && w.to > (from > now ? from : now));
+  };
+  const levelOf = (day) => {
+    const c = coastalFor(day);
+    const wl = c ? (c.level === 'amarillo' ? 'ambar' : 'rojo') : 'verde';
+    return rank[wl] > rank[day.level] ? wl : day.level;
+  };
+  const level = levelOf(d);
   const which = sameDay(d.date, now) ? 'Hoy' : 'Mañana';
-  const wave = boat.waves.length ? `, olas de ${String(d.wave).replace('.', ',')} m` : '';
+  const wave = (x) => (boat.waves.length ? `, olas de ${String(x.wave).replace('.', ',')} m` : '');
   const hourStart = new Date(now); hourStart.setMinutes(0, 0, 0);
   const sst = boat.waves.find((x) => x.time.getTime() === hourStart.getTime())?.sst;
   const best = level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date);
   const extra = [best, sst != null ? `Agua a ${Math.round(sst)}°` : null].filter(Boolean);
-  const row = days.map((x) => `<span><i class="level ${x.level}"></i>${sameDay(x.date, now) ? 'Hoy' : fmtWeekday(x.date)}</span>`).join('');
+  const coastal = coastalFor(d) ?? (today ? coastalFor(today) : null);
+  const code = forecast?.daily?.find((x) => sameDay(x.date, d.date))?.code;
+  const sky = code == null ? null : weatherKind(code, true);
   return `<article class="card card-boat">
-    ${head('Día de barco', esc(marina.short))}
+    ${head(`Día de barco · ${which.toLowerCase()}`, esc(marina.short))}
     <p class="card-big"><i class="level ${level}"></i>${BOAT_WORDS[level]}</p>
-    <p class="card-note">${which}: rachas de ${d.gust} nudos del ${d.dir}${wave}.</p>
+    <p class="card-note">Rachas de ${d.gust} nudos del ${d.dir}${wave(d)}.</p>
     ${coastal ? `<p class="card-warn"><i class="level ${coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(coastal, now)}</p>`
       : extra.length ? `<p class="card-extra">${extra.map((t) => `<span>${t}</span>`).join('')}</p>` : ''}
-    <div class="card-days">${row}</div>
-    ${boatArt(level)}
+    ${today ? `<p class="card-today"><i class="level ${levelOf(today)}"></i>Hoy: ${today.gust}&nbsp;nudos${boat.waves.length ? ` · olas ${String(today.wave).replace('.', ',')}&nbsp;m` : ''}</p>` : ''}
+    ${boatArt(level, BOAT_SKIES.includes(sky) ? sky : null)}
   </article>`;
 }
 

@@ -192,7 +192,7 @@ function buildCards() {
   const on = state.settings.cards;
   const make = {
     sunset: () => !LAYOUT_V2 && on.sunset && sunsetCard(state.forecast, t), // the new wall puts it on the sun line
-    boat: () => on.boat && boatCard(state.extras.boat, marina(), t, parseWarnings(state.warnings.json, t)),
+    boat: () => on.boat && boatCard(state.extras.boat, marina(), t, parseWarnings(state.warnings.json, t), state.forecast),
     air: () => on.air && airCard(state.extras.air, state.forecast, t),
     prices: () => on.prices && pricesCard(state.extras.prices, t),
     countdown: () => on.countdown && countdownCard(state.settings.events, t),
