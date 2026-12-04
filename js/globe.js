@@ -1,9 +1,16 @@
-// Night globe: WebGL Earth with the real day/night line, a dot on the place, drag to turn, turns back home.
-import { sunPosition, shortestDelta, homeView, easeInOut } from './earth.js';
+// Night globe: WebGL Earth with the real day/night line, a dot on the place. It turns like a ball under the finger,
+// in any direction, keeps spinning when flicked, and goes back home a while after it stops.
+import {
+  sunPosition, shortestDelta, homeView, easeInOut, basisAt, dragBasis, basisCentre, basisToQuat, quatToBasis, slerp,
+  basisAngle, flingVelocity,
+} from './earth.js';
 
 const RAD = Math.PI / 180;
 const HALO = 1.22; // canvas half-width / globe radius: room for the atmosphere glow
 const BACK_AFTER = 7000;
+const SPIN_TAU = 1100; // ms for a flick to lose about two thirds of its speed
+const SPIN_MIN = 0.15; // px/ms: slower than this when let go, it just stays
+const SPIN_STOP = 0.012; // px/ms: a spin this slow has stopped
 
 const VERT = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }';
 const FRAG = `
@@ -69,6 +76,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}) {
   const api = {
     ok: false, setPlace() {}, setActive() {}, hit: () => false, grab() {}, dragBy() {}, release() {},
+    tilt: () => 0, away: () => 0, spinning: () => false,
     offset: () => 0, ready: () => false, redraw() {},
   };
   let gl = null;
@@ -106,8 +114,12 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
   gl.clearColor(0, 0, 0, 0);
 
   let place = { lat: 39.47, lon: -0.376 };
-  let offset = 0; // degrees turned away from home by the finger
+  let view = null; // basis {E, N, C} once the finger has turned it; null = at home
+  let samples = []; // recent finger moves, for the flick speed
+  let spin = 0, quality = 1, settleTimer = 0, frames = [], lastFling = null;
   let loaded = 0, active = false, drawn = false, queued = false, tick = 0, backTimer = 0, anim = 0;
+  const homeBasis = () => { const h = homeView(place); return basisAt(h.lat, h.lon); };
+  const radius = () => canvas.clientWidth / 2 / HALO || 1;
 
   const texture = (unitIndex, url) => {
     const t = gl.createTexture();
@@ -135,16 +147,12 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
     if (loaded < 2 || !active) return;
     const css = canvas.clientWidth;
     if (!css) return;
-    const ratio = dpr();
+    const ratio = dpr() * quality;
     const px = Math.round(css * ratio);
     if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
     gl.viewport(0, 0, px, px);
     const R = px / 2 / HALO;
-    const home = homeView(place);
-    const lat0 = home.lat, lon0 = home.lon + offset;
-    const C = unit(lat0, lon0);
-    const E = [-Math.sin(lon0 * RAD), Math.cos(lon0 * RAD), 0];
-    const N = [-Math.sin(lat0 * RAD) * Math.cos(lon0 * RAD), -Math.sin(lat0 * RAD) * Math.sin(lon0 * RAD), Math.cos(lat0 * RAD)];
+    const { E, N, C } = view ?? homeBasis();
     const s = sunPosition(new Date());
     const P = unit(place.lat, place.lon);
     gl.uniform3fv(U.uSun, unit(s.lat, s.lon));
@@ -165,7 +173,17 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
   function request() {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; draw(); });
+    requestAnimationFrame((t) => { queued = false; moving(t); draw(); });
+  }
+
+  // While it moves, watch the frame rate: if this iPad can't keep up, draw a little less sharp until it rests.
+  function moving(t) {
+    clearTimeout(settleTimer);
+    if (frames.length && t - frames[frames.length - 1] > 100) frames = []; // a pause, not a slow frame
+    frames.push(t);
+    if (frames.length > 10) frames.shift();
+    if (quality === 1 && frames.length === 10 && (frames[9] - frames[0]) / 9 > 24) quality = 0.7;
+    settleTimer = setTimeout(() => { frames = []; if (quality !== 1) { quality = 1; draw(); } }, 350);
   }
 
   function stopReturn() {
@@ -174,14 +192,44 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
     anim = 0;
   }
 
+  function stopSpin() {
+    cancelAnimationFrame(spin);
+    spin = 0;
+  }
+
+  function goHomeLater() {
+    stopReturn();
+    backTimer = setTimeout(goHome, BACK_AFTER);
+  }
+
+  // A flick keeps the globe turning, slowing down like a ball on a smooth axle.
+  function startSpin(vx, vy) {
+    let last = performance.now();
+    const step = (t) => {
+      const dt = Math.min(40, Math.max(0, t - last));
+      last = t;
+      view = dragBasis(view ?? homeBasis(), vx * dt, vy * dt, radius());
+      const k = Math.exp(-dt / SPIN_TAU);
+      vx *= k; vy *= k;
+      moving(t);
+      draw();
+      if (Math.hypot(vx, vy) < SPIN_STOP) { spin = 0; goHomeLater(); return; }
+      spin = requestAnimationFrame(step);
+    };
+    spin = requestAnimationFrame(step);
+  }
+
   function goHome() {
-    const from = shortestDelta(0, offset);
-    if (Math.abs(from) < 0.01) { offset = 0; request(); return; }
-    const duration = Math.min(2600, 900 + Math.abs(from) * 9);
+    if (!view) return;
+    const target = homeBasis();
+    const angle = basisAngle(view, target);
+    if (angle < 0.05) { view = null; request(); return; }
+    const from = basisToQuat(view), to = basisToQuat(target);
+    const duration = Math.min(2600, 900 + angle * 9);
     const start = performance.now();
     const step = (t) => {
       const k = Math.min(1, (t - start) / duration);
-      offset = from * (1 - easeInOut(k));
+      view = k < 1 ? quatToBasis(slerp(from, to, easeInOut(k))) : null;
       draw();
       anim = k < 1 ? requestAnimationFrame(step) : 0;
     };
@@ -192,10 +240,11 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
 
   return Object.assign(api, {
     ok: true,
-    setPlace(p) { place = { lat: p.lat, lon: p.lon }; request(); },
+    setPlace(p) { place = { lat: p.lat, lon: p.lon }; view = null; request(); },
     setActive(on) {
       active = on;
       clearInterval(tick);
+      if (!on) { stopSpin(); stopReturn(); view = null; }
       if (on) { request(); tick = setInterval(request, 60000); } // the day/night line moves slowly
     },
     hit(x, y) {
@@ -203,14 +252,29 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
       const R = r.width / 2 / HALO;
       return Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)) <= R * 1.05;
     },
-    grab() { stopReturn(); },
-    dragBy(dx) {
-      const R = canvas.clientWidth / 2 / HALO || 1;
-      offset = shortestDelta(0, offset - (dx / R) / RAD);
+    /** Finger down on the globe: a spinning globe stops under it. */
+    grab() { stopReturn(); stopSpin(); samples = []; },
+    /** The finger moved dx, dy CSS pixels: the spot under it follows. */
+    dragBy(dx, dy = 0, at = performance.now()) {
+      view = dragBasis(view ?? homeBasis(), dx, dy, radius());
+      samples.push({ t: at, dx, dy }); // when the finger moved, not when we got round to it
+      if (samples.length > 16) samples.shift();
       request();
     },
-    release() { stopReturn(); backTimer = setTimeout(goHome, BACK_AFTER); },
-    offset: () => offset,
+    /** Finger up: a flick keeps it spinning; otherwise it stays, and goes home a while later. */
+    release(at = performance.now()) {
+      const { vx, vy } = flingVelocity(samples, at);
+      lastFling = { vx, vy, n: samples.length, age: samples.length ? at - samples[samples.length - 1].t : null };
+      samples = [];
+      if (Math.hypot(vx, vy) >= SPIN_MIN) startSpin(vx, vy);
+      else goHomeLater();
+    },
+    /** Degrees east (+) or west (-) of home the centre of the view is; tilt: degrees north or south. */
+    offset: () => (view ? shortestDelta(homeView(place).lon, basisCentre(view).lon) : 0),
+    tilt: () => (view ? basisCentre(view).lat - homeView(place).lat : 0),
+    away: () => (view ? basisAngle(view, homeBasis()) : 0),
+    spinning: () => spin !== 0,
+    fling: () => lastFling,
     ready: () => drawn,
     redraw: request,
   });

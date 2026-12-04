@@ -92,7 +92,7 @@ window.wallDebug = {
   radar: () => ({ frames: state.radar.frames.length, summary: state.radar.summary, error: state.radar.error, at: state.radar.at }),
   showRadar: () => { state.radar.force = true; buildCards(); showCard(state.cards.findIndex((c) => c.id === 'radar'), false); },
   nightView: () => (globe.ok ? state.nightView : 'clock'),
-  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset() }),
+  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), spinning: globe.spinning(), fling: globe.fling?.() }),
 };
 
 /* ---------- weather ---------- */
@@ -508,30 +508,29 @@ function renderNight() {
   if (dark) ambient.pause(); else ambient.resume();
 }
 
-// night gestures: left/right switch views, up/down unlock, a drag that starts on the globe turns it
+// night gestures: a touch that starts on the globe turns it, in any direction, from the first pixel;
+// elsewhere left/right switch views and up/down unlock
 let nightGesture = null;
 $('night').addEventListener('pointerdown', (e) => {
   e.stopPropagation();
-  nightGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, mode: null,
-    onGlobe: nightViewNow() === 'globe' && globe.hit(e.clientX, e.clientY) };
+  const onGlobe = nightViewNow() === 'globe' && globe.hit(e.clientX, e.clientY);
+  nightGesture = { id: e.pointerId, x: e.clientX, y: e.clientY, lastX: e.clientX, lastY: e.clientY, mode: onGlobe ? 'spin' : null };
+  if (onGlobe) globe.grab(); // a spinning globe stops under the finger
   try { $('night').setPointerCapture(e.pointerId); } catch { /* not supported */ }
 });
 $('night').addEventListener('pointermove', (e) => {
   const g = nightGesture;
   if (!g || e.pointerId !== g.id) return;
-  const dx = e.clientX - g.x, dy = e.clientY - g.y;
-  if (!g.mode && Math.hypot(dx, dy) > 10) {
-    g.mode = g.onGlobe && Math.abs(dx) >= Math.abs(dy) ? 'spin' : 'swipe';
-    if (g.mode === 'spin') globe.grab();
-  }
-  if (g.mode === 'spin') globe.dragBy(e.clientX - g.lastX);
+  if (!g.mode && Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) g.mode = 'swipe';
+  if (g.mode === 'spin') globe.dragBy(e.clientX - g.lastX, e.clientY - g.lastY, e.timeStamp);
   g.lastX = e.clientX;
+  g.lastY = e.clientY;
 });
 function endNightGesture(e, cancelled) {
   const g = nightGesture;
   if (!g || e.pointerId !== g.id) return;
   nightGesture = null;
-  if (g.mode === 'spin') { globe.release(); return; }
+  if (g.mode === 'spin') { globe.release(e.timeStamp); return; }
   if (cancelled) return;
   const next = nextNightView(nightViewNow(), swipeKind(e.clientX - g.x, e.clientY - g.y), { globe: globe.ok });
   if (next.unlock) unlockNight(e.clientY - g.y < 0 ? 'up' : 'down');

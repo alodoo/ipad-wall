@@ -83,7 +83,7 @@ Visual design, copy, exact layout for 1080×810 landscape (portrait must still w
   swipe left on the clock view → globe view, the clock shrinks back. The last view is remembered.
 - Swipe up or down → unlocks to the normal wall for 60 s (any touch extends it). A tap no longer unlocks.
 - Hold and drag the globe left/right to turn it; it stays 7 s after release, then turns back to the
-  place along the shortest way. A drag that starts mostly vertical counts as the unlock swipe.
+  place along the shortest way. (v11: a touch that starts on the globe always turns it; swipes elsewhere switch views or unlock.)
 - Globe redraws only when needed (each minute, while dragging, while returning). No WebGL → clock view only.
 
 ## v7 (29 Nov 2026)
@@ -136,3 +136,11 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - Radar card only when the radar itself sees rain within 100 km (a forecast chance alone no longer adds it).
 - Card height 232 px (244 px portrait, half width) so every card fits; no dots.
 - Parts the script does not offer yet (lists, drive, music) stay hidden; `?demo=1` fills them with tagged examples.
+
+## v11 (4 Dec 2026): the night globe turns like a ball
+- A touch that starts on the globe turns it from the first pixel, in any direction (trackball: the spot under the
+  finger follows it); swipes that start off the globe still switch views (left/right) or unlock (up/down).
+- Let go while moving and it keeps spinning, slowing down (speed × e^(−t/1.1 s), capped at 3.2 px/ms); a touch
+  stops it. The flick speed comes from the touch events' own timestamps, so a slow frame does not lose it.
+- 7 s after it rests it eases back home (quaternion slerp, north up again).
+- If frames get slow while it moves, it draws at 70 % resolution until it rests.

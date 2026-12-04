@@ -330,13 +330,34 @@ def main():
         def drag(x0, y0, dx, dy, steps=8):
             page.mouse.move(x0, y0); page.mouse.down(); page.mouse.move(x0 + dx, y0 + dy, steps=steps); page.mouse.up()
         g = page.evaluate("(() => { const r = document.getElementById('globe').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
-        drag(g[0] - 60, g[1], 160, 6)
-        results['globe_turned'] = round(page.evaluate("window.wallDebug.globe().offset"))
+        gs = lambda: page.evaluate("window.wallDebug.globe()")
+        def slow_drag(x0, y0, dx, dy):  # the finger stops before letting go: no spin
+            page.mouse.move(x0, y0); page.mouse.down(); page.mouse.move(x0 + dx, y0 + dy, steps=10)
+            page.wait_for_timeout(200); page.mouse.up()
+        # sideways: turns at once and stays
+        slow_drag(g[0] - 60, g[1], 160, 0)
+        results['globe_turned'] = round(gs()['offset'])
+        results['globe_spin_after_slow'] = gs()['spinning']
         page.screenshot(path=str(OUT / '5c-globo-girado.png'))
+        # up and down too: dragging down shows more of the north, and does not unlock the wall
+        slow_drag(g[0], g[1] - 60, 0, 140)
+        results['globe_tilted'] = round(gs()['tilt'])
+        results['globe_drag_kept_night'] = page.is_visible('#night') and page.evaluate("window.wallDebug.nightView()") == 'globe'
         page.wait_for_timeout(4000)
-        results['globe_still_turned'] = round(page.evaluate("window.wallDebug.globe().offset"))
-        page.wait_for_timeout(6500)
-        results['globe_back_home'] = round(page.evaluate("window.wallDebug.globe().offset"), 1)
+        results['globe_still_turned'] = round(gs()['offset']) == results['globe_turned'] or round(gs()['away']) > 20
+        # a flick: it keeps spinning after the finger leaves, slows down and stops; a touch stops it at once
+        page.mouse.move(g[0] - 80, g[1]); page.mouse.down(); page.mouse.move(g[0] + 80, g[1] + 20, steps=4); page.mouse.up()
+        a0 = gs()['away']; page.wait_for_timeout(250)
+        results['globe_flick'] = {'spinning': gs()['spinning'], 'moved_after_release': round(abs(gs()['away'] - a0) + abs(gs()['offset']), 1)}
+        page.mouse.move(g[0], g[1]); page.mouse.down()
+        page.wait_for_timeout(50)
+        results['globe_caught'] = not gs()['spinning']
+        page.mouse.up()
+        page.mouse.move(g[0] - 80, g[1]); page.mouse.down(); page.mouse.move(g[0] + 80, g[1], steps=4); page.mouse.up()
+        page.wait_for_timeout(6000)
+        results['globe_flick_stopped'] = not gs()['spinning']
+        page.wait_for_timeout(10500)
+        results['globe_back_home'] = round(gs()['away'], 1)
         # swipe right: the time grows to fill the screen; swipe left: back to the globe
         drag(760, 650, 220, 0)
         page.wait_for_timeout(900)
@@ -599,8 +620,10 @@ def main():
     real_errors = [e for e in errors if 'net::ERR_FAILED' not in e]
     print('console errors:', real_errors or 'none')
     ok = (not real_errors and results['night_visible'] and results['night_after_tap']
-          and results['night_default_view'] == 'globe' and results['globe_turned'] < -20
-          and results['globe_still_turned'] == results['globe_turned'] and abs(results['globe_back_home']) < 0.5
+          and results['night_default_view'] == 'globe' and results['globe_turned'] < -20 and not results['globe_spin_after_slow']
+          and results['globe_tilted'] > 10 and results['globe_drag_kept_night'] and results['globe_still_turned']
+          and results['globe_flick']['spinning'] and results['globe_caught'] and results['globe_flick_stopped']
+          and abs(results['globe_back_home']) < 0.5
           and results['night_after_right'] == 'clock' and results['night_view_saved'] == 'clock'
           and results['night_after_left'] == 'globe' and not results['night_after_swipe_up'] and results['night_relocked']
           and not results['globe_portrait_overlap']
