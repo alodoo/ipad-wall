@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#000000">
-  <meta name="app-version" content="64e5b5c-mxchorbn">
+  <meta name="app-version" content="c34ec93-mxchy67l">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
@@ -26,10 +26,12 @@
 // The wall runs in a frame. An update or the hourly fresh start loads a new copy in a second, invisible
 // frame; it fades in only once it shows everything, so the screen never shows a half-loaded page.
 (function () {
-  var SHELL = 5; // bump whenever this file changes
-  // test layout: index.html?layout=v2 is passed on to the wall
-  // the old weather wall (v1) or the Horizonte test (v3), on request
-  var LAYOUT = (location.search.match(/[?&]layout=(v1|v3)(&|$)/) || [])[1] ? '&layout=' + location.search.match(/[?&]layout=(v1|v3)(&|$)/)[1] : '';
+  var SHELL = 6; // bump whenever this file changes
+  // the old weather wall (v1) or the Horizonte test (v3): from the address, or Horizonte chosen in Ajustes
+  var ASKED = (location.search.match(/[?&]layout=(v1|v3)(&|$)/) || [])[1] || '';
+  var CHOSEN = ''; try { CHOSEN = localStorage.getItem('ipad-wall:layout') === 'v3' ? 'v3' : ''; } catch (e) { /* private mode */ }
+  var LAYOUT = (ASKED || CHOSEN) ? '&layout=' + (ASKED || CHOSEN) : ''; // for the wall inside
+  var KEEP = ASKED ? '&layout=' + ASKED : ''; // reloads keep only what the address asked for; Ajustes decides the rest
   var version = document.querySelector('meta[name="app-version"]').content;
   var current = null, pending = null, shownAt = 0, shellStale = false;
   // if anything ever scrolls the page, put it straight back
@@ -79,12 +81,12 @@
   function tick() {
     if (pending || !current) return;
     // a new version of this file is only picked up at night, when the screen is black anyway
-    if (shellStale && dark() && !busy()) { location.replace(location.pathname + '?s=' + Date.now() + LAYOUT); return; }
+    if (shellStale && dark() && !busy()) { location.replace(location.pathname + '?s=' + Date.now() + KEEP); return; }
     if (Date.now() - shownAt > 3600000 && !busy()) load(version); // hourly fresh start
   }
 
   window.wallShell = {
-    reload: function (hard) { if (hard) location.replace(location.pathname + '?r=' + Date.now() + LAYOUT); else load(version); },
+    reload: function (hard) { if (hard) location.replace(location.pathname + '?r=' + Date.now() + KEEP); else load(version); },
     check: check,
     state: function () { return { version: version, pending: !!pending, frames: document.getElementsByTagName('iframe').length }; },
   };

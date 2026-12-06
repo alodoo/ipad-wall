@@ -156,6 +156,21 @@ def main():
         page.wait_for_timeout(1500)
         r['shell_src'] = page.evaluate("document.querySelector('iframe').getAttribute('src')")
         ctx.close()
+
+        # 7. Ajustes › "Probar Horizonte" inside the installed app (no ?layout in the address), and back
+        ctx, page, *_ = open_page((1080, 810), day, layout='', path='index.html')
+        page.wait_for_timeout(1500)
+        frame_src = "[...document.querySelectorAll('iframe')].map(f => f.getAttribute('src')).join(' ')"
+        r['switch_before'] = page.evaluate(frame_src)
+        page.frames[1].evaluate("document.getElementById('layoutSwitch').click()")
+        page.wait_for_timeout(3500)
+        r['switch_on'] = page.evaluate(frame_src)
+        r['switch_url'] = page.url
+        r['switch_label'] = page.frames[1].evaluate("document.getElementById('layoutSwitch').textContent")
+        page.frames[1].evaluate("document.getElementById('layoutSwitch').click()")
+        page.wait_for_timeout(3500)
+        r['switch_off'] = page.evaluate(frame_src)
+        ctx.close()
         browser.close()
     srv.shutdown()
 
@@ -177,6 +192,8 @@ def main():
         r['storm_fx'] == {'flash': 1, 'fog': 0, 'rain': 1}, r['fog_fx'] == {'flash': 0, 'fog': 3, 'rain': 0},
         r['default_hidden'], r['default_wall'] == 'visible', r['v1_hidden'], r['v1_wall'] == 'visible',
         'layout=v3' in (r['shell_src'] or ''),
+        'layout=' not in r['switch_before'], 'layout=v3' in r['switch_on'], 'layout' not in r['switch_url'],
+        r['switch_label'] == 'Volver al diseño actual', 'layout=' not in r['switch_off'],
         not errors,
     ])
     print('OK' if ok else 'FAILED')

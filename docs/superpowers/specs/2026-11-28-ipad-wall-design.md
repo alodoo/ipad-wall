@@ -181,7 +181,9 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   "Hoy: rachas 23 kn · olas 1 m · agua 19°" while the day is on. Animations kept.
 
 ## v17 (7 Dec 2026): "Horizonte", test layout at `?layout=v3`
-- A separate test layout; the default wall and `?layout=v1` are unchanged. The shell passes `layout=v3` on.
+- A separate test layout; the default wall and `?layout=v1` are unchanged. The shell passes `layout=v3` on, or
+  turns it on by itself when chosen in Ajustes › Diseño de la pared ("Probar Horizonte" / "Volver al diseño actual"),
+  kept in localStorage so the installed home-screen app can try it with its own settings.
 - One big sky over a horizon that is also a 15-hour timeline (12 h in portrait), starting 2 h before now.
   The sky's colour follows the light (day, dawn, dusk, night from the sun's real altitude) and the current weather
   (clear, clouds, rain, storm with flashes, fog banks, snow; stars at night). Effects move with CSS transforms only and

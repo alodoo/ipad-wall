@@ -1030,6 +1030,16 @@ function renderDiag() {
   $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V2 ? '' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
+// Horizonte (test): switched on here, kept on this iPad, read by the shell on its next start
+$('layoutHint').textContent = LAYOUT_V3
+  ? 'Estás probando Horizonte: un cielo que cambia con el tiempo sobre una línea de horas. Puedes volver cuando quieras.'
+  : 'Prueba Horizonte, el diseño nuevo: un cielo que cambia con el tiempo sobre una línea de horas. Puedes volver cuando quieras.';
+$('layoutSwitch').textContent = LAYOUT_V3 ? 'Volver al diseño actual' : 'Probar Horizonte';
+$('layoutSwitch').addEventListener('click', () => {
+  try { if (LAYOUT_V3) localStorage.removeItem('ipad-wall:layout'); else localStorage.setItem('ipad-wall:layout', 'v3'); } catch { /* private mode */ }
+  if (SHELL) SHELL.reload(true);
+  else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V3 ? '' : '&layout=v3'}`);
+});
 $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_QS}`)));
 
 /* ---------- test layout ---------- */
