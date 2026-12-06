@@ -17,6 +17,7 @@ import { sunsetCard, boatCard, airCard, pricesCard, countdownCard, radarCard, ca
 import { fetchRadarFrame, loadFrames, saveFrames, addFrame, radarSummary, radarRelevant, paintRadar, AEMET_RADAR_PAGE } from './radar.js';
 import { COAST } from './coast-valencia.js';
 import { createV2 } from './v2.js';
+import { createV3 } from './v3.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 
@@ -32,10 +33,14 @@ const WAKE_FOR = 60000;
 
 // test layout "pared útil": index.html?layout=v2 (the shell passes it on)
 // The wall with the day's things (next event, lists, music) is the default; ?layout=v1 keeps the old weather wall.
-const LAYOUT_V2 = new URLSearchParams(location.search).get('layout') !== 'v1';
+const LAYOUT = new URLSearchParams(location.search).get('layout');
+const LAYOUT_V2 = LAYOUT !== 'v1'; // the new wall's data (lists, Spotify, trip) also feeds the Horizonte test
+const LAYOUT_V3 = LAYOUT === 'v3'; // "Horizonte": test layout, drawn on top of a hidden v2 wall
 if (LAYOUT_V2) document.body.classList.add('v2');
-const LAYOUT_QS = LAYOUT_V2 ? '' : '&layout=v1';
-const hooks = { nightMusic: () => '' }; // filled in by the new wall once it starts
+if (LAYOUT_V3) document.body.classList.add('is-v3');
+const LAYOUT_QS = LAYOUT === 'v1' ? '&layout=v1' : LAYOUT_V3 ? '&layout=v3' : '';
+const hooks = { nightMusic: () => '' };
+let v3 = null; // the Horizonte test layout, when ?layout=v3 // filled in by the new wall once it starts
 // if anything ever scrolls the page (iPad Safari can, despite everything being fixed), put it straight back
 addEventListener('scroll', () => { if (scrollX || scrollY) scrollTo(0, 0); }, { passive: true });
 
@@ -156,6 +161,7 @@ function renderWeather() {
   $('stale').textContent = staleNote(state.fetchedAt, t);
   applyAmbient();
   try { updateSunPath(); } catch (e) { console.warn('Sun path', e); }
+  v3?.render();
 }
 
 async function refreshWeather() {
@@ -188,6 +194,7 @@ async function refreshExtras() {
 }
 
 function buildCards() {
+  v3?.render();
   const t = now();
   const on = state.settings.cards;
   const make = {
@@ -340,6 +347,7 @@ function agendaHtml(t, max) {
 }
 
 function renderAgenda() {
+  v3?.render(); // queued: it draws after this, once per frame
   $('agenda').classList.toggle('can-open', !!state.settings.calendarUrl);
   const el = $('agenda');
   if (!state.settings.calendarUrl) {
@@ -396,6 +404,7 @@ function renderSky(force = false) {
 
   $('clock').textContent = fmtTime(t);
   renderNightClock(t);
+  v3?.render();
   $('date').textContent = fmtDate(t);
 
   const [today, tomorrow] = todayAndTomorrow(t);
@@ -530,7 +539,7 @@ function renderNight() {
   el.style.opacity = dark ? '1' : fade > 0 ? String(fade) : '';
   document.body.classList.toggle('is-night', dark);
   $('dim').style.opacity = on && dim !== false && !awake ? String(eveningDim(t, from, 90, 0.4)) : '0';
-  if (dark) ambient.pause(); else ambient.resume();
+  if (dark || LAYOUT_V3) ambient.pause(); else ambient.resume(); // Horizonte draws its own sky
 }
 
 // night gestures: a touch that starts on the globe turns it, in any direction, from the first pixel;
@@ -661,13 +670,15 @@ async function showNextPhoto() {
 const dialog = $('settings');
 let hideButtonTimer;
 
-$('wall').addEventListener('pointerdown', () => {
+function showSettingsButton() {
   const b = $('openSettings');
   b.hidden = false;
   clearTimeout(hideButtonTimer);
   hideButtonTimer = setTimeout(() => { b.hidden = true; }, 6000);
   keepAwake();
-});
+}
+$('wall').addEventListener('pointerdown', showSettingsButton);
+$('v3').addEventListener('pointerdown', showSettingsButton);
 
 $('openSettings').addEventListener('click', async () => {
   fillSettings();
@@ -1025,10 +1036,12 @@ $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : loc
 
 const v2 = LAYOUT_V2 ? createV2({
   $, state, now, icon, weatherKind, weatherText, escapeHtml, renderAgenda,
+  changed: () => v3?.render(), // lists, song or trip changed
   isDark: () => !$('night').hidden,
   renderNight: () => renderNightClock(), // the line under the time changed size: fit the time again
 }) : null;
 if (v2) hooks.nightMusic = v2.nightMusicHtml;
+if (LAYOUT_V3) v3 = createV3({ $, state, now, v2, marina, isDark: () => !$('night').hidden });
 
 /* ---------- start ---------- */
 

@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="46d39ed-mx8z30ba">
+  <meta name="app-version" content="64e5b5c-mxchorbn">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=46d39ed-mx8z30ba","./js/ambient.js":"./js/ambient.js?v=46d39ed-mx8z30ba","./js/app.js":"./js/app.js?v=46d39ed-mx8z30ba","./js/cards.js":"./js/cards.js?v=46d39ed-mx8z30ba","./js/coast-valencia.js":"./js/coast-valencia.js?v=46d39ed-mx8z30ba","./js/earth.js":"./js/earth.js?v=46d39ed-mx8z30ba","./js/extras.js":"./js/extras.js?v=46d39ed-mx8z30ba","./js/globe.js":"./js/globe.js?v=46d39ed-mx8z30ba","./js/icons.js":"./js/icons.js?v=46d39ed-mx8z30ba","./js/moon.js":"./js/moon.js?v=46d39ed-mx8z30ba","./js/photos.js":"./js/photos.js?v=46d39ed-mx8z30ba","./js/radar.js":"./js/radar.js?v=46d39ed-mx8z30ba","./js/scene.js":"./js/scene.js?v=46d39ed-mx8z30ba","./js/settings.js":"./js/settings.js?v=46d39ed-mx8z30ba","./js/sky.js":"./js/sky.js?v=46d39ed-mx8z30ba","./js/spotify.js":"./js/spotify.js?v=46d39ed-mx8z30ba","./js/tasks.js":"./js/tasks.js?v=46d39ed-mx8z30ba","./js/time.js":"./js/time.js?v=46d39ed-mx8z30ba","./js/travel.js":"./js/travel.js?v=46d39ed-mx8z30ba","./js/v2.js":"./js/v2.js?v=46d39ed-mx8z30ba","./js/warnings.js":"./js/warnings.js?v=46d39ed-mx8z30ba","./js/weather.js":"./js/weather.js?v=46d39ed-mx8z30ba"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=46d39ed-mx8z30ba">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=64e5b5c-mxchorbn","./js/ambient.js":"./js/ambient.js?v=64e5b5c-mxchorbn","./js/app.js":"./js/app.js?v=64e5b5c-mxchorbn","./js/cards.js":"./js/cards.js?v=64e5b5c-mxchorbn","./js/coast-valencia.js":"./js/coast-valencia.js?v=64e5b5c-mxchorbn","./js/earth.js":"./js/earth.js?v=64e5b5c-mxchorbn","./js/extras.js":"./js/extras.js?v=64e5b5c-mxchorbn","./js/globe.js":"./js/globe.js?v=64e5b5c-mxchorbn","./js/horizon.js":"./js/horizon.js?v=64e5b5c-mxchorbn","./js/icons.js":"./js/icons.js?v=64e5b5c-mxchorbn","./js/moon.js":"./js/moon.js?v=64e5b5c-mxchorbn","./js/photos.js":"./js/photos.js?v=64e5b5c-mxchorbn","./js/radar.js":"./js/radar.js?v=64e5b5c-mxchorbn","./js/scene.js":"./js/scene.js?v=64e5b5c-mxchorbn","./js/settings.js":"./js/settings.js?v=64e5b5c-mxchorbn","./js/sky.js":"./js/sky.js?v=64e5b5c-mxchorbn","./js/spotify.js":"./js/spotify.js?v=64e5b5c-mxchorbn","./js/tasks.js":"./js/tasks.js?v=64e5b5c-mxchorbn","./js/time.js":"./js/time.js?v=64e5b5c-mxchorbn","./js/travel.js":"./js/travel.js?v=64e5b5c-mxchorbn","./js/v2.js":"./js/v2.js?v=64e5b5c-mxchorbn","./js/v3.js":"./js/v3.js?v=64e5b5c-mxchorbn","./js/warnings.js":"./js/warnings.js?v=64e5b5c-mxchorbn","./js/weather.js":"./js/weather.js?v=64e5b5c-mxchorbn"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=64e5b5c-mxchorbn">
   <!-- /stamp -->
 </head>
 <body>
@@ -119,6 +119,34 @@
       </div>
     </footer>
   </main>
+
+  <!-- "Horizonte" test layout (?layout=v3): drawn over the hidden wall -->
+  <div class="v3" id="v3" hidden>
+    <div class="v3-sky" id="v3Sky" aria-hidden="true"></div>
+    <div class="v3-fx" id="v3Fx" aria-hidden="true"></div>
+    <div class="v3-ground" aria-hidden="true"></div>
+    <svg class="v3-scene" id="v3Scene" aria-hidden="true"></svg>
+    <header class="v3-top">
+      <div class="v3-left">
+        <p class="v3-date" id="v3Date"></p>
+        <p class="v3-clock" id="v3Clock">--:--</p>
+        <p class="v3-now" id="v3Now"></p>
+        <p class="v3-alert" id="v3Alert"></p>
+      </div>
+      <div class="v3-right">
+        <section class="v3-next" id="v3Next" aria-label="Próximo"></section>
+        <section class="v3-music" id="v3Music" aria-label="Spotify" hidden></section>
+      </div>
+    </header>
+    <div class="v3-week" id="v3Week" aria-label="Esta semana"></div>
+    <div class="v3-cols" id="v3Cols">
+      <section class="v3-col" id="v3Agenda" aria-label="Agenda. Toca para abrir Google Calendar"></section>
+      <section class="v3-col v3-lists" id="v3Lists" aria-label="Compra y Pared" hidden></section>
+      <section class="v3-col" id="v3Sea" aria-label="Mar" hidden></section>
+      <section class="v3-col" id="v3Power" aria-label="Precio de la luz" hidden></section>
+    </div>
+    <p class="v3-test">Versión de prueba</p>
+  </div>
 
   <div class="dim" id="dim" aria-hidden="true"></div>
 
@@ -273,6 +301,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=46d39ed-mx8z30ba"></script>
+  <script type="module" src="js/app.js?v=64e5b5c-mxchorbn"></script>
 </body>
 </html>

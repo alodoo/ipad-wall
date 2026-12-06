@@ -179,3 +179,18 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - v16b: back to the earlier layout, for tomorrow: verdict, gusts/waves, best window and tomorrow's water (13 h),
   or the coastal warning; the three-day traffic light ("Hoy · Mañana · Lun") is back; under it, small,
   "Hoy: rachas 23 kn · olas 1 m · agua 19°" while the day is on. Animations kept.
+
+## v17 (7 Dec 2026): "Horizonte", test layout at `?layout=v3`
+- A separate test layout; the default wall and `?layout=v1` are unchanged. The shell passes `layout=v3` on.
+- One big sky over a horizon that is also a 15-hour timeline (12 h in portrait), starting 2 h before now.
+  The sky's colour follows the light (day, dawn, dusk, night from the sun's real altitude) and the current weather
+  (clear, clouds, rain, storm with flashes, fog banks, snow; stars at night). Effects move with CSS transforms only and
+  pause while the night screen covers the wall; reduced motion stops them.
+- The sun is drawn once, on its real path over Valencia (solid where it has been, dotted ahead), veiled by cloud;
+  at night the moon on its path, with its phase and % lit. Temperatures run along the horizon with an icon every
+  3 hours, rain chances hang under it, sunrise and sunset marks with the sunset's visibility and 4-dot score.
+- Top left: date, clock, weather now, one alert line (AEMET warning > rain > radar > serious air > advice).
+  Top right: Próximo with drive time and Después, the song with controls. Under the horizon: the week with icons,
+  then Agenda | Compra/Pared (tap to tick) | Mar (tomorrow's verdict, details, traffic light) | Luz (24 bars, cheapest).
+- Reuses the v2 data (`nextInfo`, `completeItem`, `listData`, `musicAction`, `songNow`) and `boatSummary`; new pure
+  helpers in js/horizon.js (sun and moon altitude, window, mood, week row, air line). Font: Archivo (OFL), bundled.

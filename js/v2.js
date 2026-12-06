@@ -87,20 +87,27 @@ export function createV2(ctx) {
 
   const dot = (color, cls = 'ag-dot') => `<i class="${cls}"${color ? ` style="background:${esc(color)}"` : ''}></i>`;
 
-  function renderNext(t = now()) {
-    const el = $('next');
-    if (!scriptUrl()) { el.innerHTML = ''; return; } // the agenda already says how to connect it
+  /** The next outing with its drive line and what follows it today: shared by every layout. */
+  function nextInfo(t = now()) {
     const ev = nextEvent(t);
-    if (!ev) {
-      el.innerHTML = state.agenda.at ? '<p class="next-label">Próximo</p><p class="next-empty">Nada en el calendario en las próximas 24 horas.</p>' : '';
-      return;
-    }
+    if (!ev) return null;
     let trip = tripFor(ev, v.tripJson);
     let demo = false;
     if (!trip && v.tripDemo) { trip = { min: DEMO_TRIP_MIN }; demo = true; }
     const go = travelLine(ev, trip, t);
-    const place = ev.place && go?.state !== 'place' ? esc(ev.place) : '';
-    const after = afterOuting(state.agenda.events, ev, t);
+    return { ev, go, demo, place: ev.place && go?.state !== 'place' ? ev.place : '', after: afterOuting(state.agenda.events, ev, t) };
+  }
+
+  function renderNext(t = now()) {
+    const el = $('next');
+    if (!scriptUrl()) { el.innerHTML = ''; return; } // the agenda already says how to connect it
+    const info = nextInfo(t);
+    if (!info) {
+      el.innerHTML = state.agenda.at ? '<p class="next-label">Próximo</p><p class="next-empty">Nada en el calendario en las próximas 24 horas.</p>' : '';
+      return;
+    }
+    const { ev, go, demo, after } = info;
+    const place = info.place ? esc(info.place) : '';
     // the day in the label; the time first and as big as the title; the place under it; then the next one today
     el.innerHTML = `<p class="next-label">Próximo · ${dayWord(ev, t).toLowerCase()}</p>
       <p class="next-main">${dot(ev.color, 'next-dot')}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc(ev.title)}</span></p>
@@ -159,6 +166,7 @@ export function createV2(ctx) {
     }
     const pick = best ?? { c: Math.min(1, data.compra.length), p: Math.min(1, data.pared.length) };
     fits(pick.c, pick.p);
+    ctx.changed?.();
   }
 
   async function refreshTasks() {
@@ -202,19 +210,26 @@ export function createV2(ctx) {
     v.pending.set(id, Date.now() + 2 * 60000);
     li.classList.add('done');
     setTimeout(() => li.classList.add('leaving'), 700);
-    setTimeout(async () => {
-      const source = v.tasks ?? DEMO_TASKS;
-      const before = source[key];
-      source[key] = before.filter((i) => i.id !== id);
-      renderLists();
-      if (v.tasks && !v.tasksDemo) {
-        let ok = false;
-        try { ok = await completeTask(scriptUrl(), key, id); } catch { ok = false; }
-        if (!ok) { v.pending.delete(id); source[key] = before; renderLists(); }
-        else setTimeout(() => v.pending.delete(id), 60000); // Google has it; a minute to be sure every copy knows
-      }
-    }, 1150);
+    setTimeout(() => completeItem(key, id), 1150);
   }
+
+  /** Tick an item off: it leaves the list at once, Google is told, and it comes back if Google says no. */
+  async function completeItem(key, id) {
+    v.pending.set(id, Date.now() + 2 * 60000);
+    const source = v.tasks ?? DEMO_TASKS;
+    const before = source[key];
+    source[key] = before.filter((i) => i.id !== id);
+    renderLists();
+    if (v.tasks && !v.tasksDemo) {
+      let ok = false;
+      try { ok = await completeTask(scriptUrl(), key, id); } catch { ok = false; }
+      if (!ok) { v.pending.delete(id); source[key] = before; renderLists(); }
+      else setTimeout(() => v.pending.delete(id), 60000); // Google has it; a minute to be sure every copy knows
+    }
+  }
+
+  /** The lists as shown: real ones, or the examples with ?demo=1; null while there are none. */
+  const listData = () => v.tasks ?? (v.tasksDemo ? DEMO_TASKS : null);
 
   /* ---------- Spotify ---------- */
 
@@ -265,7 +280,7 @@ export function createV2(ctx) {
       renderMusic();
       // the night screen shows the song too: redraw it when the song starts, changes or stops
       const key = nightMusicHtml();
-      if (key !== nightKey) { nightKey = key; if (dark) ctx.renderNight?.(); }
+      if (key !== nightKey) { nightKey = key; if (dark) ctx.renderNight?.(); ctx.changed?.(); }
     }
     pollTimer = setTimeout(pollSpotify, wait);
   }
@@ -273,17 +288,25 @@ export function createV2(ctx) {
   async function onMusicTap(e) {
     const btn = e.target.closest('button[data-act]');
     if (!btn || !v.song) return;
-    const act = btn.dataset.act === 'toggle' ? (v.song.playing ? 'pause' : 'play') : btn.dataset.act;
+    musicAction(btn.dataset.act);
+  }
+
+  /** play / pause / toggle / next / prev, shared by every layout. */
+  async function musicAction(which) {
+    if (!v.song) return;
+    const act = which === 'toggle' ? (v.song.playing ? 'pause' : 'play') : which;
     if (v.songDemo) {
       if (act === 'pause' || act === 'play') v.song = { ...v.song, playing: act === 'play', progress: progressAt(v.song) * v.song.duration, at: Date.now() };
       else v.song = { ...v.song, progress: 0, at: Date.now() };
       renderMusic();
+      ctx.changed?.();
       return;
     }
     if (act === 'pause' || act === 'play') { // feels instant; the next poll corrects it
       v.song = { ...v.song, playing: act === 'play', progress: progressAt(v.song) * v.song.duration, at: Date.now() };
       if (act === 'pause') v.pausedAt = Date.now();
       renderMusic();
+      ctx.changed?.();
     }
     try { await spotify.control(act); } catch (err) { v.spotifyError = err.message; }
     setTimeout(pollSpotify, 500);
@@ -360,5 +383,8 @@ export function createV2(ctx) {
     addEventListener('resize', () => { ctx.renderAgenda(); renderLists(); });
   }
 
-  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
+  /** The song worth showing now (playing, or paused a few minutes ago), or null. */
+  const songNow = () => (v.songDemo ? v.song : showStrip(v.song, Date.now(), v.pausedAt) ? v.song : null);
+
+  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, nextInfo, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
 }

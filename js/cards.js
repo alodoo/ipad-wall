@@ -95,7 +95,8 @@ export function boatArt(level, sky = null) {
  * Tomorrow in large (it is looked at the day before), today small underneath while the day is still on,
  * and tomorrow's weather drawn around the boat.
  */
-export function boatCard(boat, marina, now, warnings = [], forecast = null) {
+/** The boat outlook as data: tomorrow's verdict and numbers, today's, the three-day traffic light, tomorrow's sky. */
+export function boatSummary(boat, now, warnings = [], forecast = null) {
   if (!boat?.wind?.length) return null;
   const days = boatDays(boat.wind, boat.waves, now);
   if (!days.length) return null;
@@ -114,32 +115,44 @@ export function boatCard(boat, marina, now, warnings = [], forecast = null) {
     return rank[wl] > rank[day.level] ? wl : day.level;
   };
   const level = levelOf(d);
-  const which = sameDay(d.date, now) ? 'Hoy' : 'Mañana';
-  const wave = (x) => (boat.waves.length ? `, olas de ${String(x.wave).replace('.', ',')} m` : '');
   const hourStart = new Date(now); hourStart.setMinutes(0, 0, 0);
-  const sst = boat.waves.find((x) => x.time.getTime() === hourStart.getTime())?.sst;
+  const sst = boat.waves.find((x) => x.time.getTime() === hourStart.getTime())?.sst ?? null;
   // the water tomorrow around midday
   const noon = new Date(d.date); noon.setHours(13, 0, 0, 0);
   const sstDay = boat.waves.find((x) => x.time.getTime() === noon.getTime())?.sst
-    ?? boat.waves.find((x) => sameDay(x.time, d.date) && x.sst != null)?.sst;
-  const best = level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date);
-  const extra = [best, sstDay != null ? `Agua a ${Math.round(sstDay)}°` : null].filter(Boolean);
-  const coastal = coastalFor(d) ?? (today ? coastalFor(today) : null);
+    ?? boat.waves.find((x) => sameDay(x.time, d.date) && x.sst != null)?.sst ?? null;
   const code = forecast?.daily?.find((x) => sameDay(x.date, d.date))?.code;
   const sky = code == null ? null : weatherKind(code, true);
+  return {
+    which: sameDay(d.date, now) ? 'Hoy' : 'Mañana', level, words: BOAT_WORDS[level],
+    gust: d.gust, dir: d.dir, wave: boat.waves.length ? d.wave : null, sstDay,
+    best: level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date),
+    coastal: coastalFor(d) ?? (today ? coastalFor(today) : null),
+    today: today ? { gust: today.gust, wave: boat.waves.length ? today.wave : null, sst, level: levelOf(today) } : null,
+    days: days.map((x) => ({ label: sameDay(x.date, now) ? 'Hoy' : sameDay(x.date, tomorrow) ? 'Mañana' : fmtWeekday(x.date), level: levelOf(x) })),
+    sky: BOAT_SKIES.includes(sky) ? sky : null,
+  };
+}
+
+const comma = (n) => String(n).replace('.', ',');
+
+export function boatCard(boat, marina, now, warnings = [], forecast = null) {
+  const s = boatSummary(boat, now, warnings, forecast);
+  if (!s) return null;
+  const extra = [s.best, s.sstDay != null ? `Agua a ${Math.round(s.sstDay)}°` : null].filter(Boolean);
   // the traffic light for the three days, and under it today's numbers in small
-  const row = days.map((x) => `<span><i class="level ${levelOf(x)}"></i>${sameDay(x.date, now) ? 'Hoy' : sameDay(x.date, tomorrow) ? 'Mañana' : fmtWeekday(x.date)}</span>`).join('');
-  const todayLine = today ? [`rachas ${today.gust}&nbsp;kn`, boat.waves.length ? `olas ${String(today.wave).replace('.', ',')}&nbsp;m` : null,
-    sst != null ? `agua ${Math.round(sst)}°` : null].filter(Boolean).join(' · ') : '';
+  const row = s.days.map((x) => `<span><i class="level ${x.level}"></i>${x.label}</span>`).join('');
+  const todayLine = s.today ? [`rachas ${s.today.gust}&nbsp;kn`, s.today.wave != null ? `olas ${comma(s.today.wave)}&nbsp;m` : null,
+    s.today.sst != null ? `agua ${Math.round(s.today.sst)}°` : null].filter(Boolean).join(' · ') : '';
   return `<article class="card card-boat">
-    ${head(`Día de barco · ${which.toLowerCase()}`, esc(marina.short))}
-    <p class="card-big"><i class="level ${level}"></i>${BOAT_WORDS[level]}</p>
-    <p class="card-note">Rachas de ${d.gust} nudos del ${d.dir}${wave(d)}.</p>
-    ${coastal ? `<p class="card-warn"><i class="level ${coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(coastal, now)}</p>`
-      : extra.length ? `<p class="card-extra">${extra.map((t) => `<span>${t}</span>`).join('')}</p>` : ''}
+    ${head(`Día de barco · ${s.which.toLowerCase()}`, esc(marina.short))}
+    <p class="card-big"><i class="level ${s.level}"></i>${s.words}</p>
+    <p class="card-note">Rachas de ${s.gust} nudos del ${s.dir}${s.wave != null ? `, olas de ${comma(s.wave)} m` : ''}.</p>
+    ${s.coastal ? `<p class="card-warn"><i class="level ${s.coastal.level === 'amarillo' ? 'ambar' : 'rojo'}"></i>${warningText(s.coastal, now)}</p>`
+      : extra.length ? `<p class="card-extra">${extra.map((x) => `<span>${x}</span>`).join('')}</p>` : ''}
     <div class="card-days">${row}</div>
     ${todayLine ? `<p class="card-today">Hoy: ${todayLine}</p>` : ''}
-    ${boatArt(level, BOAT_SKIES.includes(sky) ? sky : null)}
+    ${boatArt(s.level, s.sky)}
   </article>`;
 }
 

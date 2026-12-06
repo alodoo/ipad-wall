@@ -1,0 +1,187 @@
+"""Browser checks for the "Horizonte" test layout (?layout=v3).
+
+Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v3.py [out-dir]
+Cases: a clear morning with everything connected (taps on the lists and the music reach the script), rain at dusk,
+a clear night, portrait, and the shell passing ?layout=v3 on. The default wall and ?layout=v1 never show it.
+"""
+import datetime as dt
+import sys
+
+from playwright.sync_api import sync_playwright
+
+import ui
+from ui import TZ, CAL_URL, OUT, mock_routes, serve
+from ui_v2 import new_script, spotify_api
+
+REGIONS = ['.v3-left', '.v3-right', '.v3-week', '#v3Agenda', '#v3Lists', '#v3Sea', '#v3Power']
+
+# boxes on screen, side by side without overlapping; nothing pokes out of its column or is cut at the bottom
+PROBLEMS = """regions => {
+  const out = [];
+  const vis = (e) => e && !e.hidden && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const boxes = regions.map((s) => [s, document.querySelector(s)]).filter(([, e]) => vis(e))
+    .map(([s, e]) => [s, e, e.getBoundingClientRect()]).filter(([, , r]) => r.height > 0);
+  for (const [s, , r] of boxes) {
+    if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${s} leaves the screen`);
+  }
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = boxes[i][2], b = boxes[j][2];
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (w > 1 && h > 1) out.push(`${boxes[i][0]} overlaps ${boxes[j][0]}`);
+  }
+  for (const [s, e, r] of boxes) {
+    for (const c of e.querySelectorAll('*')) {
+      if (!vis(c) || c.closest('svg') && c.tagName.toLowerCase() !== 'svg') continue;
+      const q = c.getBoundingClientRect();
+      if (!q.width || !q.height) continue;
+      const name = `${s} ${c.tagName.toLowerCase()}${c.className && typeof c.className === 'string' ? '.' + c.className.split(' ')[0] : ''}`;
+      if (q.right > r.right + 1 || q.left < r.left - 1) out.push(`${name} pokes out sideways`);
+      if (s.startsWith('#v3') && q.bottom > r.bottom + 1) out.push(`${name} is cut`);
+    }
+  }
+  return [...new Set(out)];
+}"""
+
+
+def main():
+    srv = serve()
+    base = f'http://127.0.0.1:{srv.server_address[1]}/'
+    errors, r = [], {}
+
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+
+        def open_page(viewport, when, code=2, layout='?layout=v3', script=True, spotify=True, path='app.html', night=None):
+            ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
+                                      timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
+            page = ctx.new_page()
+            # the Spotify mock answers 401 once on purpose (an expired token)
+            page.on('console', lambda m: m.type == 'error' and 'status of 401' not in m.text and errors.append(f'{viewport} {when:%H:%M}: {m.text}'))
+            page.on('pageerror', lambda e: errors.append(f'{viewport} {when:%H:%M}: {e}'))
+            page.clock.set_fixed_time(when)
+            extra = '' if night is None else f", night: {{ on: {str(night).lower()} }}"
+            page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'{extra}}}))")
+            mock_routes(page, when, code=code)
+            log, sp_log = [], []
+            handler = new_script(log, when) if script else None
+            if handler:
+                page.route('https://script.google.com/**', handler)
+            if spotify:
+                h, art = spotify_api(sp_log)
+                page.route('https://api.spotify.com/**', h)
+                page.route('https://i.scdn.co/**', lambda rt: rt.fulfill(status=200, content_type='image/png', body=art))
+            page.goto(base + path + layout)
+            if path == 'app.html':
+                page.wait_for_function("document.getElementById('temp').textContent !== '--'")
+            page.wait_for_timeout(2200)
+            return ctx, page, log, sp_log
+
+        # 1. a clear-ish morning, everything connected
+        day = dt.datetime(2026, 11, 28, 10, 15, tzinfo=TZ)
+        ctx, page, log, sp_log = open_page((1080, 810), day)
+        page.screenshot(path=str(OUT / 'v3-day.png'))
+        r['day_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        r['day_layers'] = page.evaluate("""() => ({
+          v3: getComputedStyle(document.getElementById('v3')).display,
+          wall: getComputedStyle(document.getElementById('wall')).visibility,
+          light: document.getElementById('v3').dataset.light, weather: document.getElementById('v3').dataset.weather })""")
+        r['day_clock'] = page.inner_text('#v3Clock')
+        r['day_now'] = page.inner_text('#v3Now')
+        r['day_alert'] = page.inner_text('#v3Alert')
+        r['day_sun'] = page.evaluate("document.querySelectorAll('#v3Scene circle[r=\"15\"]').length")
+        r['day_scene_text'] = page.evaluate("[...document.querySelectorAll('#v3Scene text')].map(t => t.textContent)")
+        r['day_week'] = page.locator('.v3-day').count()
+        r['day_next'] = page.inner_text('#v3Next')
+        r['day_music'] = page.inner_text('#v3Music')
+        r['day_cols'] = page.evaluate("['v3Agenda','v3Lists','v3Sea','v3Power'].filter(id => !document.getElementById(id).hidden)")
+        r['day_agenda'] = page.locator('#v3Agenda .v3-row-title').all_inner_texts()
+        r['day_bars'] = page.evaluate("({ n: document.querySelectorAll('#v3Power .v3-bars i').length, cur: document.querySelectorAll('#v3Power .v3-bars i.cur').length })")
+        r['day_sea'] = page.inner_text('#v3Sea')
+        # tick an item off the list: it goes, and the script is told
+        page.click('#v3Lists li[data-id="c1"]')
+        page.wait_for_timeout(1600)
+        r['day_tick_sent'] = any('hecho=c1' in x for x in log)
+        r['day_tick_gone'] = page.locator('#v3Lists li[data-id="c1"]').count() == 0
+        # pause the song
+        page.click('#v3Music button[data-act="toggle"]')
+        page.wait_for_timeout(700)
+        r['day_pause_sent'] = any(m == 'PUT' and path.endswith('/pause') for m, path, _ in sp_log)
+        # a touch shows the settings button
+        page.mouse.click(540, 300)
+        page.wait_for_timeout(200)
+        r['day_settings_button'] = page.is_visible('#openSettings')
+        ctx.close()
+
+        # 2. rain at dusk
+        dusk = dt.datetime(2026, 11, 28, 17, 40, tzinfo=TZ)
+        ctx, page, *_ = open_page((1080, 810), dusk, code=63)
+        page.screenshot(path=str(OUT / 'v3-rain-dusk.png'))
+        r['dusk_mood'] = page.evaluate("[document.getElementById('v3').dataset.light, document.getElementById('v3').dataset.weather]")
+        r['dusk_rain_fx'] = page.evaluate("[...document.querySelectorAll('#v3Fx .v3-rain')].filter(e => getComputedStyle(e).backgroundImage.startsWith('url(')).length")
+        r['dusk_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # 3. a clear night (night screen off, to see the sky)
+        night = dt.datetime(2026, 11, 28, 22, 30, tzinfo=TZ)
+        ctx, page, *_ = open_page((1080, 810), night, code=0, night=False)
+        page.screenshot(path=str(OUT / 'v3-night.png'))
+        r['night_mood'] = page.evaluate("[document.getElementById('v3').dataset.light, document.getElementById('v3').dataset.weather]")
+        r['night_stars'] = page.locator('#v3Fx .v3-stars circle').count()
+        r['night_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # 3b. a storm and fog in the daytime: their own effects
+        noon = dt.datetime(2026, 11, 28, 13, 0, tzinfo=TZ)
+        for name, code in (('storm', 95), ('fog', 45)):
+            ctx, page, *_ = open_page((1080, 810), noon, code=code)
+            page.screenshot(path=str(OUT / f'v3-{name}.png'))
+            r[f'{name}_fx'] = page.evaluate("({ flash: document.querySelectorAll('#v3Fx .v3-flash').length, fog: document.querySelectorAll('#v3Fx .v3-fog').length, rain: document.querySelectorAll('#v3Fx .v3-rain').length })")
+            ctx.close()
+
+        # 4. portrait
+        ctx, page, *_ = open_page((810, 1080), day)
+        page.screenshot(path=str(OUT / 'v3-portrait.png'))
+        r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # 5. the default wall and the classic one never show it
+        for name, layout in (('default', ''), ('v1', '?layout=v1')):
+            ctx, page, *_ = open_page((1080, 810), day, layout=layout)
+            r[f'{name}_hidden'] = page.evaluate("getComputedStyle(document.getElementById('v3')).display") == 'none'
+            r[f'{name}_wall'] = page.evaluate("getComputedStyle(document.getElementById('wall')).visibility")
+            ctx.close()
+
+        # 6. the shell passes ?layout=v3 on to the wall
+        ctx, page, *_ = open_page((1080, 810), day, path='index.html')
+        page.wait_for_timeout(1500)
+        r['shell_src'] = page.evaluate("document.querySelector('iframe').getAttribute('src')")
+        ctx.close()
+        browser.close()
+    srv.shutdown()
+
+    for k, v in r.items():
+        print(f'{k}: {v}')
+    print('errors:', errors)
+
+    ok = all([
+        not r['day_problems'], r['day_layers']['v3'] == 'block', r['day_layers']['wall'] == 'hidden',
+        r['day_layers']['light'] == 'day', r['day_clock'] == '10:15', '16°' in r['day_now'],
+        r['day_sun'] == 1, 'ahora' in r['day_scene_text'], r['day_week'] == 7,
+        'Dentista' in r['day_next'], 'Luz de tarde' in r['day_music'],
+        r['day_cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'], len(r['day_agenda']) >= 2,
+        r['day_bars'] == {'n': 24, 'cur': 1}, 'Mar' in r['day_sea'],
+        r['day_tick_sent'], r['day_tick_gone'], r['day_pause_sent'], r['day_settings_button'],
+        r['dusk_mood'] == ['dusk', 'rain'], r['dusk_rain_fx'] == 1, not r['dusk_problems'],
+        r['night_mood'] == ['night', 'clear'], r['night_stars'] > 100, not r['night_problems'],
+        not r['portrait_problems'],
+        r['storm_fx'] == {'flash': 1, 'fog': 0, 'rain': 1}, r['fog_fx'] == {'flash': 0, 'fog': 3, 'rain': 0},
+        r['default_hidden'], r['default_wall'] == 'visible', r['v1_hidden'], r['v1_wall'] == 'visible',
+        'layout=v3' in (r['shell_src'] or ''),
+        not errors,
+    ])
+    print('OK' if ok else 'FAILED')
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == '__main__':
+    main()
