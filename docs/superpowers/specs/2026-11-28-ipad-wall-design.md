@@ -205,3 +205,14 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   loads it ("Usar Horizonte" clears it). `?layout=v1` = the classic weather wall.
 - The "Versión de prueba" mark is gone. Under Horizonte the hidden wall stops turning cards and loading photos;
   Ajustes hides what Horizonte does not show (background photos, weather animation, countdowns).
+
+## v19 (7 Dec 2026): the night globe in lines
+- New default look for the night globe: coastlines and a 30° grid only, no photos. The lit side is brighter (white
+  lines and a faint fill), the dark side dim; the day/night line is real; home is a dot with a ring. The night clock and
+  line turn soft white (#a9a7a3 / #848380) with it.
+- Ajustes › Modo noche › Bola del mundo: "Líneas, en blanco suave" (default) or "Satélite, como antes" — the WebGL
+  photo Earth with the warm brown text, exactly as before. Saved as `night.globe`. Switching swaps the canvas (a canvas
+  keeps one kind of drawing); the turn, flick, twist and the way home are shared. Without WebGL, satellite falls back to lines.
+- Coastlines: Natural Earth 1:50m land (public domain), simplified to 0.05° and packed in js/world-lines.js
+  (21 k points, ~40 KB gzipped) by tools/build-world.mjs. Lines facing away are skipped by a cap test; a frame takes
+  about 1 ms on a desktop. The satellite photos are only downloaded when that look is chosen.

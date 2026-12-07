@@ -1,5 +1,7 @@
-// Night globe: WebGL Earth with the real day/night line, a dot on the place. It turns like a ball under the finger,
-// in any direction, keeps spinning when flicked, and goes back home a while after it stops.
+// Night globe with the real day/night line and a dot on the place. Two looks: "lines" (coastlines and a light grid
+// in soft white, drawn on a 2D canvas) and "satellite" (WebGL Earth from two photos). It turns like a ball under the
+// finger, in any direction, keeps spinning when flicked, and goes back home a while after it stops.
+import { COAST, COAST_Q } from './world-lines.js';
 import {
   sunPosition, shortestDelta, homeView, easeInOut, basisAt, dragBasis, basisCentre, basisToQuat, quatToBasis, slerp,
   basisAngle, flingVelocity, twistBasis, basisRoll,
@@ -72,20 +74,146 @@ function unit(latDeg, lonDeg) {
 }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-/**
- * createGlobe(canvas, { dayUrl, nightUrl }) → { ok, setPlace, setActive, hit, grab, dragBy, release, offset, ready, redraw }
- * ok is false when WebGL is missing; every method is then a harmless no-op.
- */
-export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}) {
-  const api = {
-    ok: false, setPlace() {}, setActive() {}, hit: () => false, grab() {}, dragBy() {}, release() {},
-    tilt: () => 0, away: () => 0, roll: () => 0, spinning: () => false, twistBy() {},
-    offset: () => 0, ready: () => false, redraw() {},
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const sub = (a, b, k = 1) => [a[0] - b[0] * k, a[1] - b[1] * k, a[2] - b[2] * k];
+
+/** Lines as packed unit vectors, each with a cap (its centre and a limit) to skip the ones behind the globe. */
+function polylines(list) {
+  return list.map((pts) => {
+    const xyz = new Float32Array(pts.length * 3);
+    let m = [0, 0, 0];
+    pts.forEach(([lon, lat], i) => { const u = unit(lat, lon); xyz.set(u, i * 3); m = [m[0] + u[0], m[1] + u[1], m[2] + u[2]]; });
+    m = norm(m);
+    let minDot = 1;
+    for (let i = 0; i < xyz.length; i += 3) minDot = Math.min(minDot, m[0] * xyz[i] + m[1] * xyz[i + 1] + m[2] * xyz[i + 2]);
+    // all points lie within angle θ of m (cos θ = minDot): the line is wholly behind the globe when the view's centre
+    // is more than 90° + θ away from m, i.e. dot(m, C) < -sin θ; a line spread over more than a hemisphere never is
+    return { xyz, m, limit: minDot > 0 ? -Math.sqrt(1 - minDot * minDot) : -2 };
+  });
+}
+
+let WORLD = null; // decoded once, on first use
+function world() {
+  if (WORLD) return WORLD;
+  const coast = [];
+  for (let i = 0; i < COAST.length;) {
+    const n = COAST[i++];
+    let x = 0, y = 0;
+    const ring = [];
+    for (let k = 0; k < n; k++) { x += COAST[i++]; y += COAST[i++]; ring.push([x / COAST_Q, y / COAST_Q]); }
+    coast.push(ring);
+  }
+  const grid = [];
+  for (let lon = -180; lon < 180; lon += 30) { const m = []; for (let lat = -90; lat <= 90; lat += 2) m.push([lon, lat]); grid.push(m); }
+  for (let lat = -60; lat <= 60; lat += 30) { const pl = []; for (let lon = -180; lon <= 180; lon += 2) pl.push([lon, lat]); grid.push(pl); }
+  WORLD = { coast: polylines(coast), grid: polylines(grid) };
+  return WORLD;
+}
+
+/** The "lines" look: coastlines and a 30° grid, the lit side brighter, in soft white. Always available (2D canvas). */
+function linesRenderer(canvas) {
+  const g = canvas.getContext('2d');
+  if (!g) return null;
+  const LOOK = {
+    dayFill: 'rgba(255,255,255,0.05)', rim: 'rgba(255,255,255,0.32)', home: '#e8e6e2',
+    grid: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.08)', 0.7],
+    coast: ['rgba(255,255,255,0.78)', 'rgba(255,255,255,0.28)', 1.15, 0.9],
   };
+
+  // stroke the lines that face us, split into a lit path and a dark path; cut cleanly at the edge of the globe
+  function split(lines, { E, N, C }, S, cx, cy, R) {
+    const day = new Path2D(), night = new Path2D();
+    for (const { xyz, m, limit } of lines) {
+      if (dot(m, C) < limit) continue; // all of it behind the globe
+      let px = 0, py = 0, pz = 0, ps = 0, cur = null;
+      for (let i = 0; i < xyz.length; i += 3) {
+        const a = xyz[i], b = xyz[i + 1], c = xyz[i + 2];
+        const x = cx + R * (a * E[0] + b * E[1] + c * E[2]);
+        const y = cy - R * (a * N[0] + b * N[1] + c * N[2]);
+        const z = a * C[0] + b * C[1] + c * C[2];
+        const s = a * S[0] + b * S[1] + c * S[2];
+        if (i && (z > 0 || pz > 0)) {
+          let x0 = px, y0 = py, x1 = x, y1 = y;
+          if (pz <= 0) { const k = pz / (pz - z); x0 = px + (x - px) * k; y0 = py + (y - py) * k; cur = null; }
+          if (z <= 0) { const k = pz / (pz - z); x1 = px + (x - px) * k; y1 = py + (y - py) * k; }
+          const target = s + ps > 0 ? day : night;
+          if (target !== cur) { target.moveTo(x0, y0); cur = target; }
+          target.lineTo(x1, y1);
+          if (z <= 0) cur = null;
+        } else cur = null;
+        px = x; py = y; pz = z; ps = s;
+      }
+    }
+    return { day, night };
+  }
+
+  // the lit part of the disc: the visible half of the day/night circle, closed along the edge on the sun's side
+  function dayShape({ E, N, C }, S, cx, cy, R) {
+    const sc = dot(S, C);
+    const path = new Path2D();
+    if (sc > 0.9999) { path.arc(cx, cy, R, 0, 2 * Math.PI); return path; }
+    if (sc < -0.9999) return path;
+    const K = norm(cross(C, S)); // where the day/night circle meets the edge
+    const M = norm(sub(C, S, sc)); // its point nearest to us
+    const L = norm(sub(S, C, sc)); // the edge point towards the sun
+    const P = (v) => [cx + R * dot(v, E), cy - R * dot(v, N)];
+    const steps = 64;
+    for (let i = 0; i <= steps; i++) {
+      const a = (Math.PI * i) / steps;
+      const v = [K[0] * Math.cos(a) + M[0] * Math.sin(a), K[1] * Math.cos(a) + M[1] * Math.sin(a), K[2] * Math.cos(a) + M[2] * Math.sin(a)];
+      const [x, y] = P(v);
+      if (i) path.lineTo(x, y); else path.moveTo(x, y);
+    }
+    for (let i = 1; i <= steps; i++) {
+      const a = (Math.PI * i) / steps;
+      const v = [-K[0] * Math.cos(a) + L[0] * Math.sin(a), -K[1] * Math.cos(a) + L[1] * Math.sin(a), -K[2] * Math.cos(a) + L[2] * Math.sin(a)];
+      const [x, y] = P(v);
+      path.lineTo(x, y);
+    }
+    path.closePath();
+    return path;
+  }
+
+  return {
+    ready: () => true,
+    draw({ px, R, ratio, basis, sun, home }) {
+      const { coast, grid } = world();
+      const cx = px / 2, cy = px / 2;
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, px, px);
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      const disc = new Path2D(); disc.arc(cx, cy, R, 0, 2 * Math.PI);
+      g.fillStyle = '#000'; g.fill(disc);
+      g.save();
+      g.clip(disc);
+      g.fillStyle = LOOK.dayFill; g.fill(dayShape(basis, sun, cx, cy, R));
+      const gl = split(grid, basis, sun, cx, cy, R);
+      g.lineWidth = LOOK.grid[2] * ratio;
+      g.strokeStyle = LOOK.grid[1]; g.stroke(gl.night);
+      g.strokeStyle = LOOK.grid[0]; g.stroke(gl.day);
+      const cl = split(coast, basis, sun, cx, cy, R);
+      g.lineWidth = LOOK.coast[3] * ratio; g.strokeStyle = LOOK.coast[1]; g.stroke(cl.night);
+      g.lineWidth = LOOK.coast[2] * ratio; g.strokeStyle = LOOK.coast[0]; g.stroke(cl.day);
+      g.restore();
+      g.lineWidth = ratio; g.strokeStyle = LOOK.rim; g.stroke(disc);
+      if (dot(home, basis.C) > 0.05) {
+        const hx = cx + R * dot(home, basis.E), hy = cy - R * dot(home, basis.N);
+        g.beginPath(); g.arc(hx, hy, 9 * ratio, 0, 2 * Math.PI);
+        g.lineWidth = ratio; g.strokeStyle = 'rgba(232,230,226,0.55)'; g.stroke();
+        g.beginPath(); g.arc(hx, hy, 3 * ratio, 0, 2 * Math.PI);
+        g.fillStyle = LOOK.home; g.fill();
+      }
+    },
+  };
+}
+
+/** The "satellite" look: WebGL Earth from the day and night photos; null when WebGL is missing. */
+function satelliteRenderer(canvas, { dayUrl, nightUrl, brightness, onLoad }) {
   let gl = null;
   try { gl = canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch { /* none */ }
-  if (!gl) return api;
-
+  if (!gl) return null;
   const shader = (type, src) => {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
@@ -102,7 +230,7 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link');
   } catch (e) {
     console.error('Globe shader', e);
-    return api;
+    return null;
   }
   gl.useProgram(prog);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -115,29 +243,22 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
   gl.uniform1i(U.uDay, 0);
   gl.uniform1i(U.uNight, 1);
   gl.clearColor(0, 0, 0, 0);
+  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
 
-  let place = { lat: 39.47, lon: -0.376 };
-  let view = null; // basis {E, N, C} once the finger has turned it; null = at home
-  let samples = []; // recent finger moves, for the flick speed
-  let twists = []; // recent two-finger turns, for the twist speed
-  let spin = 0, quality = 1, settleTimer = 0, frames = [], lastFling = null;
-  let loaded = 0, active = false, drawn = false, queued = false, tick = 0, backTimer = 0, anim = 0;
-  const homeBasis = () => { const h = homeView(place); return basisAt(h.lat, h.lon); };
-  const radius = () => canvas.clientWidth / 2 / HALO || 1;
-
+  let loaded = 0;
   const texture = (unitIndex, url) => {
-    const t = gl.createTexture();
+    const tx = gl.createTexture();
     const img = new Image();
     img.onload = () => {
       gl.activeTexture(gl.TEXTURE0 + unitIndex);
-      gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.bindTexture(gl.TEXTURE_2D, tx);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       loaded += 1;
-      request();
+      onLoad();
     };
     img.onerror = () => console.error('Globe texture failed', url);
     img.src = url;
@@ -145,32 +266,74 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
   texture(0, dayUrl);
   texture(1, nightUrl);
 
+  return {
+    ready: () => loaded >= 2,
+    draw({ px, R, ratio, basis: { E, N, C }, sun, home }) {
+      gl.viewport(0, 0, px, px);
+      gl.uniform3fv(U.uSun, sun);
+      gl.uniform3fv(U.uC, C);
+      gl.uniform3fv(U.uE, E);
+      gl.uniform3fv(U.uN, N);
+      gl.uniform2f(U.uRes, px, px);
+      gl.uniform1f(U.uR, R);
+      gl.uniform1f(U.uDpr, ratio);
+      gl.uniform2f(U.uMark, px / 2 + R * dot(home, E), px / 2 + R * dot(home, N));
+      gl.uniform1f(U.uMarkOn, dot(home, C) > 0.05 ? 1 : 0);
+      gl.uniform1f(U.uBright, brightness);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    },
+  };
+}
+
+/**
+ * createGlobe(canvas, { style, dayUrl, nightUrl }) → { ok, setStyle, setPlace, setActive, hit, grab, dragBy, release, offset, ready, redraw }
+ * style: 'lines' (default) or 'satellite'; satellite falls back to lines without WebGL. ok is false only when the
+ * canvas can draw nothing at all; every method is then a harmless no-op.
+ */
+export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85, style = 'lines' } = {}) {
+  const api = {
+    ok: false, setStyle() {}, setPlace() {}, setActive() {}, hit: () => false, grab() {}, dragBy() {}, release() {},
+    tilt: () => 0, away: () => 0, roll: () => 0, spinning: () => false, twistBy() {},
+    offset: () => 0, ready: () => false, redraw() {}, style: () => null,
+  };
+  let renderer = null, look = null;
+  const makeRenderer = (want) => {
+    const r = want === 'satellite' ? satelliteRenderer(canvas, { dayUrl, nightUrl, brightness, onLoad: () => request() }) : null;
+    if (r) { look = 'satellite'; return r; }
+    // a canvas that already has a WebGL context cannot give a 2D one: use a fresh one
+    if (want === 'satellite') swapCanvas();
+    look = 'lines';
+    return linesRenderer(canvas);
+  };
+  function swapCanvas() {
+    const fresh = canvas.cloneNode(false);
+    fresh.classList.remove('ready');
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+  }
+  renderer = makeRenderer(style);
+  if (!renderer) return api;
+
+  let place = { lat: 39.47, lon: -0.376 };
+  let view = null; // basis {E, N, C} once the finger has turned it; null = at home
+  let samples = []; // recent finger moves, for the flick speed
+  let twists = []; // recent two-finger turns, for the twist speed
+  let spin = 0, quality = 1, settleTimer = 0, frames = [], lastFling = null;
+  let active = false, drawn = false, queued = false, tick = 0, backTimer = 0, anim = 0;
+  const homeBasis = () => { const h = homeView(place); return basisAt(h.lat, h.lon); };
+  const radius = () => canvas.clientWidth / 2 / HALO || 1;
   const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
 
   function draw() {
-    if (loaded < 2 || !active) return;
+    if (!active || !renderer.ready()) return;
     const css = canvas.clientWidth;
     if (!css) return;
     const ratio = dpr() * quality;
     const px = Math.round(css * ratio);
     if (canvas.width !== px) { canvas.width = px; canvas.height = px; }
-    gl.viewport(0, 0, px, px);
-    const R = px / 2 / HALO;
-    const { E, N, C } = view ?? homeBasis();
     const s = sunPosition(new Date());
-    const P = unit(place.lat, place.lon);
-    gl.uniform3fv(U.uSun, unit(s.lat, s.lon));
-    gl.uniform3fv(U.uC, C);
-    gl.uniform3fv(U.uE, E);
-    gl.uniform3fv(U.uN, N);
-    gl.uniform2f(U.uRes, px, px);
-    gl.uniform1f(U.uR, R);
-    gl.uniform1f(U.uDpr, ratio);
-    gl.uniform2f(U.uMark, px / 2 + R * dot(P, E), px / 2 + R * dot(P, N));
-    gl.uniform1f(U.uMarkOn, dot(P, C) > 0.05 ? 1 : 0);
-    gl.uniform1f(U.uBright, brightness);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    renderer.draw({ px, R: px / 2 / HALO, ratio, basis: view ?? homeBasis(), sun: unit(s.lat, s.lon), home: unit(place.lat, place.lon) });
     if (!drawn) { drawn = true; canvas.classList.add('ready'); }
   }
 
@@ -240,10 +403,17 @@ export function createGlobe(canvas, { dayUrl, nightUrl, brightness = 0.85 } = {}
     anim = requestAnimationFrame(step);
   }
 
-  canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
-
   return Object.assign(api, {
     ok: true,
+    /** Switch between 'lines' and 'satellite'; the view and the spin carry on. */
+    setStyle(want) {
+      if (want === look || (want !== 'satellite' && look === 'lines')) return;
+      swapCanvas(); // a canvas keeps the kind of drawing it started with
+      drawn = false;
+      renderer = makeRenderer(want);
+      request();
+    },
+    style: () => look,
     setPlace(p) { place = { lat: p.lat, lon: p.lon }; view = null; request(); },
     setActive(on) {
       active = on;

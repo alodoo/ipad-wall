@@ -74,7 +74,10 @@ const now = () => new Date();
 const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const marina = () => MARINAS.find((m) => m.id === state.settings.marina) ?? MARINAS[0];
 const ambient = createAmbient($('ambient'));
-const globe = createGlobe($('globe'), { dayUrl: 'img/earth-day.jpg', nightUrl: 'img/earth-night.jpg' });
+const globe = createGlobe($('globe'), { dayUrl: 'img/earth-day.jpg', nightUrl: 'img/earth-night.jpg', style: state.settings.night.globe });
+// the night screen's colours go with the globe: soft white with the lines, the old warm brown with the satellite Earth
+const applyGlobeLook = () => document.body.classList.toggle('globe-satellite', state.settings.night.globe === 'satellite');
+applyGlobeLook();
 globe.setPlace(state.settings.place);
 
 function applyAmbient() {
@@ -105,7 +108,7 @@ window.wallDebug = {
   showRadar: () => { state.radar.force = true; buildCards(); showCard(state.cards.findIndex((c) => c.id === 'radar'), false); },
   nightView: () => (globe.ok ? state.nightView : 'clock'),
   tasks: () => v2?.refreshTasks(),
-  globe: () => ({ ok: globe.ok, ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), roll: globe.roll(), spinning: globe.spinning(), fling: globe.fling?.() }),
+  globe: () => ({ ok: globe.ok, style: globe.style(), ready: globe.ready(), offset: globe.offset(), tilt: globe.tilt(), away: globe.away(), roll: globe.roll(), spinning: globe.spinning(), fling: globe.fling?.() }),
 };
 
 /* ---------- weather ---------- */
@@ -709,6 +712,7 @@ function fillSettings() {
   $('nightFrom').value = s.night.from;
   $('nightTo').value = s.night.to;
   $('nightDim').checked = s.night.dim !== false;
+  $('nightGlobe').value = s.night.globe === 'satellite' ? 'satellite' : 'lines';
   $('warnZone').value = s.warnZone;
   $('marina').value = s.marina;
   $('calUrl').value = s.calendarUrl;
@@ -905,15 +909,18 @@ $('warnZone').addEventListener('change', (e) => {
   refreshWarnings();
 });
 
-for (const id of ['nightOn', 'nightFrom', 'nightTo', 'nightDim']) {
+for (const id of ['nightOn', 'nightFrom', 'nightTo', 'nightDim', 'nightGlobe']) {
   $(id).addEventListener('change', () => {
     state.settings.night = {
       on: $('nightOn').checked,
       from: $('nightFrom').value || '23:30',
       to: $('nightTo').value || '07:30',
       dim: $('nightDim').checked,
+      globe: $('nightGlobe').value === 'satellite' ? 'satellite' : 'lines',
     };
     saveSettings(state.settings);
+    globe.setStyle(state.settings.night.globe);
+    applyGlobeLook();
     renderNight();
   });
 }

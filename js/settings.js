@@ -4,7 +4,7 @@ export const DEFAULTS = {
   place: { name: 'Valencia', region: 'Valencia, España', lat: 39.4699, lon: -0.3763 },
   interval: 60,
   ambient: 'auto',
-  night: { on: true, from: '23:30', to: '07:30', dim: true },
+  night: { on: true, from: '23:30', to: '07:30', dim: true, globe: 'lines' }, // globe: 'lines' or 'satellite'
   marina: 'rcnv',
   calendarUrl: '',
   warnZone: 'Litoral norte de Valencia',

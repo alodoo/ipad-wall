@@ -394,6 +394,10 @@ body { position: fixed; inset: 0; }
 }
 .night[hidden] { display: none; }
 .night { touch-action: none; overflow: hidden; user-select: none; -webkit-user-select: none; }
+/* night colours: soft white with the line globe; the warm brown with the satellite one (as before 7 Dec 2026) */
+.night { --night-ink: #a9a7a3; --night-soft: #848380; }
+.night-line b { color: var(--night-ink); }
+body.globe-satellite .night { --night-ink: #5e4a3a; --night-soft: #5e4a3a; }
 .night.out-up, .night.out-down { opacity: 0 !important; transition: opacity 0.38s ease-in, transform 0.38s ease-in; }
 .night.out-up { transform: translateY(-10%); }
 .night.out-down { transform: translateY(10%); }
@@ -418,7 +422,7 @@ body { position: fixed; inset: 0; }
 .night { transition: opacity 1s linear; }
 .night-line {
   display: grid; justify-items: center; row-gap: 0.3em;
-  font-size: clamp(18px, 3.6vh, 38px); font-weight: 420; color: #5e4a3a;
+  font-size: clamp(18px, 3.6vh, 38px); font-weight: 420; color: var(--night-soft);
   max-width: 94vw; text-align: center; line-height: 1.2;
 }
 .night-line:empty { display: none; }
@@ -437,7 +441,7 @@ body { position: fixed; inset: 0; }
   font-weight: 220;
   font-stretch: 75%;
   letter-spacing: -0.03em;
-  color: #5e4a3a;
+  color: var(--night-ink);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

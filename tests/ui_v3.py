@@ -136,6 +136,25 @@ def main():
         ctx, page, *_ = open_page((1080, 810), late, code=0)
         page.screenshot(path=str(OUT / 'v3-night-screen.png'))
         r['late'] = page.evaluate("({ night: !document.getElementById('night').hidden, resting: document.getElementById('v3').classList.contains('resting'), top: document.elementFromPoint(540, 400).closest('#night') !== null })")
+        # the line globe in soft white by default; Ajustes › Bola del mundo › Satélite brings back the photo Earth and the brown
+        look = """() => { const c = document.getElementById('globe'), g = window.wallDebug.globe();
+          const px = (() => { try { const d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data; if (!d) return null;
+            let lit = 0; for (let i = 0; i < d.length; i += 16) if (d[i] > 120) lit++; return lit; } catch { return null; } })();
+          return { style: g.style, ready: g.ready, clock: getComputedStyle(document.getElementById('nightClock')).color, lit: px }; }"""
+        r['globe_lines'] = page.evaluate(look)
+        page.screenshot(path=str(OUT / 'v3-night-globe-lines.png'))
+        def pick(v):  # as on the iPad: open Ajustes, choose, close
+            page.evaluate("document.getElementById('openSettings').click()")
+            page.wait_for_timeout(400)
+            page.evaluate("v => { const s = document.getElementById('nightGlobe'); s.value = v; s.dispatchEvent(new Event('change')); document.getElementById('settings').close(); }", v)
+        pick('satellite')
+        page.wait_for_timeout(2500)
+        r['globe_satellite'] = page.evaluate(look)
+        page.screenshot(path=str(OUT / 'v3-night-globe-satellite.png'))
+        pick('lines')
+        page.wait_for_timeout(800)
+        r['globe_back'] = page.evaluate(look)
+        r['globe_saved'] = page.evaluate("JSON.parse(localStorage.getItem('ipad-wall:settings')).night.globe")
         ctx.close()
 
         # 3b. a storm and fog in the daytime: their own effects
@@ -201,6 +220,10 @@ def main():
         r['dusk_mood'] == ['dusk', 'rain'], r['dusk_rain_fx'] == 1, not r['dusk_problems'],
         r['night_mood'] == ['night', 'clear'], r['night_stars'] > 100, not r['night_problems'],
         not r['portrait_problems'], r['late'] == {'night': True, 'resting': True, 'top': True},
+        r['globe_lines']['style'] == 'lines' and r['globe_lines']['ready'] and (r['globe_lines']['lit'] or 0) > 200,
+        r['globe_lines']['clock'] == 'rgb(169, 167, 163)',
+        r['globe_satellite']['style'] == 'satellite' and r['globe_satellite']['ready'] and r['globe_satellite']['clock'] == 'rgb(94, 74, 58)',
+        r['globe_back']['style'] == 'lines' and r['globe_back']['ready'] and r['globe_saved'] == 'lines',
         r['storm_fx'] == {'flash': 1, 'fog': 0, 'rain': 1}, r['fog_fx'] == {'flash': 0, 'fog': 3, 'rain': 0},
         r['v3_param'] == 'block', r['v2_hidden'], r['v2_wall'] == 'visible', r['v1_hidden'], r['v1_wall'] == 'visible',
         'layout=v2' in (r['shell_src'] or ''),
