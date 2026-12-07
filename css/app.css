@@ -793,8 +793,8 @@ body.is-v3 .bg { display: none; }
 .v3-scene { position: absolute; left: 0; top: 0; overflow: visible; }
 .v3-scene text { font-family: inherit; font-stretch: 92%; fill: #fff; }
 .v3-s-temp { font-size: 16px; font-weight: 560; }
-.v3-s-hour { font-size: 14px; fill: rgba(246, 244, 239, 0.5) !important; }
-.v3-s-now { font-size: 14px; font-weight: 650; }
+.v3-s-hour { font-size: 17px; font-weight: 500; fill: rgba(246, 244, 239, 0.85) !important; }
+.v3-s-now { font-size: 17px; font-weight: 650; }
 .v3-s-rain { font-size: 12px; font-weight: 600; fill: #7cc4f5 !important; }
 .v3-s-rise { font-size: 14px; fill: rgba(255, 240, 215, 0.85) !important; }
 .v3-s-set { font-size: 14px; font-weight: 600; fill: #ffd38a !important; }

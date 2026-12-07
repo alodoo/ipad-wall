@@ -184,7 +184,7 @@ export function createV3(ctx) {
         s += `<path d="M${pts.join(' L')}" clip-path="url(#v3clip)" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.2" stroke-linejoin="round"/>`;
         const near = (px, py, r) => disc && Math.hypot(px - disc[0], py - disc[1]) < r;
         for (const h of inside) {
-          if (h.time.getHours() % 3 !== 0) continue;
+          if (h.time.getHours() % 2 !== 0) continue; // every 2 hours, in the same column as the hour below
           const px = x(h.time), py = ty(h.temp), op = h.time < t ? 0.45 : 1;
           s += `<circle cx="${px}" cy="${py}" r="3" fill="#fff" opacity="${op}"/>`;
           if (!near(px, py - 10, 28)) s += `<text x="${px}" y="${py - 10}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
@@ -222,9 +222,10 @@ export function createV3(ctx) {
     const first = new Date(from); first.setMinutes(0, 0, 0); first.setHours(first.getHours() + 1);
     for (let d = first; d <= to; d = new Date(d.getTime() + 3600000)) {
       if (d.getHours() % 2 || Math.abs(d - t) < 50 * 60000) continue;
-      s += `<text x="${x(d)}" y="${hz + 40}" text-anchor="middle" class="v3-s-hour">${String(d.getHours()).padStart(2, '0')}</text>`;
+      s += `<line x1="${x(d)}" y1="${hz}" x2="${x(d)}" y2="${hz + 5}" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>`
+        + `<text x="${x(d)}" y="${hz + 44}" text-anchor="middle" class="v3-s-hour">${String(d.getHours()).padStart(2, '0')}</text>`;
     }
-    s += `<text x="${x(t)}" y="${hz + 40}" text-anchor="middle" class="v3-s-now">ahora</text>`;
+    s += `<text x="${x(t)}" y="${hz + 44}" text-anchor="middle" class="v3-s-now">ahora</text>`;
 
     // sunrise and sunset, with how the sunset looks
     const look = f ? sunsetFor(f, t) : null;
