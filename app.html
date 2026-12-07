@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="c34ec93-mxchy67l">
+  <meta name="app-version" content="92cf25c-mxcjh8sz">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=c34ec93-mxchy67l","./js/ambient.js":"./js/ambient.js?v=c34ec93-mxchy67l","./js/app.js":"./js/app.js?v=c34ec93-mxchy67l","./js/cards.js":"./js/cards.js?v=c34ec93-mxchy67l","./js/coast-valencia.js":"./js/coast-valencia.js?v=c34ec93-mxchy67l","./js/earth.js":"./js/earth.js?v=c34ec93-mxchy67l","./js/extras.js":"./js/extras.js?v=c34ec93-mxchy67l","./js/globe.js":"./js/globe.js?v=c34ec93-mxchy67l","./js/horizon.js":"./js/horizon.js?v=c34ec93-mxchy67l","./js/icons.js":"./js/icons.js?v=c34ec93-mxchy67l","./js/moon.js":"./js/moon.js?v=c34ec93-mxchy67l","./js/photos.js":"./js/photos.js?v=c34ec93-mxchy67l","./js/radar.js":"./js/radar.js?v=c34ec93-mxchy67l","./js/scene.js":"./js/scene.js?v=c34ec93-mxchy67l","./js/settings.js":"./js/settings.js?v=c34ec93-mxchy67l","./js/sky.js":"./js/sky.js?v=c34ec93-mxchy67l","./js/spotify.js":"./js/spotify.js?v=c34ec93-mxchy67l","./js/tasks.js":"./js/tasks.js?v=c34ec93-mxchy67l","./js/time.js":"./js/time.js?v=c34ec93-mxchy67l","./js/travel.js":"./js/travel.js?v=c34ec93-mxchy67l","./js/v2.js":"./js/v2.js?v=c34ec93-mxchy67l","./js/v3.js":"./js/v3.js?v=c34ec93-mxchy67l","./js/warnings.js":"./js/warnings.js?v=c34ec93-mxchy67l","./js/weather.js":"./js/weather.js?v=c34ec93-mxchy67l"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=c34ec93-mxchy67l">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=92cf25c-mxcjh8sz","./js/ambient.js":"./js/ambient.js?v=92cf25c-mxcjh8sz","./js/app.js":"./js/app.js?v=92cf25c-mxcjh8sz","./js/cards.js":"./js/cards.js?v=92cf25c-mxcjh8sz","./js/coast-valencia.js":"./js/coast-valencia.js?v=92cf25c-mxcjh8sz","./js/earth.js":"./js/earth.js?v=92cf25c-mxcjh8sz","./js/extras.js":"./js/extras.js?v=92cf25c-mxcjh8sz","./js/globe.js":"./js/globe.js?v=92cf25c-mxcjh8sz","./js/horizon.js":"./js/horizon.js?v=92cf25c-mxcjh8sz","./js/icons.js":"./js/icons.js?v=92cf25c-mxcjh8sz","./js/moon.js":"./js/moon.js?v=92cf25c-mxcjh8sz","./js/photos.js":"./js/photos.js?v=92cf25c-mxcjh8sz","./js/radar.js":"./js/radar.js?v=92cf25c-mxcjh8sz","./js/scene.js":"./js/scene.js?v=92cf25c-mxcjh8sz","./js/settings.js":"./js/settings.js?v=92cf25c-mxcjh8sz","./js/sky.js":"./js/sky.js?v=92cf25c-mxcjh8sz","./js/spotify.js":"./js/spotify.js?v=92cf25c-mxcjh8sz","./js/tasks.js":"./js/tasks.js?v=92cf25c-mxcjh8sz","./js/time.js":"./js/time.js?v=92cf25c-mxcjh8sz","./js/travel.js":"./js/travel.js?v=92cf25c-mxcjh8sz","./js/v2.js":"./js/v2.js?v=92cf25c-mxcjh8sz","./js/v3.js":"./js/v3.js?v=92cf25c-mxcjh8sz","./js/warnings.js":"./js/warnings.js?v=92cf25c-mxcjh8sz","./js/weather.js":"./js/weather.js?v=92cf25c-mxcjh8sz"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=92cf25c-mxcjh8sz">
   <!-- /stamp -->
 </head>
 <body>
@@ -120,7 +120,7 @@
     </footer>
   </main>
 
-  <!-- "Horizonte" test layout (?layout=v3): drawn over the hidden wall -->
+  <!-- "Horizonte", the wall: drawn over the hidden v2 wall, whose data it reads (?layout=v2 shows that one) -->
   <div class="v3" id="v3" hidden>
     <div class="v3-sky" id="v3Sky" aria-hidden="true"></div>
     <div class="v3-fx" id="v3Fx" aria-hidden="true"></div>
@@ -145,7 +145,6 @@
       <section class="v3-col" id="v3Sea" aria-label="Mar" hidden></section>
       <section class="v3-col" id="v3Power" aria-label="Precio de la luz" hidden></section>
     </div>
-    <p class="v3-test">Versión de prueba</p>
   </div>
 
   <div class="dim" id="dim" aria-hidden="true"></div>
@@ -178,7 +177,7 @@
         <ul class="results" id="placeResults"></ul>
       </section>
 
-      <section>
+      <section class="not-v3">
         <h3>Fotos de fondo</h3>
         <p class="hint" id="photoCount">Sin fotos todavía. Se verá el color del cielo.</p>
         <div class="row">
@@ -236,7 +235,7 @@
         </label>
       </section>
 
-      <section>
+      <section class="not-v3">
         <h3>Cuenta atrás</h3>
         <ul class="events" id="events"></ul>
         <div class="row">
@@ -247,7 +246,7 @@
         <p class="progress" id="eventMsg" role="status"></p>
       </section>
 
-      <section>
+      <section class="not-v3">
         <h3>Animación del tiempo</h3>
         <label class="field">Mostrar
           <select id="ambientMode">
@@ -307,6 +306,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=c34ec93-mxchy67l"></script>
+  <script type="module" src="js/app.js?v=92cf25c-mxcjh8sz"></script>
 </body>
 </html>

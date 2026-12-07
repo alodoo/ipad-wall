@@ -769,7 +769,7 @@ body.v2 .v1-only { display: none !important; }
   body.v2 .card-boat .card-today { font-size: 13px; }
 }
 
-/* ===================== "Horizonte" test layout (?layout=v3) ===================== */
+/* ===================== "Horizonte", the wall since 7 Dec 2026 (v2 underneath, hidden) ===================== */
 @font-face {
   font-family: 'Archivo';
   src: url('../fonts/archivo.woff2') format('woff2-variations'), url('../fonts/archivo.woff2') format('woff2');
@@ -918,7 +918,7 @@ body.is-v3 .bg { display: none; }
 .v3-axis { display: flex; justify-content: space-between; font-size: 10px; color: rgba(246, 244, 239, 0.5); margin-top: 2px; }
 .v3-cheap { font-size: 14px; color: var(--soft); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .v3-cheap b { color: var(--green); font-weight: 600; }
-.v3-test { position: absolute; right: 14px; bottom: 6px; font-size: 11px; color: rgba(246, 244, 239, 0.35); }
+body.is-v3 .not-v3 { display: none; } /* settings for things Horizonte does not show: photos, the animation, countdown cards */
 
 /* portrait: the horizon a little higher, the week as small tiles, the columns two by two */
 .v3.portrait .v3-top { left: 36px; right: 36px; }

@@ -1,4 +1,4 @@
-"""Browser checks for the wall's default layout: next event with the drive, Compra / Pared, Spotify, the 3 days,
+"""Browser checks for the design before Horizonte (?layout=v2, kept and switchable in Ajustes): next event with the drive, Compra / Pared, Spotify, the 3 days,
 sunset and moon on the sun line.
 
 Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v2.py
@@ -131,7 +131,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_page(viewport, layout='', script=None, spotify=None, path='app.html', radar_rain=False, when=WHEN):
+        def open_page(viewport, layout='?layout=v2', script=None, spotify=None, path='app.html', radar_rain=False, when=WHEN):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -209,7 +209,7 @@ def main():
 
         # ?demo=1: marked examples everywhere, the fullest screen, in both orientations
         for name, vp in (('horizontal', (1080, 810)), ('vertical', (810, 1080))):
-            ctx, page = open_page(vp, layout='?demo=1')
+            ctx, page = open_page(vp, layout='?layout=v2&demo=1')
             page.screenshot(path=str(OUT / f'v2-ejemplo-{name}.png'))
             r[f'demo_{name}_problems'] = page.evaluate(LAYOUT_PROBLEMS, REGIONS)
             r[f'demo_{name}_cards_cut'] = cards_cut(page)
@@ -353,8 +353,8 @@ def main():
         r['v1_days_shown'] = page.evaluate("getComputedStyle(document.querySelector('.days')).display") != 'none'
         ctx.close()
 
-        # 5. the shell loads the new wall, or the classic one when asked
-        for key, layout in (('shell', ''), ('shell_v1', '?layout=v1')):
+        # 5. the shell loads this design, or the classic one, when asked (Horizonte by default: ui_v3.py)
+        for key, layout in (('shell', '?layout=v2'), ('shell_v1', '?layout=v1')):
             ctx, page = open_page((1080, 810), path='index.html', layout=layout)
             page.wait_for_function("(() => { const f = document.querySelector('iframe.on'); return f && f.contentWindow.wallReady; })()", timeout=20000)
             r[f'{key}_src'] = page.evaluate("document.querySelector('iframe.on').getAttribute('src')")
@@ -417,7 +417,7 @@ def main():
           and r['address_result'].startswith('Calle Mayor, 3') and 'Calle Mayor, 3' in r['address_now']
           and r['address_trip_from'] == 'viaje=1&desde=39.4712,-0.3601'
           and not r['v1_body_v2'] and r['v1_v2_only_shown'] == [] and r['v1_days_shown']
-          and 'layout' not in r['shell_src'] and r['shell_inner_v2'] and r['shell_scroll'] == [0, 0, 0, 0, 0]
+          and 'layout=v2' in r['shell_src'] and r['shell_inner_v2'] and r['shell_scroll'] == [0, 0, 0, 0, 0]
           and 'layout=v1' in r['shell_v1_src'] and not r['shell_v1_inner_v2'])
     print('RESULT:', 'PASS' if ok else 'FAIL')
     sys.exit(0 if ok else 1)

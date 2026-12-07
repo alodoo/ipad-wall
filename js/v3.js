@@ -1,4 +1,4 @@
-// "Horizonte" (?layout=v3), test layout: one big sky over a horizon that is also a timeline. The sky follows the
+// "Horizonte", the wall since 7 Dec 2026: one big sky over a horizon that is also a timeline. The sky follows the
 // weather and the light, the sun (or the moon) sits on its real path, temperatures and rain run along the horizon,
 // and the day's practical things sit underneath. It reads the same data as the wall below it, which stays hidden.
 import { icon } from './icons.js';

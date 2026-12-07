@@ -33,12 +33,14 @@ const WAKE_FOR = 60000;
 
 // test layout "pared útil": index.html?layout=v2 (the shell passes it on)
 // The wall with the day's things (next event, lists, music) is the default; ?layout=v1 keeps the old weather wall.
+// Horizonte is the wall (since 7 Dec 2026). ?layout=v2 is the design before it (kept, switchable in Ajustes),
+// ?layout=v1 the classic weather wall. Horizonte is drawn on top of a hidden v2 wall, whose data it reads.
 const LAYOUT = new URLSearchParams(location.search).get('layout');
-const LAYOUT_V2 = LAYOUT !== 'v1'; // the new wall's data (lists, Spotify, trip) also feeds the Horizonte test
-const LAYOUT_V3 = LAYOUT === 'v3'; // "Horizonte": test layout, drawn on top of a hidden v2 wall
+const LAYOUT_V2 = LAYOUT !== 'v1'; // the v2 data (lists, Spotify, trip): used by v2 and by Horizonte
+const LAYOUT_V3 = LAYOUT !== 'v1' && LAYOUT !== 'v2';
 if (LAYOUT_V2) document.body.classList.add('v2');
 if (LAYOUT_V3) document.body.classList.add('is-v3');
-const LAYOUT_QS = LAYOUT === 'v1' ? '&layout=v1' : LAYOUT_V3 ? '&layout=v3' : '';
+const LAYOUT_QS = LAYOUT === 'v1' || LAYOUT === 'v2' ? `&layout=${LAYOUT}` : '';
 const hooks = { nightMusic: () => '' };
 let v3 = null; // the Horizonte test layout, when ?layout=v3 // filled in by the new wall once it starts
 // if anything ever scrolls the page (iPad Safari can, despite everything being fixed), put it straight back
@@ -251,6 +253,7 @@ function showCard(i, animate = true, dir = 'left') {
     }, 280);
   } else paint();
   clearTimeout(state.cardTimer);
+  if (LAYOUT_V3) return; // the cards are hidden under Horizonte: no need to turn them
   state.cardTimer = setTimeout(() => showCard(state.cardIndex + 1), state.cards[state.cardIndex]?.id === 'radar' ? 20000 : CARD_EVERY);
 }
 
@@ -636,7 +639,7 @@ async function setupPhotos() {
 }
 
 async function showNextPhoto() {
-  if (document.body.classList.contains('is-night') || !state.photoOrder.length) return;
+  if (LAYOUT_V3 || document.body.classList.contains('is-night') || !state.photoOrder.length) return; // Horizonte has no photos
   if (state.photoPos >= state.photoOrder.length) {
     state.photoOrder = shuffled(state.photoOrder);
     state.photoPos = 0;
@@ -1027,18 +1030,18 @@ function renderDiag() {
     : r.error ? `Radar: error ${escapeHtml(r.error)}.`
     : `Radar: ${r.frames.length} imágenes guardadas.`;
   if (v2) $('v2Status').innerHTML = v2.status();
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V2 ? '' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V3 ? ' (Horizonte)' : LAYOUT_V2 ? ' (diseño anterior)' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
-// Horizonte (test): switched on here, kept on this iPad, read by the shell on its next start
+// the design before Horizonte stays one tap away: the choice is kept on this iPad and read by the shell
 $('layoutHint').textContent = LAYOUT_V3
-  ? 'Estás probando Horizonte: un cielo que cambia con el tiempo sobre una línea de horas. Puedes volver cuando quieras.'
-  : 'Prueba Horizonte, el diseño nuevo: un cielo que cambia con el tiempo sobre una línea de horas. Puedes volver cuando quieras.';
-$('layoutSwitch').textContent = LAYOUT_V3 ? 'Volver al diseño actual' : 'Probar Horizonte';
+  ? 'Horizonte: el cielo cambia con el tiempo sobre una línea de horas. Si lo prefieres, puedes volver al diseño anterior.'
+  : 'Estás usando el diseño anterior. Horizonte es el diseño de ahora.';
+$('layoutSwitch').textContent = LAYOUT_V3 ? 'Volver al diseño anterior' : 'Usar Horizonte';
 $('layoutSwitch').addEventListener('click', () => {
-  try { if (LAYOUT_V3) localStorage.removeItem('ipad-wall:layout'); else localStorage.setItem('ipad-wall:layout', 'v3'); } catch { /* private mode */ }
+  try { if (LAYOUT_V3) localStorage.setItem('ipad-wall:layout', 'v2'); else localStorage.removeItem('ipad-wall:layout'); } catch { /* private mode */ }
   if (SHELL) SHELL.reload(true);
-  else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V3 ? '' : '&layout=v3'}`);
+  else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V3 ? '&layout=v2' : ''}`);
 });
 $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_QS}`)));
 

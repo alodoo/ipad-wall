@@ -61,7 +61,10 @@ Se hace una vez, desde el ordenador:
    *Compra, Pared, coche y Spotify* › **Conectar Spotify**), pulsa el enlace y **Acepta**. Debe decir
    «Spotify conectado».
 7. **En el iPad**, comprueba que Ajustes › Ubicación es tu casa: el tiempo en coche se calcula desde ahí.
-   La pared clásica, solo con el tiempo, sigue en <https://alodoo.github.io/ipad-wall/?layout=v1>.
+   La pared es **Horizonte**. El diseño anterior sigue a un toque: Ajustes › *Diseño de la pared* ›
+   **Volver al diseño anterior** (o <https://alodoo.github.io/ipad-wall/?layout=v2>). La pared clásica, solo con el
+   tiempo, sigue en <https://alodoo.github.io/ipad-wall/?layout=v1>. La pared tal como estaba el 7 de diciembre de
+   2026, antes de Horizonte, está guardada en la rama `pared-2026-12-07` de GitHub.
 
 Ajustes › *Compra, Pared, coche y Spotify* dice qué está conectado y qué falta.
 Para apuntar con la voz: [siri.md](siri.md).

@@ -1,8 +1,9 @@
-"""Browser checks for the "Horizonte" test layout (?layout=v3).
+"""Browser checks for "Horizonte", the wall (the default; also ?layout=v3).
 
 Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v3.py [out-dir]
 Cases: a clear morning with everything connected (taps on the lists and the music reach the script), rain at dusk,
-a clear night, portrait, and the shell passing ?layout=v3 on. The default wall and ?layout=v1 never show it.
+a clear night, storm, fog, portrait; the design before it (?layout=v2) and the classic wall (?layout=v1) never show it;
+the shell, and Ajustes › "Volver al diseño anterior" and back.
 """
 import datetime as dt
 import sys
@@ -51,7 +52,7 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_page(viewport, when, code=2, layout='?layout=v3', script=True, spotify=True, path='app.html', night=None):
+        def open_page(viewport, when, code=2, layout='', script=True, spotify=True, path='app.html', night=None):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -130,6 +131,13 @@ def main():
         r['night_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
 
+        # 3a. after 23:30 the night screen covers Horizonte, whose animations pause
+        late = dt.datetime(2026, 11, 28, 23, 50, tzinfo=TZ)
+        ctx, page, *_ = open_page((1080, 810), late, code=0)
+        page.screenshot(path=str(OUT / 'v3-night-screen.png'))
+        r['late'] = page.evaluate("({ night: !document.getElementById('night').hidden, resting: document.getElementById('v3').classList.contains('resting'), top: document.elementFromPoint(540, 400).closest('#night') !== null })")
+        ctx.close()
+
         # 3b. a storm and fog in the daytime: their own effects
         noon = dt.datetime(2026, 11, 28, 13, 0, tzinfo=TZ)
         for name, code in (('storm', 95), ('fog', 45)):
@@ -144,32 +152,36 @@ def main():
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
 
-        # 5. the default wall and the classic one never show it
-        for name, layout in (('default', ''), ('v1', '?layout=v1')):
+        # 5. ?layout=v3 still works; the design before it and the classic wall never show Horizonte
+        ctx, page, *_ = open_page((1080, 810), day, layout='?layout=v3')
+        r['v3_param'] = page.evaluate("getComputedStyle(document.getElementById('v3')).display")
+        ctx.close()
+        for name, layout in (('v2', '?layout=v2'), ('v1', '?layout=v1')):
             ctx, page, *_ = open_page((1080, 810), day, layout=layout)
             r[f'{name}_hidden'] = page.evaluate("getComputedStyle(document.getElementById('v3')).display") == 'none'
             r[f'{name}_wall'] = page.evaluate("getComputedStyle(document.getElementById('wall')).visibility")
             ctx.close()
 
-        # 6. the shell passes ?layout=v3 on to the wall
-        ctx, page, *_ = open_page((1080, 810), day, path='index.html')
+        # 6. the shell passes ?layout=v2 on to the wall
+        ctx, page, *_ = open_page((1080, 810), day, path='index.html', layout='?layout=v2')
         page.wait_for_timeout(1500)
         r['shell_src'] = page.evaluate("document.querySelector('iframe').getAttribute('src')")
         ctx.close()
 
-        # 7. Ajustes › "Probar Horizonte" inside the installed app (no ?layout in the address), and back
+        # 7. Ajustes › "Volver al diseño anterior" inside the installed app (no ?layout in the address), and back
         ctx, page, *_ = open_page((1080, 810), day, layout='', path='index.html')
         page.wait_for_timeout(1500)
         frame_src = "[...document.querySelectorAll('iframe')].map(f => f.getAttribute('src')).join(' ')"
         r['switch_before'] = page.evaluate(frame_src)
         page.frames[1].evaluate("document.getElementById('layoutSwitch').click()")
         page.wait_for_timeout(3500)
-        r['switch_on'] = page.evaluate(frame_src)
+        r['switch_off'] = page.evaluate(frame_src)
         r['switch_url'] = page.url
         r['switch_label'] = page.frames[1].evaluate("document.getElementById('layoutSwitch').textContent")
         page.frames[1].evaluate("document.getElementById('layoutSwitch').click()")
         page.wait_for_timeout(3500)
-        r['switch_off'] = page.evaluate(frame_src)
+        r['switch_back'] = page.evaluate(frame_src)
+        r['switch_back_label'] = page.frames[1].evaluate("document.getElementById('layoutSwitch').textContent")
         ctx.close()
         browser.close()
     srv.shutdown()
@@ -188,12 +200,12 @@ def main():
         r['day_tick_sent'], r['day_tick_gone'], r['day_pause_sent'], r['day_settings_button'],
         r['dusk_mood'] == ['dusk', 'rain'], r['dusk_rain_fx'] == 1, not r['dusk_problems'],
         r['night_mood'] == ['night', 'clear'], r['night_stars'] > 100, not r['night_problems'],
-        not r['portrait_problems'],
+        not r['portrait_problems'], r['late'] == {'night': True, 'resting': True, 'top': True},
         r['storm_fx'] == {'flash': 1, 'fog': 0, 'rain': 1}, r['fog_fx'] == {'flash': 0, 'fog': 3, 'rain': 0},
-        r['default_hidden'], r['default_wall'] == 'visible', r['v1_hidden'], r['v1_wall'] == 'visible',
-        'layout=v3' in (r['shell_src'] or ''),
-        'layout=' not in r['switch_before'], 'layout=v3' in r['switch_on'], 'layout' not in r['switch_url'],
-        r['switch_label'] == 'Volver al diseño actual', 'layout=' not in r['switch_off'],
+        r['v3_param'] == 'block', r['v2_hidden'], r['v2_wall'] == 'visible', r['v1_hidden'], r['v1_wall'] == 'visible',
+        'layout=v2' in (r['shell_src'] or ''),
+        'layout=' not in r['switch_before'], 'layout=v2' in r['switch_off'], 'layout' not in r['switch_url'],
+        r['switch_label'] == 'Usar Horizonte', 'layout=' not in r['switch_back'], r['switch_back_label'] == 'Volver al diseño anterior',
         not errors,
     ])
     print('OK' if ok else 'FAILED')

@@ -196,3 +196,12 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
   then Agenda | Compra/Pared (tap to tick) | Mar (tomorrow's verdict, details, traffic light) | Luz (24 bars, cheapest).
 - Reuses the v2 data (`nextInfo`, `completeItem`, `listData`, `musicAction`, `songNow`) and `boatSummary`; new pure
   helpers in js/horizon.js (sun and moon altitude, window, mood, week row, air line). Font: Archivo (OFL), bundled.
+
+## v18 (7 Dec 2026): Horizonte is the wall
+- Saved first: branch `pared-2026-12-07` on GitHub is the app exactly as it was before (commit 92cf25c: the previous
+  design by default, Horizonte only at `?layout=v3`). Going back for good = reset `main` to that branch.
+- Now: no `?layout` = Horizonte (`?layout=v3` still works). `?layout=v2` = the previous design, kept working;
+  Ajustes › Diseño de la pared › "Volver al diseño anterior" stores `ipad-wall:layout = v2` on the iPad and the shell
+  loads it ("Usar Horizonte" clears it). `?layout=v1` = the classic weather wall.
+- The "Versión de prueba" mark is gone. Under Horizonte the hidden wall stops turning cards and loading photos;
+  Ajustes hides what Horizonte does not show (background photos, weather animation, countdowns).
