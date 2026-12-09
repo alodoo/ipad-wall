@@ -13,7 +13,7 @@ import { dayWord } from './travel.js';
 import { sunAltitude, weekRow, airLine } from './horizon.js';
 import { actionFor, sailingDay } from './action.js';
 import { ti } from './tabler.js';
-import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName } from './vistazo.js';
+import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName, priceWindow } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -210,20 +210,32 @@ export function createV5(ctx) {
 
   /* ---------- the electricity, and the song ---------- */
 
+  // the electricity moves with the hour: 11 hours behind, now in the middle, 12 ahead (tomorrow's once published)
   function renderPower(t) {
     const el = $('v5Power');
-    const today = on().prices ? priceSeries(state.extras.prices).filter((x) => sameDay(x.time, t)) : [];
-    el.hidden = !today.length;
-    if (!today.length) { el.innerHTML = ''; return; }
-    const hourStart = new Date(t); hourStart.setMinutes(0, 0, 0);
-    const cur = today.find((x) => x.time.getTime() === hourStart.getTime());
-    const win = cheapestWindow(today, t, 2);
-    const max = Math.max(...today.map((x) => x.value));
-    const bars = today.map((x) => `<i class="lvl-${priceLevel(x.value, today)}${x.time < hourStart ? ' past' : ''}${cur && x === cur ? ' cur' : ''}" style="height:${Math.max(10, Math.round((x.value / max) * 100))}%"></i>`).join('');
+    const series = on().prices ? priceSeries(state.extras.prices) : [];
+    const w = series.length ? priceWindow(series, t) : null;
+    el.hidden = !w || !w.bars.some((b) => b.value != null);
+    if (el.hidden) { el.innerHTML = ''; return; }
+    const max = Math.max(...w.bars.filter((b) => b.value != null).map((b) => b.value));
+    const bars = w.bars.map((b) => (b.value == null
+      ? `<i class="none${b.past ? ' past' : ''}${b.midnight ? ' midnight' : ''}"></i>`
+      : `<i class="lvl-${b.level}${b.past ? ' past' : ''}${b.cur ? ' cur' : ''}${b.midnight ? ' midnight' : ''}" style="height:${Math.max(10, Math.round((b.value / max) * 100))}%"></i>`)).join('');
+    // under the bars: the first hour, "ahora" in the middle, midnight, and the last hour
+    const n = w.bars.length;
+    const at = (i) => `${(((i + 0.5) / n) * 100).toFixed(2)}%`;
+    const marks = [[0, `${w.bars[0].time.getHours()} h`], [w.bars.findIndex((b) => b.cur), 'ahora', 'now'], [n - 1, `${w.bars[n - 1].time.getHours()} h`]];
+    const mid = w.bars.findIndex((b) => b.midnight);
+    if (mid > 1 && mid < n - 2 && Math.abs(mid - marks[1][0]) > 2) marks.push([mid, 'mañana']);
+    const axis = marks.map(([i, s, cls = '']) => `<span class="${cls}" style="left:${at(i)}">${s}</span>`).join('');
+    const tomorrow = (d) => !sameDay(d, t);
+    const cheap = w.cheap ? `Más barata ${tomorrow(w.cheap.start) ? 'mañana ' : ''}${w.cheap.start.getHours()}–${w.cheap.end.getHours() || 24} h`
+      : w.bars.some((b) => b.value == null) ? 'Mañana, precios sobre las 20:15' : 'Lo barato ya pasó';
+    const curDay = w.cur ? series.filter((x) => sameDay(x.time, w.cur.time)) : [];
     el.innerHTML = `${ti('bolt', 'v5-power-icon')}
-      <div class="v5-bars-wrap"><div class="v5-bars" aria-hidden="true">${bars}</div><p class="v5-axis"><span>0 h</span><span>12 h</span><span>23 h</span></p></div>
-      <div class="v5-price">${cur ? `<b>${euro(cur.value)} €</b><span>kWh ahora, ${priceLevel(cur.value, today)}</span>` : ''}
-        <span class="v5-cheap">${win ? `Más barata ${win.start.getHours()}–${win.end.getHours() || 24} h` : 'Lo barato de hoy ya pasó'}</span></div>`;
+      <div class="v5-bars-wrap"><div class="v5-bars" aria-hidden="true">${bars}</div><p class="v5-axis">${axis}</p></div>
+      <div class="v5-price">${w.cur ? `<b>${euro(w.cur.value)} €</b><span>kWh ahora, ${priceLevel(w.cur.value, curDay)}</span>` : ''}
+        <span class="v5-cheap">${cheap}</span></div>`;
   }
 
   function renderMusic() {

@@ -1190,7 +1190,15 @@ body.is-v5 .v5.dark {
 .v5-bars i.lvl-cara { background: var(--red); }
 .v5-bars i.past { opacity: 0.32; }
 .v5-bars i.cur { outline: 2.5px solid var(--ink); outline-offset: 2px; }
-.v5-axis { display: flex; justify-content: space-between; font-size: 13px; color: var(--soft); margin-top: 4px !important; }
+.v5-axis { position: relative; height: 16px; font-size: 13px; color: var(--soft); margin-top: 4px !important; }
+.v5-axis span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.v5-axis span:first-child { transform: none; left: 0 !important; }
+.v5-axis span:nth-child(3) { transform: none; left: auto !important; right: 0; }
+.v5-axis span.now { color: var(--ink); font-weight: 700; }
+.v5-bars i.none { height: 22%; background: transparent; border: 1.5px dashed var(--faint); box-sizing: border-box; }
+.v5-bars i.none.past { border-color: transparent; }
+.v5-bars i { position: relative; }
+.v5-bars i.midnight::before { content: ''; position: absolute; left: -3px; bottom: 0; width: 1.5px; height: 48px; background: var(--soft); opacity: 0.6; }
 .v5-price { width: 178px; flex: none; display: flex; flex-direction: column; line-height: 1.2; }
 .v5-price b { font-size: 28px; font-weight: 600; }
 .v5-price span { font-size: 15px; color: var(--soft); }

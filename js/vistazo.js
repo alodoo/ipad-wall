@@ -178,3 +178,41 @@ export function seaHours(boat, day) {
   return boat.wind.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19)
     .map((x) => ({ time: x.time, wind: Math.round(x.wind), gust: Math.round(x.gust), dir: x.dir ?? 0, wave: waveAt(x.time).wave ?? null, sst: waveAt(x.time).sst ?? null }));
 }
+
+/**
+ * Electricity as a window that moves with the hour: 11 hours before now, now in the middle, 12 after (across midnight,
+ * with tomorrow's prices once they are out; until then those hours have no price). Each hour is graded against its own
+ * day. The cheapest 2 hours are looked for in the known hours ahead.
+ * → { bars: [{ time, value|null, level, past, cur, midnight }], cur, cheap: { start, end, avg } | null }
+ */
+export function priceWindow(series, t, before = 11, after = 12) {
+  const hourStart = new Date(t); hourStart.setMinutes(0, 0, 0);
+  const byTime = new Map(series.map((x) => [x.time.getTime(), x]));
+  const dayOf = (d) => series.filter((x) => sameDay(x.time, d));
+  const levels = new Map();
+  const bars = [];
+  for (let k = -before; k <= after; k++) {
+    const time = new Date(hourStart.getTime() + k * H);
+    const x = byTime.get(time.getTime()) ?? null;
+    const key = ymdOf(time);
+    if (x && !levels.has(key)) levels.set(key, dayOf(time));
+    const lvl = x ? priceLevelIn(x.value, levels.get(key)) : null;
+    bars.push({ time, value: x ? x.value : null, level: lvl, past: k < 0, cur: k === 0, midnight: time.getHours() === 0 && k !== -before });
+  }
+  const ahead = bars.filter((b) => !b.past && b.value != null);
+  let cheap = null;
+  for (let i = 0; i + 1 < ahead.length; i++) {
+    if (ahead[i + 1].time - ahead[i].time !== H) continue;
+    const avg = (ahead[i].value + ahead[i + 1].value) / 2;
+    if (!cheap || avg < cheap.avg) cheap = { start: ahead[i].time, end: new Date(ahead[i].time.getTime() + 2 * H), avg };
+  }
+  return { bars, cur: bars.find((b) => b.cur && b.value != null) ?? null, cheap };
+}
+
+/** The same grading as extras.priceLevel (thirds of the day), here to keep this file free of imports. */
+function priceLevelIn(value, list) {
+  const v = list.map((x) => x.value).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const q = (p) => v[Math.min(v.length - 1, Math.floor(v.length * p))];
+  return value < q(1 / 3) ? 'barata' : value > q(2 / 3) ? 'cara' : 'media';
+}

@@ -8,6 +8,7 @@ import sys
 
 from playwright.sync_api import sync_playwright
 
+import ui
 from ui import TZ, CAL_URL, OUT, mock_routes, serve
 from ui_v2 import new_script, spotify_api
 from ui_v3 import PROBLEMS as PROBLEMS_V3
@@ -25,7 +26,7 @@ def main():
         browser = p.chromium.launch()
 
         def open_page(when, layout='?layout=v5', warnings=False, viewport=(1080, 810), path='app.html', music=True,
-                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None):
+                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -41,6 +42,11 @@ def main():
                     const r = [{ 0: { transcript: %s }, isFinal: true, length: 1 }];
                     this.onresult?.({ results: r }); this.onend?.(); }, 300); } stop() {} abort() {} };''' % json.dumps(speech))
             mock_routes(page, when, code=code, rain_in_min=rain_in_min)
+            if prices_tomorrow:  # tomorrow's prices are out (after about 20:15)
+                both = ui.ree_mock(when)
+                nxt = ui.ree_mock(when + dt.timedelta(days=1))['included'][0]['attributes']['values']
+                both['included'][0]['attributes']['values'] += [{**v, 'value': 60 if v['datetime'][11:13] in ('02', '03', '04') else 140} for v in nxt]
+                page.route('https://apidatos.ree.es/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(both), headers={'access-control-allow-origin': '*'}))
             log, sp_log = [], []
             handler = new_script(log, when)
             if empty_agenda:
@@ -92,6 +98,8 @@ def main():
                 cards: [...q('#v5Cards').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
                 cardText: [...q('#v5Cards').children].filter((e) => vis(e)).map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 90)),
                 music: vis(q('#v5Music')), bars: document.querySelectorAll('.v5-bars i').length,
+                power: { cur: [...document.querySelectorAll('.v5-bars i')].findIndex((e) => e.classList.contains('cur')), none: document.querySelectorAll('.v5-bars i.none').length,
+                  axis: [...document.querySelectorAll('.v5-axis span')].map((e) => e.textContent), cheap: q('.v5-cheap')?.textContent },
                 end: q('.v5-action-end') ? 1 : 0, boat: !!q('#v5Sea .boat-art'),
                 boatHits: (() => { const b = q('#v5Sea .boat-art'); if (!b) return []; const r = b.getBoundingClientRect();
                   return [...document.querySelectorAll('#v5Sea p, #v5Sea p > *')].filter((e) => { const q2 = e.getBoundingClientRect();
@@ -137,6 +145,13 @@ def main():
         page.screenshot(path=str(OUT / 'v5-portrait.png'))
         r['portrait'] = look(page)
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # late at night with tomorrow's prices: the window carries on past midnight, now in the middle
+        ctx, page = open_page(dt.datetime(2026, 12, 9, 23, 13, tzinfo=TZ), prices_tomorrow=True)
+        page.screenshot(path=str(OUT / 'v5-late-prices.png'))
+        r['late'] = look(page)
+        r['late_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
 
         # no action line: the "Apuntar" button goes by the date
@@ -249,6 +264,9 @@ def main():
         r['auto_closed'],
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
+        r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'][:2] == ['3 h', 'ahora'],
+        r['late']['power']['cur'] == 11 and r['late']['power']['none'] == 0 and r['late']['power']['axis'] == ['12 h', 'ahora', '11 h']
+          and r['late']['power']['cheap'] == 'Más barata mañana 2–4 h',
         r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
         not any(r[k].get('boatHits') for k in r if isinstance(r[k], dict) and 'boatHits' in r[k]),  # the boat clear of the text
         r['noaction']['action'] is None and r['noaction']['mic'] == 'v5-mic pill in v5-date-row with icon',

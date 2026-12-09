@@ -318,8 +318,10 @@ const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 export function fetchPrices(now) {
   const today = ymd(now);
   return cached('prices', today, async () => {
+    // from yesterday (the moving bar looks 11 hours back) to tomorrow (out about 20:15)
+    const yesterday = new Date(now); yesterday.setDate(now.getDate() - 1);
     const tomorrow = new Date(now); tomorrow.setDate(now.getDate() + 1);
-    const p = new URLSearchParams({ start_date: `${today}T00:00`, end_date: `${ymd(tomorrow)}T23:59`, time_trunc: 'hour' });
+    const p = new URLSearchParams({ start_date: `${ymd(yesterday)}T00:00`, end_date: `${ymd(tomorrow)}T23:59`, time_trunc: 'hour' });
     return getJson(`https://apidatos.ree.es/es/datos/mercados/precios-mercados-tiempo-real?${p}`);
   });
 }

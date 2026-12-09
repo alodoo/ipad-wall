@@ -116,3 +116,25 @@ test('opened cards: an event in words, the agenda by days, electricity by day, t
   assert.equal(hours.length, 11); assert.equal(hours[0].time.getHours(), 9);
   assert.deepEqual([hours[3].wind, hours[3].gust, hours[3].wave, hours[3].sst], [8, 15, 0.6, 17]);
 });
+
+test('electricity as a moving window: now in the middle, across midnight', async () => {
+  const { priceWindow } = await import('../js/vistazo.js');
+  const day = (d, f) => Array.from({ length: 24 }, (_, h) => ({ time: at(h, 0, d), value: f(h) }));
+  const today = day(9, (h) => (h >= 13 && h < 16 ? 0.09 : h >= 19 && h < 22 ? 0.24 : 0.15));
+  const tomorrow = day(10, (h) => (h >= 2 && h < 5 ? 0.06 : 0.14));
+  // 23:13 with tomorrow's prices: 12:00 → 11:00 tomorrow, now in the middle (12th bar), midnight marked
+  let w = priceWindow([...today, ...tomorrow], at(23, 13));
+  assert.equal(w.bars.length, 24);
+  assert.equal(w.bars[0].time.getHours(), 12);
+  assert.equal(w.bars[11].cur, true); assert.equal(w.bars[11].time.getHours(), 23);
+  assert.equal(w.bars[23].time.getHours(), 11);
+  assert.equal(w.bars.filter((b) => b.midnight).length, 1);
+  assert.equal(w.cur.value, 0.15);
+  assert.equal(w.cheap.start.getHours(), 2); // tomorrow at 2
+  assert.equal(w.bars.filter((b) => b.past).length, 11);
+  // 14:20 without tomorrow's prices yet: the last two hours (after midnight) have none
+  w = priceWindow(today, at(14, 20));
+  assert.equal(w.bars[11].time.getHours(), 14);
+  assert.deepEqual(w.bars.filter((b) => b.value == null).map((b) => b.time.getHours()), [0, 1, 2]);
+  assert.equal(w.cheap.start.getHours(), 14);
+});
