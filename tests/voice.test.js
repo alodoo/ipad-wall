@@ -8,6 +8,26 @@ const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);
 const u = (s, t = now) => understand(s, t);
 const same = (a, b) => assert.equal(a?.toString(), b.toString());
 
+test('"ponme un recordatorio…", "dentro de 10 minutos", and midnight', () => {
+  const late = at(10, 0, 11);
+  let r = u('ponme un recordatorio para sacar la basura dentro de 10 minutos', late);
+  assert.equal(r.kind, 'recordatorio'); assert.equal(r.title, 'Sacar la basura'); same(r.when, at(10, 0, 21));
+  r = u('recuérdame que saque la basura dentro de 10 minutos', late);
+  assert.equal(r.title, 'Saque la basura'); same(r.when, at(10, 0, 21));
+  r = u('pon un aviso de sacar la basura dentro de diez minutos', late);
+  assert.equal(r.title, 'Sacar la basura'); same(r.when, at(10, 0, 21));
+  r = u('crea un recordatorio para llamar a Marta mañana a las 10');
+  assert.equal(r.title, 'Llamar a Marta'); same(r.when, at(10, 10));
+  r = u('recuérdame sacar la basura a las doce y media', late);
+  same(r.when, at(10, 0, 30)); // at night "las doce y media" is in 19 minutes
+  r = u('recuérdame sacar la basura a las doce y media', at(9, 23, 0));
+  same(r.when, at(10, 0, 30));
+  r = u('recuérdame llamar a papá a las doce');
+  same(r.when, at(10, 12)); // in the afternoon: tomorrow at noon
+  r = u('recuérdame llamar a papá a las doce', at(9, 10, 0));
+  same(r.when, at(9, 12));
+});
+
 test('reminders with a time: today, tonight, tomorrow', () => {
   let r = u('recuérdame sacar la basura esta noche a las nueve');
   assert.equal(r.kind, 'recordatorio'); assert.equal(r.title, 'Sacar la basura'); same(r.when, at(9, 21));

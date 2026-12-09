@@ -20,7 +20,7 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 // the words that say "remind me" and "write this down"; they are cut from what is kept
-const REMIND = /\b(?:recuerdame|recordarme|recuerda(?:me)?|avisame|avisa(?:me)?|acuerdate(?: de)?|no (?:me )?(?:dejes|olvides)(?: de)?|que no se me olvide|tengo que acordarme de)\b/g;
+const REMIND = /\b(?:(?:ponme|pon|pone|crea(?:me)?|hazme|haz|programa(?:me)?|anade|anademe|mete(?:me)?)\s+(?:un|una)\s+(?:recordatorio|aviso|alarma)(?:\s+(?:para|de|que))?|(?:un|una)\s+(?:recordatorio|aviso|alarma)\s+(?:para|de|que)|recuerdame|recordarme|recuerda(?:me)?|avisame|avisa(?:me)?|acuerdate(?: de)?|no (?:me )?(?:dejes|olvides)(?: de)?|que no se me olvide|tengo que acordarme de)\b/g;
 const GENERIC = /\b(?:apuntame|apunta(?:r)?|anademe|anade(?:lo|la|los|las)?|anadir|anota(?:r)?|ponme|pon(?:lo|la|los|las)?|poner|mete(?:lo|la|los|las)?|meter|incluye)\b/g;
 // shopping: "la (lista de la) compra", "la lista", "el súper" anywhere; or it starts with "compra", "hay que comprar",
 // "falta", "se ha acabado", "no queda", "necesito" (then not a verb: "necesito llamar…" is not shopping)
@@ -94,7 +94,13 @@ export function understand(said, now) {
     else if (part === 'mediodia' && h < 6) h += 12;
     else if (!part && h >= 1 && h <= 6) h += 12; // "a las 5": the afternoon, at home
     when = new Date(base); when.setHours(h % 24, minute, 0, 0);
-    if (!part && hour != null && hour < 12 && h === hour && day == null && when <= now) {
+    const late = now.getHours() >= 20 || now.getHours() < 6;
+    if (!part && hour === 12 && day == null && late) {
+      // "a las doce y media" said at night: half past midnight, not lunchtime
+      const night = new Date(now); night.setHours(0, minute, 0, 0);
+      if (night <= now) night.setDate(night.getDate() + 1);
+      when = night;
+    } else if (!part && hour != null && hour < 12 && h === hour && day == null && when <= now) {
       // "a las 9" said at 19:30: tonight; said at 22:00: tomorrow morning
       const later = new Date(when); later.setHours(h + 12);
       if (later > now) when = later; else when.setDate(when.getDate() + 1);
