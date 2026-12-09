@@ -14,6 +14,7 @@ import { sunAltitude, weekRow, airLine } from './horizon.js';
 import { actionFor } from './action.js';
 import { ti } from './tabler.js';
 import { eventIcon, tint, dayLine, hourCols } from './vistazo.js';
+import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -25,7 +26,7 @@ const MONTH = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'o
 const shortDate = (d) => `${WEEKDAY[d.getDay()]} ${d.getDate()} ${MONTH[d.getMonth()]}`;
 
 // the action line's icons, in Tabler's set
-const ACTION_ICON = { umbrella: 'umbrella', car: 'car', alert: 'alert-triangle', bolt: 'bolt', boat: 'sailboat', calendar: 'calendar-event', cart: 'shopping-cart', shirt: 'shirt', sun: 'sun' };
+const ACTION_ICON = { umbrella: 'umbrella', car: 'car', alert: 'alert-triangle', bolt: 'bolt', boat: 'sailboat', calendar: 'calendar-event', cart: 'shopping-cart', shirt: 'shirt', sun: 'sun', bell: 'bell' };
 const BTN = {
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5 9 12l9 7zM6 5h2v14H6z"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>',
@@ -103,8 +104,23 @@ export function createV5(ctx) {
     return air ? { kind: 'air', tone: 'soon', icon: 'sun', text: air } : null;
   }
 
+  // "Apuntar": a round button at the end of the action line when there is one, otherwise a pill by the date
+  function placeMic(action) {
+    const mic = $('v5Mic');
+    $('v5ActRow').hidden = !action;
+    const home = action ? $('v5ActRow') : root.querySelector('.v5-date-row');
+    if (mic.parentElement !== home) home.append(mic);
+    const mode = action ? 'round' : 'pill';
+    if (mic.dataset.mode !== mode) {
+      mic.dataset.mode = mode;
+      mic.className = `v5-mic ${mode}`;
+      mic.innerHTML = action ? ti('microphone') : `${ti('microphone')}<span>Apuntar</span>`;
+    }
+  }
+
   function renderAction(action) {
     const el = $('v5Action');
+    placeMic(action);
     el.hidden = !action;
     if (!action) { el.innerHTML = ''; return; }
     el.className = `v5-action tone-${action.tone}`;
@@ -353,6 +369,123 @@ export function createV5(ctx) {
     renderWeek(t);
   }
 
+  /* ---------- "Apuntar": say it, the wall keeps it ---------- */
+
+  const sheet = { rec: null, timer: 0, undo: null, busy: false };
+  const btn = (act, label, cls = '') => `<button type="button" class="v5-btn ${cls}" data-act="${act}">${label}</button>`;
+
+  function showSheet(state, body, buttons) {
+    clearTimeout(sheet.timer);
+    const icon = { listening: 'microphone', done: 'check', error: 'alert-triangle', typing: 'keyboard', busy: 'microphone' }[state];
+    $('v5Veil').hidden = false;
+    const el = $('v5Sheet');
+    el.hidden = false;
+    el.className = `v5-sheet is-${state}`;
+    el.innerHTML = `<span class="v5-sheet-icon">${ti(icon)}</span><div class="v5-sheet-body">${body}</div><div class="v5-sheet-btns">${buttons}</div>`;
+  }
+
+  function closeSheet() {
+    clearTimeout(sheet.timer);
+    if (sheet.rec) { const r = sheet.rec; sheet.rec = null; r.onend = r.onerror = r.onresult = null; try { r.abort(); } catch { /* gone */ } }
+    sheet.busy = false;
+    $('v5Veil').hidden = true;
+    $('v5Sheet').hidden = true;
+  }
+
+  function listen() {
+    if (!scriptUrl()) { showSheet('error', '<p class="v5-sheet-big">Conecta tu calendario en Ajustes para poder apuntar.</p>', btn('close', 'Cerrar')); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    try { rec = SR ? new SR() : null; } catch { rec = null; }
+    if (!rec) { typeIt(); return; }
+    sheet.rec = rec;
+    let heard = '', final = '', failed = false;
+    rec.lang = 'es-ES';
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    showSheet('listening', '<p class="v5-sheet-lead">Te escucho…</p><p class="v5-sheet-big" id="v5Heard">Di por ejemplo «recuérdame sacar la basura a las nueve»</p>',
+      btn('type', 'Escribir') + btn('close', 'Cancelar'));
+    rec.onresult = (e) => {
+      heard = [...e.results].map((r) => r[0].transcript).join('');
+      const h = $('v5Heard'); if (h) { h.textContent = `«${heard}»`; h.classList.add('said'); }
+      if (e.results[e.results.length - 1].isFinal) final = heard;
+    };
+    rec.onerror = (e) => {
+      failed = true;
+      if (e.error === 'aborted') return;
+      if (e.error === 'no-speech') nothingHeard();
+      else typeIt('Aquí no puedo usar el micrófono: escríbelo, o toca el micro del teclado y díctalo.');
+    };
+    rec.onend = () => {
+      if (sheet.rec !== rec) return;
+      sheet.rec = null;
+      if (failed) return;
+      const s = (final || heard).trim();
+      if (s) keep(s); else nothingHeard();
+    };
+    try { rec.start(); } catch { sheet.rec = null; typeIt(); return; }
+    sheet.timer = setTimeout(() => { try { rec.stop(); } catch { /* gone */ } }, 12000);
+  }
+
+  function nothingHeard() {
+    showSheet('error', '<p class="v5-sheet-big">No te he oído.</p>', btn('again', 'Otra vez', 'primary') + btn('type', 'Escribir') + btn('close', 'Cerrar'));
+  }
+
+  function typeIt(note = 'Escríbelo, o toca el micro del teclado y díctalo.') {
+    if (sheet.rec) { const r = sheet.rec; sheet.rec = null; try { r.abort(); } catch { /* gone */ } }
+    showSheet('typing', `<p class="v5-sheet-lead">${esc(note)}</p><input class="v5-type" id="v5Type" type="text" enterkeyhint="done" autocomplete="off" placeholder="recuérdame sacar la basura a las nueve">`,
+      btn('save', 'Guardar', 'primary') + btn('close', 'Cancelar'));
+    const input = $('v5Type');
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (input.value.trim()) keep(input.value.trim()); } });
+    setTimeout(() => input.focus(), 50);
+  }
+
+  async function keep(said) {
+    if (sheet.busy) return;
+    sheet.busy = true;
+    const it = understand(said, now());
+    showSheet('busy', `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">«${esc(said)}»</p><p class="v5-sheet-got">Guardando…</p>`, '');
+    let r = { ok: false };
+    try { r = await saveSaid(scriptUrl(), it); } catch { r = { ok: false }; }
+    sheet.busy = false;
+    if (!r.ok) {
+      showSheet('error', `<p class="v5-sheet-big">${r.old ? 'Para los recordatorios con hora hace falta poner el script nuevo (docs/calendario.md).' : 'No he podido guardarlo.'}</p>`,
+        btn('again', 'Otra vez', 'primary') + btn('close', 'Cerrar'));
+      return;
+    }
+    sheet.undo = r.undo;
+    const got = it.kind === 'recordatorio' ? `Recordatorio <i>${esc(whenText(it.when, now()))} · ${esc(it.title)}</i>`
+      : it.kind === 'compra' ? `En Compra <i>${esc(it.items.join(', '))}</i>` : `En Pared <i>${esc(it.title)}</i>`;
+    showSheet('done', `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">«${esc(said)}»</p><p class="v5-sheet-got">${got}</p>`,
+      (r.undo ? btn('undo', 'Deshacer') : '') + btn('close', 'Listo', 'primary'));
+    if (it.kind === 'recordatorio') ctx.refreshAgenda?.(); else v2?.refreshTasks?.();
+    sheet.timer = setTimeout(closeSheet, 9000);
+  }
+
+  async function undoIt() {
+    if (!sheet.undo || sheet.busy) return;
+    sheet.busy = true;
+    const u = sheet.undo;
+    sheet.undo = null;
+    showSheet('busy', '<p class="v5-sheet-big">Quitando…</p>', '');
+    let ok = false;
+    try { ok = await undoSaid(scriptUrl(), u); } catch { ok = false; }
+    sheet.busy = false;
+    showSheet(ok ? 'done' : 'error', `<p class="v5-sheet-big">${ok ? 'Quitado.' : 'No se ha podido quitar.'}</p>`, btn('close', 'Cerrar'));
+    if (u.kind === 'evento') ctx.refreshAgenda?.(); else v2?.refreshTasks?.();
+    sheet.timer = setTimeout(closeSheet, 2500);
+  }
+
+  function onSheetTap(e) {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'close') closeSheet();
+    else if (act === 'again') listen();
+    else if (act === 'type') typeIt();
+    else if (act === 'undo') undoIt();
+    else if (act === 'save') { const v = $('v5Type')?.value.trim(); if (v) keep(v); }
+  }
+
   /* ---------- drawing ---------- */
 
   function draw() {
@@ -377,6 +510,9 @@ export function createV5(ctx) {
   }
 
   root.addEventListener('click', (e) => {
+    if (e.target.closest('#v5Sheet')) { onSheetTap(e); return; }
+    if (e.target.closest('#v5Veil')) { if (!sheet.busy) closeSheet(); return; }
+    if (e.target.closest('#v5Mic')) { listen(); return; }
     const btn = e.target.closest('#v5Music button[data-act]');
     if (btn) { v2?.musicAction(btn.dataset.act); return; }
     if (e.target.closest('#v5Lists')) { onListTap(e); return; }

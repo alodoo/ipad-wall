@@ -59,6 +59,10 @@ export function actionFor({ t, forecast: f = null, warnings = [], next = null, p
     return { kind: 'go', tone: 'soon', icon: wet ? 'umbrella' : 'car', text: `Sal a las ${at} · ${wet ? 'coge paraguas' : drive}` };
   }
 
+  // a reminder (a short event, like the ones the wall's "Apuntar" button makes) from 10 minutes before to 15 after
+  const due = events.find((e) => !e.allDay && e.end - e.start <= 30 * 60000 && e.start - t <= 10 * 60000 && t - e.start <= 15 * 60000);
+  if (due) return { kind: 'reminder', tone: 'soon', icon: 'bell', text: due.title };
+
   const mild = warnings.find((w) => w.rank === 2 && !w.coastal && soon(w, 6));
   if (mild) return { kind: 'warning', tone: 'soon', icon: 'alert', text: warningText(mild, t) };
 
@@ -119,5 +123,6 @@ const ICONS = {
   calendar: wrap('<rect x="5" y="7" width="22" height="20" rx="2.5"/><path d="M5 13h22M11 4v6M21 4v6"/>'),
   cart: wrap('<path d="M3 5h4l3 15h14l3-10H8.5"/><circle cx="12" cy="25.5" r="1.8"/><circle cx="22" cy="25.5" r="1.8"/>'),
   shirt: wrap('<path d="M11 4 5 7l-2 7 4 1.5V28h18V15.5L29 14l-2-7-6-3a5 5 0 0 1-10 0z"/>'),
+  bell: wrap('<path d="M13 25a3 3 0 0 0 6 0"/><path d="M8 22h16c-1.6-1.6-2.4-3.6-2.4-6v-2.6A5.6 5.6 0 0 0 16 7.8a5.6 5.6 0 0 0-5.6 5.6V16c0 2.4-.8 4.4-2.4 6z"/><path d="M16 4.5v3.3"/>'),
 };
 export const actionIcon = (name) => ICONS[name] ?? '';

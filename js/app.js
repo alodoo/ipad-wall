@@ -1089,7 +1089,7 @@ const v2 = LAYOUT_V2 ? createV2({
 }) : null;
 if (v2) hooks.nightMusic = v2.nightMusicHtml;
 if (LAYOUT_V3) {
-  const opts = { $, state, now, v2, marina, isDark: () => !$('night').hidden, glance: LAYOUT_V4 };
+  const opts = { $, state, now, v2, marina, isDark: () => !$('night').hidden, glance: LAYOUT_V4, refreshAgenda: () => safe(refreshAgenda) };
   v3 = LAYOUT_V5 ? createV5(opts) : createV3(opts);
 }
 

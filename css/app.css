@@ -1105,6 +1105,36 @@ body.is-v5 .v5.dark {
 .v5-action.tone-good { background: var(--good-bg); color: var(--good-ink); }
 .v5-action.tone-rain { background: var(--rainbg); color: var(--rain-ink); }
 
+/* "Apuntar": round at the end of the action line, a pill by the date when there is no line */
+.v5-actrow { display: flex; align-items: center; gap: 14px; }
+.v5-actrow .v5-action { flex: 1; }
+.v5-mic { border: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: var(--ink); color: var(--bg); cursor: pointer; flex: none; }
+.v5-mic svg { display: block; }
+.v5-mic.round { width: 62px; height: 62px; border-radius: 50%; }
+.v5-mic.round svg { width: 30px; height: 30px; }
+.v5-mic.pill { height: 40px; gap: 7px; padding: 0 16px 0 12px; border-radius: 20px; font: 600 18px 'Archivo', system-ui, sans-serif; font-stretch: 94%; }
+.v5-mic.pill svg { width: 22px; height: 22px; }
+.v5-veil { position: absolute; inset: 0; z-index: 8; background: rgba(0, 0, 0, 0.3); }
+.v5-sheet { position: absolute; left: 30px; right: 30px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 9; display: grid; grid-template-columns: 72px minmax(0, 1fr) auto;
+  column-gap: 20px; align-items: center; padding: 22px 26px; border-radius: 22px; background: var(--bg); color: var(--ink); box-shadow: 0 12px 44px rgba(0, 0, 0, 0.28); }
+.v5-sheet-icon { width: 72px; height: 72px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--plain-bg); color: var(--plain-ink); }
+.v5-sheet-icon svg { width: 36px; height: 36px; }
+.v5-sheet.is-listening .v5-sheet-icon { background: var(--now-bg); color: var(--now-ink); animation: v5-pulse 1.4s ease-out infinite; }
+.v5-sheet.is-done .v5-sheet-icon { background: var(--good-bg); color: var(--good-ink); }
+.v5-sheet.is-error .v5-sheet-icon { background: var(--soon-bg); color: var(--soon-ink); }
+@keyframes v5-pulse { 0% { box-shadow: 0 0 0 0 rgba(226, 75, 74, 0.45); } 70% { box-shadow: 0 0 0 20px rgba(226, 75, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(226, 75, 74, 0); } }
+.v5-sheet-body { min-width: 0; }
+.v5-sheet-lead { font-size: 18px; color: var(--soft); }
+.v5-sheet-big { font-size: 25px; font-weight: 600; line-height: 1.25; margin-top: 2px !important; }
+.v5-sheet-big:not(.said) { color: var(--ink); }
+#v5Heard:not(.said) { color: var(--soft); font-weight: 500; font-size: 21px; }
+.v5-sheet-got { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px !important; font-size: 20px; font-weight: 600; color: var(--good-ink); }
+.v5-sheet-got i { font-style: normal; padding: 4px 12px; border-radius: 10px; background: var(--good-bg); }
+.v5-sheet-btns { display: flex; gap: 10px; }
+.v5-btn { height: 52px; padding: 0 22px; border-radius: 26px; border: 2px solid var(--faint); background: transparent; color: var(--ink); font: 600 19px 'Archivo', system-ui, sans-serif; font-stretch: 94%; cursor: pointer; }
+.v5-btn.primary { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.v5-type { width: 100%; box-sizing: border-box; margin-top: 8px; font: 500 24px 'Archivo', system-ui, sans-serif; padding: 10px 14px; border-radius: 14px; border: 2px solid var(--faint); background: var(--panel); color: var(--ink); }
+
 /* the weather every 2 hours */
 .v5-hours { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
 .v5-hour { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 0 3px; border-radius: 14px; }

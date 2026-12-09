@@ -33,6 +33,10 @@ const P = {
   'shirt': '<path d="M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0"/>',
   'sun': '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/> <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/>',
   'microphone': '<path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/> <path d="M5 10a7 7 0 0 0 14 0"/> <path d="M8 21l8 0"/> <path d="M12 17l0 4"/>',
+  'bell': '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/> <path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
+  'keyboard': '<path d="M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8"/> <path d="M6 10l0 .01"/> <path d="M10 10l0 .01"/> <path d="M14 10l0 .01"/> <path d="M18 10l0 .01"/> <path d="M6 14l0 .01"/> <path d="M18 14l0 .01"/> <path d="M10 14l4 .01"/>',
+  'x': '<path d="M18 6l-12 12"/> <path d="M6 6l12 12"/>',
+  'check': '<path d="M5 12l5 5l10 -10"/>',
 };
 
 /** The icon as inline SVG (stroke in currentColor), or '' if it is not in this set. */

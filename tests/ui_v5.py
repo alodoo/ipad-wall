@@ -25,14 +25,21 @@ def main():
         browser = p.chromium.launch()
 
         def open_page(when, layout='?layout=v5', warnings=False, viewport=(1080, 810), path='app.html', music=True,
-                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None):
+                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
             page.on('console', lambda m: m.type == 'error' and 'status of 401' not in m.text and errors.append(f'{when:%H:%M} {layout}: {m.text}'))
             page.on('pageerror', lambda e: errors.append(f'{when:%H:%M} {layout}: {e}'))
             page.clock.set_fixed_time(when)
-            page.add_init_script(f"localStorage.setItem('ipad-wall:settings', JSON.stringify({{calendarUrl: '{CAL_URL}'}}));")
+            settings = {'calendarUrl': CAL_URL, **({'cards': cards} if cards else {})}
+            page.add_init_script(f"localStorage.setItem('ipad-wall:settings', {json.dumps(json.dumps(settings))});")
+            if speech == 'none':  # no speech recognition: the panel asks to type (or dictate with the keyboard)
+                page.add_init_script("delete window.webkitSpeechRecognition; delete window.SpeechRecognition;")
+            elif speech:  # a pretend recogniser that "hears" the given words
+                page.add_init_script('''window.SpeechRecognition = class { start() { setTimeout(() => {
+                    const r = [{ 0: { transcript: %s }, isFinal: true, length: 1 }];
+                    this.onresult?.({ results: r }); this.onend?.(); }, 300); } stop() {} abort() {} };''' % json.dumps(speech))
             mock_routes(page, when, code=code, rain_in_min=rain_in_min)
             log, sp_log = [], []
             handler = new_script(log, when)
@@ -42,6 +49,13 @@ def main():
                 handler.lists['compra'].clear(); handler.lists['pared'].clear()
 
             def script(route):
+                url = route.request.url
+                for key, body in (('recuerda=', {'ok': True, 'id': 'ev123@google.com'}), ('deshaz=', {'ok': True}),
+                                  ('apunta=', {'ok': True, 'apuntado': ['x'], 'ids': ['t1', 't2']})):
+                    if key in url:
+                        if calls is not None:
+                            calls.append(url.split('?', 1)[1])
+                        return route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'access-control-allow-origin': '*'})
                 if not warnings and 'avisos=' in route.request.url:
                     return route.fulfill(status=200, content_type='application/json', body=json.dumps({'avisos': []}),
                                          headers={'access-control-allow-origin': '*'})
@@ -77,6 +91,7 @@ def main():
                 cards: [...q('#v5Cards').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
                 cardText: [...q('#v5Cards').children].filter((e) => vis(e)).map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 90)),
                 music: vis(q('#v5Music')), bars: document.querySelectorAll('.v5-bars i').length,
+                mic: q('#v5Mic').className + ' in ' + q('#v5Mic').parentElement.className + (q('#v5Mic svg') ? ' with icon' : ''),
                 wdays: [...document.querySelectorAll('.v5-wday-name')].map((e) => e.textContent),
                 sun: [...document.querySelectorAll('.v5-sunmark')].filter((e) => vis(e)).map((e) => e.textContent.trim()), light: !!q('.v5-rail-light'),
               }; }""")
@@ -116,6 +131,41 @@ def main():
         page.screenshot(path=str(OUT / 'v5-portrait.png'))
         r['portrait'] = look(page)
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # no action line: the "Apuntar" button goes by the date
+        ctx, page = open_page(dt.datetime(2026, 12, 9, 21, 10, tzinfo=TZ), empty_agenda=True, empty_lists=True,
+                              cards={'prices': False, 'boat': False, 'air': False})
+        page.screenshot(path=str(OUT / 'v5-no-action.png'))
+        r['noaction'] = look(page)
+        r['noaction_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # "Apuntar": spoken (a pretend recogniser), understood, kept in the calendar, undone
+        calls = []
+        ctx, page = open_page(moments['afternoon'], speech='recuérdame sacar la basura esta noche a las nueve', calls=calls)
+        page.click('#v5Mic')
+        page.wait_for_selector('.v5-sheet.is-done', timeout=8000)
+        page.screenshot(path=str(OUT / 'v5-apuntar.png'))
+        r['said'] = page.inner_text('#v5Sheet').replace('\n', ' ')
+        page.click('#v5Sheet [data-act="undo"]')
+        page.wait_for_timeout(800)
+        r['undone'] = page.inner_text('#v5Sheet')
+        r['calls'] = list(calls)
+        ctx.close()
+
+        # no recogniser: type it (the iPad keyboard's microphone dictates); shopping goes to Compra
+        calls2 = []
+        ctx, page = open_page(moments['afternoon'], speech='none', calls=calls2)
+        page.click('#v5Mic')
+        page.wait_for_selector('#v5Type', timeout=4000)
+        page.fill('#v5Type', 'compra leche y pan')
+        page.click('#v5Sheet [data-act="save"]')
+        page.wait_for_selector('.v5-sheet.is-done', timeout=8000)
+        r['typed'] = page.inner_text('#v5Sheet').replace('\n', ' ')
+        r['calls2'] = list(calls2)
+        page.click('#v5Sheet [data-act="close"]')
+        r['closed'] = page.evaluate("document.getElementById('v5Sheet').hidden")
         ctx.close()
 
         # a tap on a shopping item ticks it off
@@ -160,6 +210,12 @@ def main():
         'Aviso' in (r['warning']['action'] or ''),
         not any(r[k] for k in r if k.endswith('_problems')),
         r['ticked'] == ['Pan', 'Llamar al fontanero'],
+        r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
+        r['noaction']['action'] is None and r['noaction']['mic'] == 'v5-mic pill in v5-date-row with icon',
+        'Hoy 21:00 · Sacar la basura' in r['said'] and 'Quitado' in r['undone'],
+        any(c.startswith('recuerda=Sacar%20la%20basura&inicio=2026-12-09T20%3A00') for c in r['calls']),
+        any(c.startswith('deshaz=evento&id=ev123') for c in r['calls']),
+        'En Compra Leche, Pan' in r['typed'] and r['calls2'] == ['apunta=compra&texto=Leche%2C%20Pan'] and r['closed'],
         r['try_on'] and r['try_off'],
         not errors,
     ])

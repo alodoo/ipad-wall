@@ -24,7 +24,9 @@ por defecto. Checks: `tests/ui_v4.py` y `tests/action.test.js`.
 arriba abajo: hora, próximo evento y tiempo ahora; la frase de lo que toca hacer; el tiempo cada 2 horas (las de
 lluvia en azul); el día como una línea con los eventos en círculos (icono según el título, color del calendario); la
 luz como semáforo y la música; y cuatro tarjetas: agenda de los próximos días, listas, mar y próximos días. Se pone
-oscuro después de la puesta de sol. Se activa en Ajustes › **Versión de prueba** › Vistazo, o con
+oscuro después de la puesta de sol. Tiene un botón **Apuntar** para decir recordatorios, compra o notas
+(reglas en `js/voice.js`; hace falta el script nuevo, ver `docs/calendario.md`). Se activa en Ajustes ›
+**Versión de prueba** › Vistazo, o con
 `app.html?layout=v5`. Checks: `tests/ui_v5.py` y `tests/vistazo.test.js`. Iconos de Tabler (MIT) en `js/tabler.js`.
 
 ## Cómo funciona

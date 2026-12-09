@@ -8,6 +8,8 @@
 //   ?apunta=compra|pared&texto=…      añade (lo usan los atajos de Siri; en compra, "leche, pan y huevos" son 3)
 //   ?hecho=<id>&lista=compra|pared    tacha
 //   ?viaje=1&desde=lat,lon            minutos en coche hasta el próximo evento con lugar (24 h)
+//   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
+//   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
 //   ?spotify=conectar                 abre el permiso de Spotify (una vez); ?spotify=token da un token de 1 h
 //   Spotify necesita SPOTIFY_ID y SPOTIFY_SECRET en las propiedades del script (los pega el usuario).
 // Pégalo en https://script.google.com y publícalo como "Aplicación web" (ver docs/calendario.md).
@@ -25,6 +27,8 @@ function doGet(e) {
   if (p.tareas) return json(intenta(tareas));
   if (p.apunta) return json(intenta(() => apunta(p.apunta, p.texto)));
   if (p.hecho) return json(intenta(() => hecho(p.lista, p.hecho)));
+  if (p.recuerda) return json(intenta(() => recuerda(p.recuerda, p.inicio)));
+  if (p.deshaz) return json(intenta(() => deshaz(p.deshaz, p.id)));
   if (p.viaje) return json(intenta(() => viaje(p.desde)));
   if (p.radar) return json(radar(p.radar));
   return json(p.avisos ? avisos(p.avisos) : eventos());
@@ -187,8 +191,34 @@ function apunta(clave, texto) {
   const cosas = clave === 'compra'
     ? limpio.split(/\s*,\s*|\s+y\s+/i).map((t) => t.trim()).filter(Boolean)
     : [limpio];
-  conLista(clave, (id) => cosas.forEach((c) => Tasks.Tasks.insert({ title: c.charAt(0).toUpperCase() + c.slice(1) }, id)));
-  return { ok: true, apuntado: cosas };
+  const ids = [];
+  conLista(clave, (id) => cosas.forEach((c) => ids.push(Tasks.Tasks.insert({ title: c.charAt(0).toUpperCase() + c.slice(1) }, id).id)));
+  return { ok: true, apuntado: cosas, ids: ids };
+}
+
+/* ---------- Apuntar por voz desde la pared: recordatorios con hora, y deshacer ---------- */
+
+function recuerda(titulo, inicio) {
+  const limpio = String(titulo || '').trim().slice(0, 120);
+  const cuando = new Date(inicio);
+  if (!limpio || isNaN(cuando.getTime())) return { error: 'sin-texto-o-hora' };
+  const ev = CalendarApp.getDefaultCalendar().createEvent(limpio, cuando, new Date(cuando.getTime() + 15 * 60 * 1000),
+    { description: 'Apuntado desde la pared' });
+  ev.removeAllReminders();
+  ev.addPopupReminder(0); // el aviso del móvil, justo a esa hora
+  return { ok: true, id: ev.getId(), inicio: cuando.toISOString() };
+}
+
+function deshaz(tipo, id) {
+  if (!id) return { error: 'sin-id' };
+  if (tipo === 'evento') {
+    const ev = CalendarApp.getEventById(id);
+    if (ev) ev.deleteEvent();
+    return { ok: true };
+  }
+  if (!LISTAS[tipo]) return { error: 'lista-desconocida' };
+  conLista(tipo, (lista) => Tasks.Tasks.remove(lista, id));
+  return { ok: true };
 }
 
 function hecho(clave, idTarea) {

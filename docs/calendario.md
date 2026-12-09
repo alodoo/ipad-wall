@@ -71,3 +71,29 @@ Para apuntar con la voz: [siri.md](siri.md).
 
 Con la URL del script también se pueden leer y tachar tus listas y manejar tu Spotify, otra razón para no
 compartirla.
+
+## Apuntar hablando (Vistazo, prueba)
+
+En el diseño de prueba **Vistazo** hay un botón **Apuntar**: redondo, al final de la frase de acción, o junto a
+la fecha cuando no hay frase. Lo tocas y dices lo que sea; la pared lo entiende con reglas (sin servicios de pago):
+
+- «recuérdame sacar la basura esta noche a las nueve» → un recordatorio en tu calendario principal, hoy a las 21:00,
+  con aviso en el móvil a esa hora. Sale en la línea del día y, a esa hora, en la frase de acción.
+- «compra leche, pan y huevos» o «añade leche a la compra» → en **Compra**.
+- «recuérdame llamar al fontanero» (sin hora) o «pon en la pared …» → en **Pared**.
+
+Después de guardar enseña lo que ha entendido, con **Deshacer** unos segundos.
+
+Si el iPad no deja usar el reconocimiento de voz desde el icono de la pantalla de inicio, sale un cuadro de texto:
+toca el micro del teclado y díctalo.
+
+**Hay que poner el script nuevo una vez** (los recordatorios con hora y el deshacer van en él):
+
+1. Abre [`pared-calendario.gs`](pared-calendario.gs), copia todo y pégalo en tu script *Pared calendario* en
+   <https://script.google.com> (borra lo que había). Guarda.
+2. **Implementar › Gestionar implementaciones** › el lápiz › Versión: **Nueva versión** › **Implementar**.
+   La URL no cambia.
+3. Si Google pide permisos nuevos al probarlo, acéptalos (**Configuración avanzada › Ir a Pared calendario ›
+   Permitir**). Para crear eventos usa el mismo permiso de calendario que ya tenía.
+
+Sin el script nuevo, Compra y Pared funcionan igual (sin deshacer), y los recordatorios con hora avisan de que falta.

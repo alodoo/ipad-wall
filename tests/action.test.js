@@ -93,6 +93,15 @@ test('evenings: a good sea tomorrow, tomorrow\'s rain, the shopping', () => {
   assert.equal(actionFor({ t: at(17), forecast: forecast(at(17)), lists: { compra: [{ title: 'Leche' }, { title: 'Pan' }] } }).text, 'Compra pendiente: leche y pan');
 });
 
+test('a reminder shows from 10 minutes before until 15 after', () => {
+  const t = at(20, 55);
+  const events = [event(at(21, 0), 15, 'Sacar la basura'), event(at(22, 0), 120, 'Película')];
+  assert.deepEqual(actionFor({ t, forecast: forecast(t), events }), { kind: 'reminder', tone: 'soon', icon: 'bell', text: 'Sacar la basura' });
+  assert.equal(actionFor({ t: at(21, 14), forecast: forecast(at(21, 14)), events }).text, 'Sacar la basura');
+  assert.equal(actionFor({ t: at(20, 40), forecast: forecast(at(20, 40)), events }), null);
+  assert.equal(actionFor({ t: at(21, 50), forecast: forecast(at(21, 50)), events }), null); // a long event is not a reminder
+});
+
 test('later today: when to leave, within 3 hours', () => {
   const t = at(15, 0), ev = event(at(17, 30), 90, 'Pádel');
   const next = { ev, go: { state: 'later', text: '25 min en coche · sal a las 17:00' } };
