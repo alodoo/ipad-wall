@@ -17,8 +17,15 @@ Pantalla de pared para un iPad que está siempre enchufado: reloj, tiempo (con a
 próximo evento, el tiempo por horas y los próximos cinco días en grande, y abajo las cuatro tarjetas siempre en el
 mismo orden (agenda, compra, mar, luz). Si la agenda y las listas están vacías comparten una tarjeta pequeña y el
 mar y la luz se hacen más grandes. Se activa en
-Ajustes › **Versión de prueba**, que lo guarda en el iPad, o con `app.html?layout=v4`. Horizonte sigue siendo la pared
+Ajustes › **Versión de prueba** › Horizonte de lejos, que lo guarda en el iPad, o con `app.html?layout=v4`. Horizonte sigue siendo la pared
 por defecto. Checks: `tests/ui_v4.py` y `tests/action.test.js`.
+
+**Vistazo** (desde el 9 de diciembre de 2026): un tablero claro, sin el cielo, que se entiende de un vistazo. De
+arriba abajo: hora, próximo evento y tiempo ahora; la frase de lo que toca hacer; el tiempo cada 2 horas (las de
+lluvia en azul); el día como una línea con los eventos en círculos (icono según el título, color del calendario); la
+luz como semáforo y la música; y cuatro tarjetas: agenda de los próximos días, listas, mar y próximos días. Se pone
+oscuro después de la puesta de sol. Se activa en Ajustes › **Versión de prueba** › Vistazo, o con
+`app.html?layout=v5`. Checks: `tests/ui_v5.py` y `tests/vistazo.test.js`. Iconos de Tabler (MIT) en `js/tabler.js`.
 
 ## Cómo funciona
 

@@ -145,11 +145,10 @@ def main():
         # chosen in Ajustes inside the installed app: kept on the iPad, no ?layout in the address
         ctx, page, _ = open_page(moments['morning'], layout='', path='index.html')
         page.wait_for_timeout(1500)
-        page.frames[1].evaluate("document.getElementById('trySwitch').click()")
+        page.frames[1].evaluate("document.querySelector('#tryRow [data-try=\"v4\"]').click()")
         page.wait_for_timeout(4000)
         r['try_on'] = page.frames[-1].evaluate("document.getElementById('v3').classList.contains('v4')")
-        r['try_label'] = page.frames[-1].evaluate("document.getElementById('trySwitch').textContent")
-        page.frames[-1].evaluate("document.getElementById('trySwitch').click()")
+        page.frames[-1].evaluate("document.querySelector('#tryRow [data-try=\"\"]').click()")
         page.wait_for_timeout(4000)
         r['try_off'] = page.frames[-1].evaluate("document.getElementById('v3').classList.contains('v4')")
         ctx.close()
