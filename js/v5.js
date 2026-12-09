@@ -300,8 +300,8 @@ export function createV5(ctx) {
   function renderSea(t) {
     const el = $('v5Sea');
     const warns = parseWarnings(state.warnings.json, t);
-    // only on Fridays and Saturdays from March to October: the days before a day to go sailing
-    const s = on().boat && sailingDay(t) ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
+    // the card every day; only the action line keeps the sea for Fridays and Saturdays, March to October
+    const s = on().boat ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
     el.hidden = !s;
     if (!s) { el.innerHTML = ''; return; }
     const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);

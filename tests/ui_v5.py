@@ -199,15 +199,16 @@ def main():
         'Sal' in (r['morning']['action'] or '') and 'tone-soon' in r['morning']['actionCls'],
         r['morning']['hours'][0] == 'Ahora' and len(r['morning']['hours']) == 8 and any(h.endswith('*') for h in r['morning']['hours']),
         r['morning']['icons'] >= 2 and r['morning']['day'] == 'Hoy' and r['morning']['bars'] == 24,
-        r['morning']['cards'] == ['v5Agenda', 'v5Lists', 'v5Week'] and r['morning']['music'],  # Wednesday, December: no sea
+        r['morning']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and r['morning']['music'],  # the sea card every day
         r['friday']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and 'Rachas' in r['friday']['cardText'][2],
+        all('Rachas' in r[k]['cardText'][-2] for k in ('empty-both', 'empty-agenda', 'empty-lists', 'afternoon')),  # with its detail
         len(r['morning']['wdays']) == 6 and r['morning']['wdays'][0] == 'Jue' and len(r['afternoon']['wdays']) == 6,
         r['morning']['light'] and r['morning']['sun'] == ['08:01', '17:52'] and r['evening']['sun'] == ['08:01', '17:52'],
         r['evening']['dark'] and r['evening']['day'] == 'Mañana' and r['evening']['pills'] == ['Mañana: Cumple Ana'],
         all(r[k]['lists'] == ['Leche', 'Pan', 'Llamar al fontanero'] for k in ('morning', 'afternoon', 'evening')),
-        r['empty-both']['cards'] == ['v5Agenda', 'v5Week'] and 'Agenda y listas' in r['empty-both']['cardText'][0],
-        r['empty-agenda']['cards'] == ['v5Lists', 'v5Week'],
-        r['empty-lists']['cards'] == ['v5Agenda', 'v5Week'],
+        r['empty-both']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'] and 'Agenda y listas' in r['empty-both']['cardText'][0],
+        r['empty-agenda']['cards'] == ['v5Lists', 'v5Sea', 'v5Week'],
+        r['empty-lists']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'],
         'Aviso' in (r['warning']['action'] or ''),
         not any(r[k] for k in r if k.endswith('_problems')),
         r['ticked'] == ['Pan', 'Llamar al fontanero'],
