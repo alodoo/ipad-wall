@@ -976,18 +976,31 @@ body.is-v3 .not-v3 { display: none; } /* settings for things Horizonte does not 
 .v3.v4 .v4-action.tone-good .v4-action-icon { color: var(--green); }
 
 /* the horizon, readable from the sofa */
-.v3.v4 .v3-s-temp { font-size: 23px; font-weight: 600; }
+.v3.v4 .v3-s-temp { font-size: 30px; font-weight: 600; }
 .v3.v4 .v3-s-hour { font-size: 24px; }
 .v3.v4 .v3-s-now { font-size: 24px; }
 .v3.v4 .v3-s-rain { font-size: 16px; }
 .v3.v4 .v3-s-rise, .v3.v4 .v3-s-set { font-size: 18px; }
 .v3.v4 .v3-s-vis, .v3.v4 .v3-s-moon { font-size: 15px; }
 
-/* the week only in the afternoon; in the morning the columns move up */
-.v3.v4[data-mode="manana"] .v3-week { display: none; }
-.v3.v4[data-mode="manana"] .v3-cols { top: calc(var(--hz) + 72px); }
-.v3.v4 .v3-week { top: calc(var(--hz) + 64px); }
-.v3.v4 .v3-cols { top: calc(var(--hz) + 112px); padding-top: 12px; }
+/* the next five days, all day, bigger */
+.v3.v4 .v3-week { top: calc(var(--hz) + 64px); grid-template-columns: repeat(5, 1fr); }
+.v3.v4 .v3-day { font-size: 24px; gap: 10px; padding-left: 16px; }
+.v3.v4 .v3-day-name { width: 54px; }
+.v3.v4 .v3-day svg { width: 34px; height: 34px; }
+.v3.v4 .v3-day-t { line-height: 1.08; }
+.v3.v4 .v3-day-t .v3-min { font-size: 20px; }
+.v3.v4 .v3-day-t .v3-p { font-size: 16px; }
+.v3.v4 .v3-cols { top: calc(var(--hz) + 120px); padding-top: 10px; }
+
+/* an empty agenda and empty lists share one card: the sea and the electricity grow */
+.v3.v4 .v4-none { margin-top: 10px; font-weight: 500; }
+.v3.v4 .v3-cols.roomy #v3Sea h3, .v3.v4 .v3-cols.roomy #v3Power h3 { font-size: 18px; }
+.v3.v4 .v3-cols.roomy .v3-verdict { font-size: 28px; }
+.v3.v4 .v3-cols.roomy .v3-detail, .v3.v4 .v3-cols.roomy .v3-lights { font-size: 19px; }
+.v3.v4 .v3-cols.roomy .v3-price b { font-size: 30px; }
+.v3.v4 .v3-cols.roomy .v3-bars { height: 44px; }
+.v3.v4 .v3-cols.roomy .v3-cheap { font-size: 18px; }
 
 /* up close: a little bigger than Horizonte, with fewer columns */
 .v3.v4 .v3-col h3 { font-size: 17px; margin-bottom: 6px; }
@@ -1016,7 +1029,12 @@ body.is-v3 .not-v3 { display: none; } /* settings for things Horizonte does not 
 .v3.v4.portrait .v3-clock { font-size: 132px; }
 .v3.v4.portrait .v3-right { width: 360px; }
 .v3.v4.portrait .v3-next-main { font-size: 32px; }
-.v3.v4.portrait .v3-cols { top: calc(var(--hz) + 150px); }
-.v3.v4.portrait[data-mode="manana"] .v3-cols { top: calc(var(--hz) + 80px); }
+.v3.v4.portrait .v3-cols { top: calc(var(--hz) + 118px); }
+.v3.v4.portrait .v3-day { flex-direction: row; text-align: left; font-size: 19px; gap: 6px; padding-left: 10px; }
+.v3.v4.portrait .v3-day:first-child { padding-left: 0; }
+.v3.v4.portrait .v3-day-name { width: 40px; }
+.v3.v4.portrait .v3-day svg { width: 26px; height: 26px; }
+.v3.v4.portrait .v3-day-t { justify-items: start; }
+.v3.v4.portrait .v3-day-t .v3-min { font-size: 16px; }
 .v3.v4.portrait .v3-now { font-size: 30px; }
 .v3.v4.portrait .v3-now svg { width: 44px; height: 44px; }

@@ -38,7 +38,8 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
 
-        def open_page(when, layout='?layout=v4', code=2, warnings=False, viewport=(1080, 810), rain_in_min=None, path='app.html', stored=None):
+        def open_page(when, layout='?layout=v4', code=2, warnings=False, viewport=(1080, 810), rain_in_min=None, path='app.html', stored=None,
+                      empty_agenda=False, empty_lists=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -50,6 +51,10 @@ def main():
             mock_routes(page, when, code=code, rain_in_min=rain_in_min)
             log, sp_log = [], []
             handler = new_script(log, when)
+            if empty_agenda:
+                handler.cal['eventos'].clear()
+            if empty_lists:
+                handler.lists['compra'].clear(); handler.lists['pared'].clear()
 
             def script(route):
                 if not warnings and 'avisos=' in route.request.url:  # a quiet day: no AEMET warnings
@@ -75,7 +80,7 @@ def main():
                 v4: document.getElementById('v3').classList.contains('v4'), mode: q('#v3').dataset.mode,
                 action: q('.v4-action')?.innerText ?? null, actionCls: q('.v4-action')?.className ?? '',
                 actionSize: size('.v4-action-text'), clock: size('#v3Clock'), now: size('.v3-now b'),
-                next: size('.v3-next-main'), row: size('.v3-row'), hour: size('.v3-s-hour'),
+                next: size('.v3-next-main'), row: size('.v3-row'), hour: size('.v3-s-hour'), temp: size('.v3-s-temp'),
                 cols: [...q('#v3Cols').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
                 music: vis(q('#v3Music')) && q('.v3-right').contains(q('#v3Music')),
                 week: vis(q('#v3Week')),
@@ -102,6 +107,15 @@ def main():
                 ctx, page, _ = open_page(when, layout='')
                 page.screenshot(path=str(OUT / f'v3-{name}.png'))
                 ctx.close()
+
+        # empty cards share one: agenda and lists both empty, only the agenda, only the lists
+        for name, ea, el in (('empty-both', True, True), ('empty-agenda', True, False), ('empty-lists', False, True)):
+            ctx, page, _ = open_page(moments['afternoon'], empty_agenda=ea, empty_lists=el)
+            page.screenshot(path=str(OUT / f'v4-{name}.png'))
+            r[name] = look(page)
+            r[name]['text'] = page.evaluate("[...document.querySelectorAll('#v3Cols > *')].filter((e) => !e.hidden).map((e) => e.id + ': ' + e.innerText.replace(/\\s+/g, ' ').slice(0, 80))")
+            r[f'{name}_problems'] = page.evaluate(PROBLEMS, REGIONS)
+            ctx.close()
 
         # a warning beats everything else
         ctx, page, _ = open_page(moments['afternoon'], warnings=True)
@@ -153,7 +167,11 @@ def main():
         'llover' in (r['rain']['action'] or '').lower() or 'paraguas' in (r['rain']['action'] or '').lower(),
         (r['morning']['actionSize'] or 0) >= 38, (r['morning']['now'] or 0) >= 40, (r['morning']['hour'] or 0) >= 22,
         not r['v3']['v4'] and not r['v3']['action'] and r['v3']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'],
-        r['morning']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and not r['morning']['week'],
+        r['morning']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and r['morning']['week'],
+        r['empty-both']['cols'] == ['v3Agenda', 'v3Sea', 'v3Power'] and 'Nada apuntado' in r['empty-both']['text'][0],
+        r['empty-agenda']['cols'] == ['v3Lists', 'v3Sea', 'v3Power'] and 'Leche' in r['empty-agenda']['text'][0],
+        r['empty-lists']['cols'] == ['v3Agenda', 'v3Sea', 'v3Power'] and 'Reunión equipo' in r['empty-lists']['text'][0],
+        (r['morning']['temp'] or 0) >= 28,
         r['afternoon']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and r['afternoon']['week'],
         r['morning']['music'] and r['afternoon']['music'],
         r['morning_sun']['disc'] and r['morning_sun']['beside'] >= 1 and r['morning_sun']['iconBeside'] >= 1,

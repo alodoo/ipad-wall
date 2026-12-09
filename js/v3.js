@@ -205,14 +205,17 @@ export function createV3(ctx) {
           const px = x(h.time), py = ty(h.temp), op = h.time < t ? 0.45 : 1;
           s += `<circle cx="${px}" cy="${py}" r="3" fill="#fff" opacity="${op}"/>`;
           if (glance) {
-            // icon and temperature as one stack: if the sun or the moon sits on it, it goes over the disc (or under it)
-            let base = py - tyOff, top = py - iy;
-            if (disc && Math.abs(px - disc[0]) < 34 && base + 6 > disc[1] - 22 && top < disc[1] + 22) {
-              const up = disc[1] - 24 - (base + 6), down = disc[1] + 24 - top;
-              if (top + up >= textBottom + 6) { base += up; top += up; } else if (base + down <= hz - 6) { base += down; top += down; } else continue;
+            // icon and temperature side by side, big, centred on the hour's column; if the sun or the moon sits on
+            // them they go over the disc (or under it)
+            let base = py - 14;
+            const box = () => ({ top: base - 30, bottom: base + 5, left: px - 40, right: px + 54 });
+            let b = box();
+            if (disc && disc[0] + 22 > b.left && disc[0] - 22 < b.right && b.bottom > disc[1] - 22 && b.top < disc[1] + 22) {
+              const up = disc[1] - 24 - b.bottom, down = disc[1] + 24 - b.top;
+              if (b.top + up >= textBottom + 6) base += up; else if (b.bottom + down <= hz - 6) base += down; else continue;
             }
-            s += `<text x="${px}" y="${base}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
-            if (h.code != null) s += icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - ic / 2}" y="${top}" width="${ic}" height="${ic}" color="#fff" opacity="${op}" `);
+            s += `<text x="${px - 1}" y="${base}" text-anchor="start" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
+            if (h.code != null) s += icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - 39}" y="${base - 28}" width="34" height="34" color="#fff" opacity="${op}" `);
             continue;
           }
           if (!near(px, py - tyOff, 28)) s += `<text x="${px}" y="${py - tyOff}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
@@ -383,13 +386,20 @@ export function createV3(ctx) {
   /* ---------- the week ---------- */
 
   function renderWeek(t) {
-    const days = weekRow(state.forecast, t);
+    const days = weekRow(state.forecast, t, glance ? 5 : 7); // "de lejos": five days, bigger
     $('v3Week').innerHTML = days.map((d) => `<div class="v3-day"><span class="v3-day-name">${d.label}</span>${icon(d.kind)}<span class="v3-day-t"><span><b>${d.max}°</b> <span class="v3-min">${d.min}°</span></span>${d.prob != null ? `<span class="v3-p">${d.prob} %</span>` : ''}</span></div>`).join('');
   }
 
   /* ---------- the four columns ---------- */
 
   const fits = (el) => el.scrollHeight <= el.clientHeight + 1;
+  // "de lejos": an empty agenda and empty lists share one card, so the sea and the electricity get the room
+  let merge = ''; // '' | 'both' (agenda and lists empty) | 'agenda' (only the agenda) | 'lists' (only the lists)
+  const AGENDA_NONE = '<h3>Agenda</h3><p class="v3-empty">Nada estos días.</p>';
+  const LISTS_NONE = '<h3>Compra y Pared</h3><p class="v3-empty">Nada apuntado.</p>';
+  // the same in one line, when it goes inside the other card (and only if it does not push anything out)
+  const AGENDA_LINE = '<h3 class="v4-none">Agenda · nada estos días</h3>';
+  const LISTS_LINE = '<h3 class="v4-none">Compra y Pared · nada apuntado</h3>';
 
   function renderAgenda(t) {
     const el = $('v3Agenda');
@@ -398,6 +408,8 @@ export function createV3(ctx) {
     const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
     const base = v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events;
     const events = base.filter((e) => (e.allDay ? e.day >= today : e.end > t));
+    el.dataset.empty = !events.length && state.agenda.at ? '1' : '';
+    if (!events.length && glance && state.agenda.at) { el.innerHTML = AGENDA_NONE + (merge === 'both' ? LISTS_NONE : ''); return; }
     if (!events.length) { el.innerHTML = `<h3>Agenda</h3>${state.agenda.at ? '<p class="v3-empty">Nada más en el calendario estos días.</p>' : ''}`; return; }
     const label = (e) => {
       const d = e.allDay ? new Date(`${e.day}T12:00`) : e.start;
@@ -413,9 +425,12 @@ export function createV3(ctx) {
       const more = events.length - n;
       return `<h3>Agenda</h3>${html}${more > 0 ? `<p class="v3-more">y ${more} más</p>` : ''}`;
     };
+    const tail = glance && merge === 'lists' ? LISTS_LINE : '';
     for (let n = Math.min(events.length, 8); n >= 1; n--) {
-      el.innerHTML = rows(n);
-      if (fits(el)) return;
+      for (const end of tail ? [tail, ''] : ['']) { // the agenda's rows come before the "lists are empty" line
+        el.innerHTML = rows(n) + end;
+        if (fits(el)) return;
+      }
     }
   }
 
@@ -427,8 +442,10 @@ export function createV3(ctx) {
     const list = (key, name, items, n) => `<h3>${name}${items.length ? ` · ${items.length}` : ''}</h3>`
       + (items.length ? `<ul data-list="${key}">${items.slice(0, n).map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>${items.length > n ? `<p class="v3-more">y ${items.length - n} más</p>` : ''}`
         : '<p class="v3-empty">Nada apuntado.</p>');
-    const paint = (c, p) => { el.innerHTML = list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p); return fits(el); };
+    const paint = (c, p, end = '') => { el.innerHTML = list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p) + end; return fits(el); };
     if (glance) {
+      // the "agenda is empty" line only if the lists still fit whole
+      if (merge === 'agenda' && paint(data.compra.length, Math.min(data.pared.length, 3), AGENDA_LINE)) return;
       // "de lejos": the shopping first, Pared with what is left (it is lower down, and up close)
       for (let c = data.compra.length; c >= 0; c--) {
         for (let p = Math.min(data.pared.length, 3); p >= 0; p--) if (paint(c, p)) return;
@@ -489,22 +506,40 @@ export function createV3(ctx) {
   // "de lejos": the four cards always in the same order (Alex likes them as in the morning, 9 Dec 2026);
   // only the week under the horizon comes and goes (afternoon only)
   const ORDER = [['v3Agenda', '1.3fr'], ['v3Lists', '0.95fr'], ['v3Sea', '1.05fr'], ['v3Power', '1.05fr']];
+  const MERGED = {
+    both: [['v3Agenda', '0.75fr'], ['v3Sea', '1.2fr'], ['v3Power', '1.25fr']], // one small card says both are empty
+    agenda: [['v3Lists', '1fr'], ['v3Sea', '1.15fr'], ['v3Power', '1.2fr']], // the lists card starts with "Agenda: nada"
+    lists: [['v3Agenda', '1.4fr'], ['v3Sea', '1.1fr'], ['v3Power', '1.15fr']], // the agenda card ends with "Compra y Pared: nada"
+  };
 
   function renderColumns(t) {
+    merge = '';
     renderAgenda(t);
     renderLists();
     renderSea(t);
     renderPower(t);
     let cols;
     if (glance) {
-      const order = ORDER;
+      const data = v2?.listData?.();
+      const agendaEmpty = $('v3Agenda').dataset.empty === '1';
+      const listsEmpty = !!data && !data.compra.length && !data.pared.length;
+      merge = agendaEmpty && listsEmpty ? 'both' : agendaEmpty && data ? 'agenda' : listsEmpty ? 'lists' : '';
+      const order = MERGED[merge] ?? ORDER;
+      renderAgenda(t);
+      renderLists();
       for (const id of ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power']) {
         const i = order.findIndex(([x]) => x === id);
         $(id).style.order = String(i);
         if (i < 0) $(id).hidden = true;
       }
+      $('v3Cols').classList.toggle('roomy', !!merge);
       cols = order.map(([id, w]) => [$(id), w]).filter(([c]) => !c.hidden);
       $('v3Cols').style.gridTemplateColumns = root.classList.contains('portrait') ? '' : cols.map(([, w]) => w).join(' ');
+      // fill again now that the widths are known (renderLists shows its card again: keep the merged one hidden)
+      renderAgenda(t);
+      renderLists();
+      if (!order.some(([x]) => x === 'v3Lists')) $('v3Lists').hidden = true;
+      return;
     } else {
       cols = ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'].map($).filter((c) => !c.hidden);
       $('v3Cols').style.gridTemplateColumns = root.classList.contains('portrait') ? '' : cols.map((c) => (c.id === 'v3Agenda' ? '1.3fr' : '1fr')).join(' ');

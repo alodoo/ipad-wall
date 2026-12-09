@@ -14,8 +14,9 @@ Pantalla de pared para un iPad que está siempre enchufado: reloj, tiempo (con a
 
 **Horizonte de lejos** (desde el 9 de diciembre de 2026): Horizonte con una frase grande arriba con lo que toca hacer
 (salir, paraguas, avisos, luz barata, el mar de mañana), letra más grande para leerla desde lejos, la música bajo el
-próximo evento y abajo siempre las cuatro tarjetas en el mismo orden (agenda, compra, mar, luz); por la tarde sale
-además la semana. Se activa en
+próximo evento, el tiempo por horas y los próximos cinco días en grande, y abajo las cuatro tarjetas siempre en el
+mismo orden (agenda, compra, mar, luz). Si la agenda y las listas están vacías comparten una tarjeta pequeña y el
+mar y la luz se hacen más grandes. Se activa en
 Ajustes › **Versión de prueba**, que lo guarda en el iPad, o con `app.html?layout=v4`. Horizonte sigue siendo la pared
 por defecto. Checks: `tests/ui_v4.py` y `tests/action.test.js`.
 
