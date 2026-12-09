@@ -486,12 +486,9 @@ export function createV3(ctx) {
       <p class="v3-cheap">${win ? `Más barata <b>${win.start.getHours()}–${win.end.getHours()} h</b> · ${euro(win.avg)} €` : 'Lo más barato de hoy ya ha pasado'}</p>`;
   }
 
-  // "de lejos": the four cards in both modes; the morning starts with the day ahead (agenda), the afternoon with the
-  // house (shopping, electricity), and the week shows under the horizon only in the afternoon
-  const ORDER = {
-    manana: [['v3Agenda', '1.3fr'], ['v3Lists', '0.95fr'], ['v3Sea', '1.05fr'], ['v3Power', '1.05fr']],
-    tarde: [['v3Lists', '0.9fr'], ['v3Power', '1.05fr'], ['v3Sea', '1fr'], ['v3Agenda', '1.35fr']],
-  };
+  // "de lejos": the four cards always in the same order (Alex likes them as in the morning, 9 Dec 2026);
+  // only the week under the horizon comes and goes (afternoon only)
+  const ORDER = [['v3Agenda', '1.3fr'], ['v3Lists', '0.95fr'], ['v3Sea', '1.05fr'], ['v3Power', '1.05fr']];
 
   function renderColumns(t) {
     renderAgenda(t);
@@ -500,7 +497,7 @@ export function createV3(ctx) {
     renderPower(t);
     let cols;
     if (glance) {
-      const order = ORDER[modeAt(t)];
+      const order = ORDER;
       for (const id of ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power']) {
         const i = order.findIndex(([x]) => x === id);
         $(id).style.order = String(i);

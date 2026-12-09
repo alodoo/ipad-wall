@@ -154,7 +154,7 @@ def main():
         (r['morning']['actionSize'] or 0) >= 38, (r['morning']['now'] or 0) >= 40, (r['morning']['hour'] or 0) >= 22,
         not r['v3']['v4'] and not r['v3']['action'] and r['v3']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'],
         r['morning']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and not r['morning']['week'],
-        r['afternoon']['cols'] == ['v3Lists', 'v3Power', 'v3Sea', 'v3Agenda'] and r['afternoon']['week'],
+        r['afternoon']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and r['afternoon']['week'],
         r['morning']['music'] and r['afternoon']['music'],
         r['morning_sun']['disc'] and r['morning_sun']['beside'] >= 1 and r['morning_sun']['iconBeside'] >= 1,
         not any(r[k].get('covered') for k in r if k.endswith('_sun')),
