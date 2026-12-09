@@ -134,9 +134,14 @@ export function createV3(ctx) {
     const { W, hz, pad, span } = g;
     const { from, to } = horizonWindow(t, { span });
     const x = (d) => pad + ((d - from) / (to - from)) * (W - 2 * pad);
-    const amp = hz * 0.6;
-    const yAlt = (alt) => hz - amp * Math.pow(Math.max(0, Math.sin((alt * Math.PI) / 180)), 0.75);
     const { lat, lon } = place();
+    // how high the paths may rise: just under the text above them (clock, weather, the alert line; Próximo)
+    const textBottom = Math.max(0, ...['.v3-left', '.v3-right'].map((sel) => root.querySelector(sel)?.getBoundingClientRect().bottom ?? 0));
+    const amp = hz - Math.min(hz - 110, Math.max(textBottom + 40, hz * 0.3));
+    // each body's highest point of the day reaches that line, in any season; lower heights in proportion
+    const rad = (deg) => (deg * Math.PI) / 180;
+    const peakOf = (alt, around) => { let m = 5; for (let k = -36; k <= 36; k++) m = Math.max(m, alt(new Date(around.getTime() + k * 20 * 60000))); return m; };
+    const lift = (peak) => (alt) => hz - amp * Math.min(1, Math.pow(Math.max(0, Math.sin(rad(alt))) / Math.sin(rad(peak)), 0.75));
     let s = '<defs><radialGradient id="v3glow"><stop offset="0" stop-color="#fff3cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff3cf" stop-opacity="0"/></radialGradient>'
       + '<radialGradient id="v3warm"><stop offset="0" stop-color="#f3a55e" stop-opacity=".6"/><stop offset="1" stop-color="#f3a55e" stop-opacity="0"/></radialGradient></defs>';
 
@@ -148,7 +153,7 @@ export function createV3(ctx) {
 
     // a path above the horizon, solid where it has been, dotted where it will go
     const step = 10 * 60000;
-    const path = (alt, visible, solid, dashed) => {
+    const path = (alt, yAlt, visible, solid, dashed) => {
       let past = '', future = '', penPast = false, penFuture = false;
       for (let ms = from.getTime(); ms <= to.getTime(); ms += step) {
         const d = new Date(ms), a = alt(d);
@@ -162,13 +167,15 @@ export function createV3(ctx) {
     };
     const sunAlt = (d) => sunAltitude(d, lat, lon);
     const moonAlt = (d) => moonAltitude(d, lat, lon);
-    s += path(sunAlt, () => true, 'rgba(255,236,190,.85)', mood.light === 'night' ? 'rgba(255,220,160,.35)' : 'rgba(255,255,255,.42)');
+    const noon = new Date(t); noon.setHours(12, 30, 0, 0);
+    const ySun = lift(peakOf(sunAlt, noon)), yMoon = lift(peakOf(moonAlt, t));
+    s += path(sunAlt, ySun, () => true, 'rgba(255,236,190,.85)', mood.light === 'night' ? 'rgba(255,220,160,.35)' : 'rgba(255,255,255,.42)');
     // the moon only where the sky is dark enough to notice it
-    s += path(moonAlt, (d) => sunAlt(d) < -4, 'rgba(225,232,245,.75)', 'rgba(225,232,245,.3)');
+    s += path(moonAlt, yMoon, (d) => sunAlt(d) < -4, 'rgba(225,232,245,.75)', 'rgba(225,232,245,.3)');
 
     // where the disc is now: the sun, or the moon when the sky is dark (labels keep clear of it)
     const aSun = sunAlt(t), aMoon = moonAlt(t);
-    const disc = aSun > 0 ? [x(t), yAlt(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yAlt(aMoon)] : null;
+    const disc = aSun > 0 ? [x(t), ySun(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yMoon(aMoon)] : null;
     s += `<line x1="0" y1="${hz}" x2="${W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
 
     if (f?.hourly?.length) {
@@ -206,11 +213,11 @@ export function createV3(ctx) {
 
     // the disc itself, in front of the line: the sun veiled by the weather, or the moon with its phase
     if (aSun > 0) {
-      const sx = x(t), sy = yAlt(aSun), veil = VEIL[mood.weather] ?? 0.6;
-      s += `<circle cx="${sx}" cy="${sy}" r="46" fill="url(#v3glow)" opacity="${veil}"/><circle cx="${sx}" cy="${sy}" r="15" fill="#fff4d6" opacity="${Math.max(0.35, veil)}"/>`;
+      const sx = x(t), sy = ySun(aSun), veil = VEIL[mood.weather] ?? 0.6;
+      s += `<circle cx="${sx}" cy="${sy}" r="36" fill="url(#v3glow)" opacity="${veil}"/><circle cx="${sx}" cy="${sy}" r="15" fill="#fff4d6" opacity="${Math.max(0.35, veil)}"/>`;
       s += `<line x1="${sx}" y1="${sy + 22}" x2="${sx}" y2="${hz}" stroke="rgba(255,255,255,.22)" stroke-dasharray="2 4"/>`;
     } else if (aMoon > 0 && aSun < -4) {
-      const mx = x(t), my = yAlt(aMoon), m = moonPhase(t), r = 13;
+      const mx = x(t), my = yMoon(aMoon), m = moonPhase(t), r = 13;
       const veil = mood.weather === 'clear' || mood.weather === 'partly' ? 1 : 0.45;
       s += `<g opacity="${veil}"><circle cx="${mx}" cy="${my}" r="40" fill="url(#v3glow)" opacity=".3"/>`
         + `<circle cx="${mx}" cy="${my}" r="${r}" fill="#1d2a44" opacity=".85"/>`
@@ -435,8 +442,9 @@ export function createV3(ctx) {
     const alt = sunAltitude(t, lat, lon);
     const mood = skyMood(state.forecast?.current?.code ?? null, alt, alt > sunAltitude(new Date(t.getTime() - 600000), lat, lon));
     root.classList.toggle('resting', !!ctx.isDark?.());
-    for (const [name, fn] of [['fx', () => renderFx(g, mood)], ['scene', () => renderScene(g, t, mood)], ['top', () => renderTop(t)],
-      ['next', () => renderNext(t)], ['music', () => renderMusic()], ['week', () => renderWeek(t)], ['cols', () => renderColumns(t)]]) {
+    // the text first: the scene measures where it ends, to keep the sun below it
+    for (const [name, fn] of [['fx', () => renderFx(g, mood)], ['top', () => renderTop(t)], ['next', () => renderNext(t)], ['music', () => renderMusic()],
+      ['week', () => renderWeek(t)], ['cols', () => renderColumns(t)], ['scene', () => renderScene(g, t, mood)]]) {
       try { fn(); } catch (e) { console.warn('Horizonte', name, e); }
     }
   }

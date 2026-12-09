@@ -859,7 +859,7 @@ body.is-v3 .bg { display: none; }
 .v3-after b { color: var(--ink); font-weight: 560; flex: none; }
 .v3-after-title { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .v3-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--soft); }
-.v3-dot.big { width: 13px; height: 13px; align-self: center; }
+.v3-dot.big { width: 13px; height: 13px; align-self: flex-start; margin-top: calc(0.54em - 6.5px); } /* on the first line, with the time */
 .v3-music { margin-top: 18px; padding-top: 12px; border-top: 1px solid rgba(246, 244, 239, 0.22); display: flex; align-items: center; gap: 10px; font-size: 17px; }
 .v3-music[hidden] { display: none; }
 .v3-art { width: 36px; height: 36px; border-radius: 6px; background: rgba(246, 244, 239, 0.15) center / cover no-repeat; flex: none; }

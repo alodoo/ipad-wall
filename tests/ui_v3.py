@@ -107,6 +107,12 @@ def main():
         page.click('#v3Music button[data-act="toggle"]')
         page.wait_for_timeout(700)
         r['day_pause_sent'] = any(m == 'PUT' and path.endswith('/pause') for m, path, _ in sp_log)
+        # a long title wraps to two lines: the dot stays level with the time, on the first line
+        page.evaluate("document.querySelector('.v3-next-title').textContent = 'Dr. Sergey Sukhanov (Alex Lozano Doogan)'")
+        page.wait_for_timeout(100)
+        r['day_dot'] = page.evaluate("""() => { const c = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { mid: (b.top + b.bottom) / 2, h: b.height }; };
+          const time = document.querySelector('.v3-next-time').getBoundingClientRect(), dot = c('.v3-next-main .v3-dot');
+          return { off: Math.round(Math.abs(dot.mid - (time.top + Math.min(time.height, 40) / 2))), lines: Math.round(c('.v3-next-title').h / 30) }; }""")
         # a touch shows the settings button
         page.mouse.click(540, 300)
         page.wait_for_timeout(200)
@@ -155,6 +161,18 @@ def main():
         page.wait_for_timeout(800)
         r['globe_back'] = page.evaluate(look)
         r['globe_saved'] = page.evaluate("JSON.parse(localStorage.getItem('ipad-wall:settings')).night.globe")
+        ctx.close()
+
+        # 3c. midday, clear: the sun's path stays under the text (the clock, weather and alert line; Próximo)
+        midday = dt.datetime(2026, 12, 9, 12, 40, tzinfo=TZ)
+        ctx, page, *_ = open_page((1080, 810), midday, code=0)
+        page.screenshot(path=str(OUT / 'v3-midday.png'))
+        r['midday_sun'] = page.evaluate("""() => {
+          const disc = [...document.querySelectorAll('#v3Scene circle')].find((c) => c.getAttribute('r') === '15');
+          const text = Math.max(...['.v3-left', '.v3-right'].map((s) => document.querySelector(s).getBoundingClientRect().bottom));
+          const arcTop = Math.min(...[...document.querySelectorAll('#v3Scene path[stroke-width="2"], #v3Scene path[stroke-dasharray="3 7"]')]
+            .map((p) => p.getBBox()).filter((b) => b.width > 0).map((b) => b.y));
+          return { disc: !!disc, gap: disc ? Math.round(+disc.getAttribute('cy') - 15 - text) : null, arcGap: Math.round(arcTop - text) }; }""")
         ctx.close()
 
         # 3b. a storm and fog in the daytime: their own effects
@@ -217,6 +235,8 @@ def main():
         r['day_cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'], len(r['day_agenda']) >= 2,
         r['day_bars'] == {'n': 24, 'cur': 1}, 'Mar' in r['day_sea'],
         r['day_tick_sent'], r['day_tick_gone'], r['day_pause_sent'], r['day_settings_button'],
+        r['day_dot']['lines'] >= 2 and r['day_dot']['off'] <= 4,
+        r['midday_sun']['disc'] and r['midday_sun']['gap'] >= 20 and r['midday_sun']['arcGap'] >= 20,
         r['dusk_mood'] == ['dusk', 'rain'], r['dusk_rain_fx'] == 1, not r['dusk_problems'],
         r['night_mood'] == ['night', 'clear'], r['night_stars'] > 100, not r['night_problems'],
         not r['portrait_problems'], r['late'] == {'night': True, 'resting': True, 'top': True},
