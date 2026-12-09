@@ -61,6 +61,30 @@ test('shopping', () => {
   assert.equal(r.kind, 'recordatorio'); assert.equal(r.title, 'Comprar pan');
 });
 
+test('shopping, said in many ways', () => {
+  const items = (s) => { const r = u(s); return r.kind === 'compra' ? r.items : `${r.kind}: ${r.title}`; };
+  assert.deepEqual(items('añade a la lista de la compra ajo'), ['Ajo']);
+  assert.deepEqual(items('Añade a la lista de la compra, ajo.'), ['Ajo']);
+  assert.deepEqual(items('lista de la compra ajo y cebolla'), ['Ajo', 'Cebolla']);
+  assert.deepEqual(items('compra ajo'), ['Ajo']);
+  assert.deepEqual(items('Compra: ajo, cebolla y perejil.'), ['Ajo', 'Cebolla', 'Perejil']);
+  assert.deepEqual(items('pon ajo en la compra'), ['Ajo']);
+  assert.deepEqual(items('mete ajo en la lista'), ['Ajo']);
+  assert.deepEqual(items('añade ajo'), ['Ajo']);
+  assert.deepEqual(items('apunta leche y huevos'), ['Leche', 'Huevos']);
+  assert.deepEqual(items('necesito ajo'), ['Ajo']);
+  assert.deepEqual(items('hay que comprar pilas'), ['Pilas']);
+  assert.deepEqual(items('no queda café'), ['Café']);
+  assert.deepEqual(items('para el súper tomates'), ['Tomates']);
+  assert.deepEqual(items('añade a la compra dos kilos de patatas'), ['Dos kilos de patatas']);
+  assert.deepEqual(items('Añade ajo a la lista de la compra.'), ['Ajo']);
+  assert.deepEqual(items('compra'), []); // nothing to buy: the wall asks again
+  // things to do are not things to buy
+  assert.equal(items('apunta llamar al fontanero'), 'pared: Llamar al fontanero');
+  assert.equal(items('necesito llamar al médico'), 'pared: Necesito llamar al médico');
+  assert.equal(items('nota: revisar la caldera'), 'pared: Revisar la caldera');
+});
+
 test('notes for Pared: no time, or said so', () => {
   let r = u('recuérdame llamar al fontanero');
   assert.equal(r.kind, 'pared'); assert.equal(r.title, 'Llamar al fontanero');

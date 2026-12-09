@@ -11,7 +11,7 @@ import { boatSummary } from './cards.js';
 import { parseWarnings, warningText } from './warnings.js';
 import { dayWord } from './travel.js';
 import { sunAltitude, weekRow, airLine } from './horizon.js';
-import { actionFor } from './action.js';
+import { actionFor, sailingDay } from './action.js';
 import { ti } from './tabler.js';
 import { eventIcon, tint, dayLine, hourCols } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
@@ -96,7 +96,7 @@ export function createV5(ctx) {
   function findAction(t) {
     const warns = parseWarnings(state.warnings.json, t);
     const today = on().prices ? priceSeries(state.extras.prices).filter((x) => sameDay(x.time, t)) : [];
-    const sea = on().boat ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
+    const sea = on().boat && sailingDay(t) ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
     const a = actionFor({ t, forecast: state.forecast, warnings: warns, next: scriptUrl() && v2 ? v2.nextInfo(t) : null,
       prices: today, sea, lists: v2?.listData?.() ?? null, events: state.agenda.events ?? [] });
     if (a) return a;
@@ -128,7 +128,7 @@ export function createV5(ctx) {
     el.innerHTML = `${ti(ACTION_ICON[action.icon] ?? 'alert-triangle', 'v5-action-icon')}<span class="v5-action-text">${esc(action.text)}</span>${right}`;
     const text = el.querySelector('.v5-action-text');
     el.classList.remove('wrap');
-    for (let size = 40; size >= 30; size -= 2) {
+    for (let size = 30; size >= 24; size -= 2) {
       text.style.fontSize = `${size}px`;
       if (text.scrollWidth <= text.clientWidth + 1) return;
     }
@@ -300,7 +300,8 @@ export function createV5(ctx) {
   function renderSea(t) {
     const el = $('v5Sea');
     const warns = parseWarnings(state.warnings.json, t);
-    const s = on().boat ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
+    // only on Fridays and Saturdays from March to October: the days before a day to go sailing
+    const s = on().boat && sailingDay(t) ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
     el.hidden = !s;
     if (!s) { el.innerHTML = ''; return; }
     const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);
@@ -445,6 +446,12 @@ export function createV5(ctx) {
     if (sheet.busy) return;
     sheet.busy = true;
     const it = understand(said, now());
+    if (!(it.kind === 'compra' ? it.items.length : it.title)) {
+      sheet.busy = false;
+      showSheet('error', `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">«${esc(said)}»</p><p class="v5-sheet-got">No sé qué apuntar. Di también qué: «compra ajo y cebolla».</p>`,
+        btn('again', 'Otra vez', 'primary') + btn('close', 'Cerrar'));
+      return;
+    }
     showSheet('busy', `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">«${esc(said)}»</p><p class="v5-sheet-got">Guardando…</p>`, '');
     let r = { ok: false };
     try { r = await saveSaid(scriptUrl(), it); } catch { r = { ok: false }; }

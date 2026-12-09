@@ -11,6 +11,9 @@ const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() ==
 const strip = (s) => String(s ?? '').replace(/\.$/, '');
 const short = (s, n = 22) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
 
+/** The sea matters on the eve of a weekend day (Friday, Saturday), from March to October (Alex, 9 Dec 2026). */
+export const sailingDay = (t) => (t.getDay() === 5 || t.getDay() === 6) && t.getMonth() >= 2 && t.getMonth() <= 9;
+
 /** Morning (5:00–12:59) is about leaving the house; the afternoon and evening about the house and tomorrow. */
 export function modeAt(t) {
   const h = t.getHours();
@@ -88,7 +91,7 @@ export function actionFor({ t, forecast: f = null, warnings = [], next = null, p
   if (later) return later;
 
   const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
-  if (h >= 17 && sea?.which === 'Mañana' && sea.level === 'verde') {
+  if (h >= 17 && sailingDay(t) && sea?.which === 'Mañana' && sea.level === 'verde') {
     return { kind: 'sea', tone: 'good', icon: 'boat', text: 'Mañana buen día para navegar' };
   }
   // tomorrow's first event is already at the top right (Próximo); the line only adds what to prepare for it

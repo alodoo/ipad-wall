@@ -19,11 +19,22 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 /** Lower case, no accents, same length as the input (so spans found here can be cut from the original). */
 const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-// the words that say "remind me", "write this down" and "buy"; they are cut from what is kept
-const REMIND = /\b(?:recuerdame|recordarme|recuerda(?:me)?|avisame|avisa(?:me)?|acuerdate(?: de)?|no (?:me )?(?:dejes|olvides)(?: de)?|que no se me olvide|apuntame|apunta(?:r)?|anade|anota|pon(?:me)?|tengo que acordarme de)\b/g;
-const SHOP = /^(?:(?:hay que |tengo que |tenemos que )?comprar?|faltan?|nos faltan?|se (?:ha|han) acabado|se acabo|se acabaron)\b|\b(?:(?:a|en|para) la (?:lista de la )?compra)\b/;
-const SHOP_CUT = /\b(?:(?:hay que |tengo que |tenemos que )?comprar?|nos faltan?|faltan?|se (?:ha|han) acabado|se acabo|se acabaron|(?:a|en|para) la (?:lista de la )?compra)\b/g;
-const WALL = /\b(?:en|a) la pared\b/g;
+// the words that say "remind me" and "write this down"; they are cut from what is kept
+const REMIND = /\b(?:recuerdame|recordarme|recuerda(?:me)?|avisame|avisa(?:me)?|acuerdate(?: de)?|no (?:me )?(?:dejes|olvides)(?: de)?|que no se me olvide|tengo que acordarme de)\b/g;
+const GENERIC = /\b(?:apuntame|apunta(?:r)?|anademe|anade(?:lo|la|los|las)?|anadir|anota(?:r)?|ponme|pon(?:lo|la|los|las)?|poner|mete(?:lo|la|los|las)?|meter|incluye)\b/g;
+// shopping: "la (lista de la) compra", "la lista", "el súper" anywhere; or it starts with "compra", "hay que comprar",
+// "falta", "se ha acabado", "no queda", "necesito" (then not a verb: "necesito llamar…" is not shopping)
+const SHOP_ANY = /\b(?:(?:a|en|para|de)\s+)?(?:la\s+)?lista\s+de\s+(?:la\s+)?compras?\b|\b(?:a|en|para|de)\s+(?:la\s+)?compras?\b|\b(?:a|en|para)\s+(?:la\s+)?lista\b|\b(?:(?:para|en)\s+)?(?:el\s+)?super(?:mercado)?\b/g;
+const SHOP_START = /^[^a-z0-9]*((?:compras?|comprar|(?:hay|tengo|tenemos) que comprar|necesito|necesitamos|nos faltan?|faltan?|se (?:ha|han) acabado|se acabo|se acabaron|no (?:queda|quedan|hay|tenemos)))\b/;
+const WALL = /\b(?:en|a|para)\s+la\s+pared\b|^\W*(?:una\s+)?nota\b:?/g;
+const NOUNS_IN_AR = new Set(['azucar', 'nectar', 'collar', 'hogar', 'lugar', 'mar', 'bar', 'alfiler', 'taller', 'alquiler', 'yogur', 'licor', 'jaguar']);
+/** "llamar", "revisarlo": a verb, so a thing to do and not a thing to buy. */
+const isVerb = (w) => /^[a-z]+(?:ar|er|ir)(?:me|te|se|le|la|lo|les|los|las|nos)?$/.test(w) && !NOUNS_IN_AR.has(w);
+/** Every part ("ajo", "papel de cocina") short and none starting with a verb: things to buy. */
+const looksLikeThings = (s) => {
+  const parts = plain(s).split(/\s*,\s*|\s+(?:y|e)\s+/).map((x) => x.trim()).filter(Boolean);
+  return parts.length > 0 && parts.every((x) => { const w = x.split(/\s+/); return w.length <= 4 && !isVerb(w[0]); });
+};
 
 /**
  * What to keep from a sentence: { kind: 'recordatorio' | 'compra' | 'pared', title, items, when, said }.
@@ -92,23 +103,35 @@ export function understand(said, now) {
 
   // what kind of thing, and the words that are left
   cut(REMIND);
-  const shop = SHOP.test(plainLeft()) && !when;
-  if (shop) cut(SHOP_CUT);
+  const generic = cut(GENERIC).length > 0;
   const wall = cut(WALL).length > 0;
+  let shop = false;
+  if (!when && !wall) {
+    const kept = plain(keep()); // same length as the text: what has been cut is blank
+    const start = SHOP_START.exec(kept);
+    const span = start ? [start[0].length - start[1].length, start[0].length] : null;
+    if (new RegExp(SHOP_ANY.source).test(kept)) shop = true; // "a la lista de la compra", "para el súper"
+    else if (start && !start[1].startsWith('necesit')) shop = true; // "compra …", "se ha acabado …"
+    else if (start) shop = looksLikeThings(kept.slice(span[1])); // "necesito ajo", not "necesito llamar…"
+    else if (generic) shop = looksLikeThings(tidy(keep())); // "añade ajo", "apunta leche y huevos"
+    if (shop) {
+      cut(SHOP_ANY);
+      if (span) cuts.push(span);
+    }
+  }
   const left = tidy(keep());
   if (shop) {
-    const items = left.split(/\s*,\s*|\s+(?:y|e)\s+/i).map((s) => cap(s.replace(/^(?:de|del|unas?|unos?)\s+/i, '').trim())).filter(Boolean);
+    const items = left.split(/\s*,\s*|\s+(?:y|e)\s+/i).map((s) => cap(tidy(s.replace(/^(?:de|del|unas?|unos?)\s+/i, '')))).filter(Boolean);
     return { kind: 'compra', title: items.join(', '), items, when: null, said: text };
   }
   if (when && !wall) return { kind: 'recordatorio', title: cap(left) || 'Recordatorio', items: [], when, said: text };
-  return { kind: 'pared', title: cap(left) || cap(text), items: [], when: null, said: text };
+  return { kind: 'pared', title: cap(left), items: [], when: null, said: text };
 
   function keep() {
     const gone = new Array(text.length).fill(false);
     for (const [a, b] of cuts) for (let i = a; i < b; i++) gone[i] = true;
     return [...text].map((c, i) => (gone[i] ? ' ' : c)).join('');
   }
-  function plainLeft() { return plain(tidy(keep())); }
 }
 
 /** Spaces, stray commas and the little words left at the ends when the date and the "remind me" are gone. */

@@ -79,7 +79,8 @@ la fecha cuando no hay frase. Lo tocas y dices lo que sea; la pared lo entiende 
 
 - «recuérdame sacar la basura esta noche a las nueve» → un recordatorio en tu calendario principal, hoy a las 21:00,
   con aviso en el móvil a esa hora. Sale en la línea del día y, a esa hora, en la frase de acción.
-- «compra leche, pan y huevos» o «añade leche a la compra» → en **Compra**.
+- «compra leche, pan y huevos», «añade a la lista de la compra ajo», «pon ajo en la compra», «añade ajo»,
+  «necesito pilas», «no queda café», «para el súper tomates» → en **Compra**.
 - «recuérdame llamar al fontanero» (sin hora) o «pon en la pared …» → en **Pared**.
 
 Después de guardar enseña lo que ha entendido, con **Deshacer** unos segundos.

@@ -84,8 +84,11 @@ test('afternoons: cheap electricity now, later the cheapest hours ahead', () => 
 test('evenings: a good sea tomorrow, tomorrow\'s rain, the shopping', () => {
   const t = at(19, 30);
   const sea = { which: 'Mañana', level: 'verde' };
-  assert.equal(actionFor({ t, forecast: forecast(t), sea }).text, 'Mañana buen día para navegar');
-  assert.equal(actionFor({ t, forecast: forecast(t), sea: { ...sea, level: 'ambar' } }), null);
+  const friday = new Date(2027, 4, 14, 19, 30); // a Friday in May
+  assert.equal(actionFor({ t: friday, forecast: forecast(friday), sea }).text, 'Mañana buen día para navegar');
+  assert.equal(actionFor({ t: friday, forecast: forecast(friday), sea: { ...sea, level: 'ambar' } }), null);
+  assert.equal(actionFor({ t, forecast: forecast(t), sea }), null); // a Wednesday in December: no sea
+  assert.equal(actionFor({ t: new Date(2026, 11, 11, 19, 30), forecast: forecast(at(19, 30, 11)), sea }), null); // Friday, December
   const events = [event(at(9, 0, 10), 60, 'Reunión equipo')];
   assert.equal(actionFor({ t, forecast: forecast(t, { tomorrowProb: 80 }), events }).text, 'Mañana llueve: paraguas a mano para las 09:00');
   const lists = { compra: [{ title: 'Leche' }, { title: 'Pan' }, { title: 'Huevos' }], pared: [] };
