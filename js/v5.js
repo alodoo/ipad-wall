@@ -7,13 +7,13 @@ import { icon } from './icons.js';
 import { weatherText, weatherKind } from './weather.js';
 import { fmtTime } from './time.js';
 import { sunsetFor, priceSeries, cheapestWindow, priceLevel } from './extras.js';
-import { boatSummary } from './cards.js';
+import { boatSummary, boatArt } from './cards.js';
 import { parseWarnings, warningText } from './warnings.js';
 import { dayWord } from './travel.js';
 import { sunAltitude, weekRow, airLine } from './horizon.js';
 import { actionFor, sailingDay } from './action.js';
 import { ti } from './tabler.js';
-import { eventIcon, tint, dayLine, hourCols } from './vistazo.js';
+import { eventIcon, tint, dayLine, hourCols, actionEnd } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -97,9 +97,12 @@ export function createV5(ctx) {
     const warns = parseWarnings(state.warnings.json, t);
     const today = on().prices ? priceSeries(state.extras.prices).filter((x) => sameDay(x.time, t)) : [];
     const sea = on().boat && sailingDay(t) ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
-    const a = actionFor({ t, forecast: state.forecast, warnings: warns, next: scriptUrl() && v2 ? v2.nextInfo(t) : null,
-      prices: today, sea, lists: v2?.listData?.() ?? null, events: state.agenda.events ?? [] });
-    if (a) return a;
+    const next = scriptUrl() && v2 ? v2.nextInfo(t) : null;
+    const a = actionFor({ t, forecast: state.forecast, warnings: warns, next, prices: today, sea, lists: v2?.listData?.() ?? null, events: state.agenda.events ?? [] });
+    if (a) {
+      if (a.kind === 'sea') a.icon = 'sun'; // the boat goes at the other end
+      return { ...a, end: actionEnd(a, next?.ev?.title) };
+    }
     const air = on().air ? airLine(state.extras.air, state.forecast, t) : null;
     return air ? { kind: 'air', tone: 'soon', icon: 'sun', text: air } : null;
   }
@@ -124,7 +127,7 @@ export function createV5(ctx) {
     el.hidden = !action;
     if (!action) { el.innerHTML = ''; return; }
     el.className = `v5-action tone-${action.tone}`;
-    const right = action.kind === 'go' && action.icon === 'umbrella' ? ti('car', 'v5-action-end') : '';
+    const right = action.end ? ti(action.end, 'v5-action-end') : '';
     el.innerHTML = `${ti(ACTION_ICON[action.icon] ?? 'alert-triangle', 'v5-action-icon')}<span class="v5-action-text">${esc(action.text)}</span>${right}`;
     const text = el.querySelector('.v5-action-text');
     el.classList.remove('wrap');
@@ -305,12 +308,14 @@ export function createV5(ctx) {
     el.hidden = !s;
     if (!s) { el.innerHTML = ''; return; }
     const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);
+    // underneath: the three days' lights in a column, and the sailboat moving with tomorrow's sea and sky
     el.innerHTML = `${head('sailboat', `Mar · ${s.which.toLowerCase()}`, `lvl-${s.level}`)}
       <p class="v5-verdict lvl-${s.level}">${esc(s.words)}</p>
       <p class="v5-detail">${detail.join(' · ')}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
-      <p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>`;
+      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>${boatArt(s.level, s.sky)}</div>`;
     for (const sel of ['.v5-warn', '.v5-detail', '.v5-lights']) if (!fits(el)) el.querySelector(sel)?.remove(); // least useful first
+    if (!fits(el)) el.querySelector('.v5-sea-foot')?.remove();
   }
 
   function renderWeek(t) {

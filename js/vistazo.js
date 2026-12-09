@@ -35,6 +35,24 @@ export function eventIcon(title) {
   return EVENT_ICONS.find(([re]) => re.test(s))?.[1] ?? null;
 }
 
+/** The picture at the right end of the action line (the left one says what kind of line it is), or null. */
+export function actionEnd(action, nextTitle = null) {
+  if (!action) return null;
+  const s = plain(action.text);
+  switch (action.kind) {
+    case 'power': return 'wash-machine';
+    case 'sea': return 'sailboat';
+    case 'go': return eventIcon(nextTitle) ?? (action.icon === 'umbrella' ? 'car' : null);
+    case 'reminder':
+      return /basura|reciclar|contenedor/.test(s) ? 'trash' : /compra|super|mercadona/.test(s) ? 'shopping-cart'
+        : /llama|telefon/.test(s) ? 'phone' : eventIcon(action.text);
+    case 'warning':
+      return /viento/.test(s) ? 'wind' : /lluvia|tormenta|precipitac/.test(s) ? 'cloud-rain' : /costero|oleaje|mar\b/.test(s) ? 'ripple'
+        : /nieve|nevada/.test(s) ? 'snowflake' : /temperatura|calor|frio/.test(s) ? 'temperature' : null;
+    default: return null;
+  }
+}
+
 /** "#E67C73" → { fill, edge, ink }: a pale fill, the colour itself and a dark version for the icon. */
 export function tint(hex, dark = false) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex ?? '').trim());

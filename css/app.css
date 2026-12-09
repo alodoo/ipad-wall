@@ -1234,6 +1234,15 @@ body.is-v5 .v5.dark {
 .v5-verdict.lvl-rojo { color: var(--now-ink); }
 .v5-detail { font-size: 17px; color: var(--soft); margin-top: 4px !important; }
 .v5-warn { color: var(--now-ink); }
+/* the sailboat of the old boat card, moving with tomorrow's sea and sky, in the corner of the sea card */
+.v5-sea-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.v5-sea-foot .v5-lights { flex-direction: column; gap: 2px; margin: 0 !important; }
+#v5Sea .boat-art { position: static; flex: none; width: 110px; height: 66px; stroke: var(--ink); opacity: 0.85; }
+#v5Sea .boat-art .sail { fill: var(--tile); }
+#v5Sea .boat-art .cloud { fill: var(--panel); }
+#v5Sea .boat-art .sun-g, #v5Sea .boat-art .bolt { stroke: var(--amber); }
+#v5Sea .boat-art .drop { stroke: var(--blue); }
+#v5Sea .boat-art .flake { fill: var(--soft); }
 .v5-lights { display: flex; gap: 14px; font-size: 16px; color: var(--soft); margin-top: 8px !important; }
 .v5-lights span { display: flex; align-items: center; gap: 6px; }
 .v5-lights i { width: 11px; height: 11px; border-radius: 50%; }

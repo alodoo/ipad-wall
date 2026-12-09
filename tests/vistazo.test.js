@@ -1,7 +1,7 @@
 // Helpers of the test layout "Vistazo" (?layout=v5)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { eventIcon, tint, dayLine, hourCols } from '../js/vistazo.js';
+import { eventIcon, tint, dayLine, hourCols, actionEnd } from '../js/vistazo.js';
 
 const at = (h, m = 0, day = 9) => new Date(2026, 11, day, h, m);
 const ev = (start, mins, title, extra = {}) => ({ start, end: new Date(start.getTime() + mins * 60000), title, allDay: false, ...extra });
@@ -80,4 +80,17 @@ test('weather columns: now, then even hours at least 40 minutes away', () => {
   assert.equal(cols.find((c) => c.label === '14').wet, true);
   assert.equal(cols.find((c) => c.label === '12').wet, false);
   assert.deepEqual(hourCols(f, at(9, 10)).map((c) => c.label).slice(0, 3), ['Ahora', '10', '12']);
+});
+
+test('the picture at the right end of the action line', () => {
+  assert.equal(actionEnd({ kind: 'power', text: 'Luz barata hasta las 16 h: pon la lavadora' }), 'wash-machine');
+  assert.equal(actionEnd({ kind: 'go', icon: 'car', text: 'Sal a las 10:00' }, 'Dentista'), 'dental');
+  assert.equal(actionEnd({ kind: 'go', icon: 'umbrella', text: 'Sal a las 10:00 · coge paraguas' }, 'Recoger a Pedro'), 'car');
+  assert.equal(actionEnd({ kind: 'reminder', text: 'Sacar la basura' }), 'trash');
+  assert.equal(actionEnd({ kind: 'reminder', text: 'Llamar a mamá' }), 'phone');
+  assert.equal(actionEnd({ kind: 'reminder', text: 'Comprar el regalo' }), 'shopping-cart');
+  assert.equal(actionEnd({ kind: 'warning', text: 'Aviso amarillo por viento hasta las 21:00' }), 'wind');
+  assert.equal(actionEnd({ kind: 'warning', text: 'Aviso naranja por fenómenos costeros' }), 'ripple');
+  assert.equal(actionEnd({ kind: 'sea', text: 'Mañana buen día para navegar' }), 'sailboat');
+  assert.equal(actionEnd({ kind: 'rain', text: 'Lloverá en unos 20 min' }), null);
 });

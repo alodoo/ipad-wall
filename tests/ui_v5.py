@@ -91,6 +91,10 @@ def main():
                 cards: [...q('#v5Cards').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
                 cardText: [...q('#v5Cards').children].filter((e) => vis(e)).map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 90)),
                 music: vis(q('#v5Music')), bars: document.querySelectorAll('.v5-bars i').length,
+                end: q('.v5-action-end') ? 1 : 0, boat: !!q('#v5Sea .boat-art'),
+                boatHits: (() => { const b = q('#v5Sea .boat-art'); if (!b) return []; const r = b.getBoundingClientRect();
+                  return [...document.querySelectorAll('#v5Sea p, #v5Sea p > *')].filter((e) => { const q2 = e.getBoundingClientRect();
+                    return e.textContent.trim() && q2.right > r.left + 2 && q2.left < r.right - 2 && q2.bottom > r.top + 2 && q2.top < r.bottom - 2; }).map((e) => e.textContent.trim().slice(0, 20)); })(),
                 mic: q('#v5Mic').className + ' in ' + q('#v5Mic').parentElement.className + (q('#v5Mic svg') ? ' with icon' : ''),
                 wdays: [...document.querySelectorAll('.v5-wday-name')].map((e) => e.textContent),
                 sun: [...document.querySelectorAll('.v5-sunmark')].filter((e) => vis(e)).map((e) => e.textContent.trim()), light: !!q('.v5-rail-light'),
@@ -213,6 +217,8 @@ def main():
         not any(r[k] for k in r if k.endswith('_problems')),
         r['ticked'] == ['Pan', 'Llamar al fontanero'],
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
+        r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
+        not any(r[k].get('boatHits') for k in r if isinstance(r[k], dict) and 'boatHits' in r[k]),  # the boat clear of the text
         r['noaction']['action'] is None and r['noaction']['mic'] == 'v5-mic pill in v5-date-row with icon',
         'Hoy 21:00 · Sacar la basura' in r['said'] and 'Quitado' in r['undone'],
         any(c.startswith('recuerda=Sacar%20la%20basura&inicio=2026-12-09T20%3A00') for c in r['calls']),
