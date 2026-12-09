@@ -1168,7 +1168,8 @@ body.is-v5 .v5.dark {
 .v5-stop-more { position: absolute; top: -6px; right: -10px; font-style: normal; font-size: 13px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: var(--ink); color: var(--bg); }
 .v5-stop-time { font-size: 19px; font-weight: 600; margin-top: 3px; font-variant-numeric: tabular-nums; }
 .v5-stop-title { font-size: 16px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
-.v5-stop.past { opacity: 0.45; }
+.v5-stop.past .v5-stop-time { color: var(--soft); }
+.v5-stop.past .v5-stop-title { color: var(--faint); }
 .v5-day-free { position: absolute; left: 0; top: 56px; font-size: 18px; color: var(--soft); }
 .v5-sunmark { position: absolute; top: 4px; transform: translateX(-50%); display: flex; align-items: center; gap: 3px; font-size: 14px; font-weight: 600; color: var(--amber); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v5-sunmark svg { width: 20px; height: 20px; }

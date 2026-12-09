@@ -44,14 +44,15 @@ test('the day line: today from 7 to 23, close events share a stop, "now" on the 
   assert.deepEqual(d.allDay.map((e) => e.title), ['Cumple Ana']);
 });
 
-test('the day line: an early start stretches it; after 17:00 with nothing left it shows tomorrow', () => {
+test('the day line: an early start stretches it; after 19:00 with nothing left it shows tomorrow', () => {
   const early = dayLine([ev(at(6, 15), 60, 'Vuelo')], at(5));
   assert.equal(early.from.getHours(), 6);
-  const late = dayLine([ev(at(11), 60, 'Médico'), ev(at(9, 0, 10), 60, 'Reunión')], at(18, 30));
+  assert.equal(dayLine([ev(at(11), 60, 'Médico'), ev(at(9, 0, 10), 60, 'Reunión')], at(18, 30)).which, 'hoy'); // before 19:00: still today
+  const late = dayLine([ev(at(11), 60, 'Médico'), ev(at(9, 0, 10), 60, 'Reunión')], at(19, 10));
   assert.equal(late.which, 'mañana');
   assert.equal(late.now, null);
   assert.deepEqual(late.stops.map((s) => s.events[0].title), ['Reunión']);
-  assert.equal(dayLine([ev(at(19), 60, 'Pádel')], at(18, 30)).which, 'hoy');
+  assert.equal(dayLine([ev(at(20), 60, 'Pádel')], at(19, 30)).which, 'hoy'); // something still to come today
   assert.equal(dayLine([], at(12)).which, 'hoy'); // empty: still today before 17:00
 });
 

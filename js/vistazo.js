@@ -65,7 +65,7 @@ export function tint(hex, dark = false) {
 }
 
 /**
- * The day as a line: today, or tomorrow once today has nothing left after 17:00. From 7 h (earlier if something starts
+ * The day as a line: today, or tomorrow once today has nothing left after 19:00. From 7 h (earlier if something starts
  * earlier, or the sun rises earlier) to 23 h (later if something ends later). Events closer than `gap` (a share of the
  * line) become one stop. With the forecast's `daily`, the day's sunrise and sunset come along, placed on the line.
  * → { which: 'hoy' | 'mañana', day, from, to, now (0–1 or null), allDay: [events], stops: [{ at, events, past }],
@@ -75,7 +75,7 @@ export function dayLine(events, t, gap = 0.06, daily = null) {
   const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
   const timed = (d) => events.filter((e) => !e.allDay && sameDay(e.start, d)).sort((a, b) => a.start - b.start);
   const left = timed(t).filter((e) => e.end > t);
-  const which = !left.length && t.getHours() >= 17 ? 'mañana' : 'hoy';
+  const which = !left.length && t.getHours() >= 19 ? 'mañana' : 'hoy';
   const day = which === 'hoy' ? t : tomorrow;
   const list = timed(day);
   const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;

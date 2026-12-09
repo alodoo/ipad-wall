@@ -166,7 +166,8 @@ export function createV5(ctx) {
     const fromH = d.from.getHours(), toH = d.to.getHours() || 24;
     lastStops = d.stops;
     const stops = d.stops.map((s, si) => {
-      const e = s.events[0], c = tint(e.color, dark());
+      // an event that has finished goes grey
+      const e = s.events[0], c = s.past ? { fill: 'var(--tile)', edge: 'var(--faint)', ink: 'var(--soft)' } : tint(e.color, dark());
       const ic = eventIcon(e.title);
       const more = s.events.length - 1;
       const title = `${e.title}${more ? ` y ${more} más` : ''}`;

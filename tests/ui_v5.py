@@ -85,6 +85,7 @@ def main():
                 hours: [...document.querySelectorAll('.v5-hour')].map((e) => e.querySelector('.v5-hour-label').textContent + (e.classList.contains('wet') ? '*' : '')),
                 stops: [...document.querySelectorAll('.v5-stop')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim()),
                 icons: [...document.querySelectorAll('.v5-stop-dot svg')].length,
+                grey: [...document.querySelectorAll('.v5-stop.past .v5-stop-dot')].map((e) => e.style.background),
                 day: q('.v5-day-side b')?.textContent, pills: [...document.querySelectorAll('#v5Pills .v5-pill')].map((e) => e.textContent),
                 lists: [...document.querySelectorAll('#v5Lists li span')].map((e) => e.textContent),
                 next: q('#v5Next').innerText.replace(/\\s+/g, ' ').trim(),
@@ -247,6 +248,7 @@ def main():
         r['opened']['lists']['after_tick'] == ['Pan', 'Llamar al fontanero'] and 'Mar ·' in r['opened']['sea']['text'] and 'UV' in r['opened']['week']['text'],
         r['auto_closed'],
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
+        r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
         not any(r[k].get('boatHits') for k in r if isinstance(r[k], dict) and 'boatHits' in r[k]),  # the boat clear of the text
         r['noaction']['action'] is None and r['noaction']['mic'] == 'v5-mic pill in v5-date-row with icon',
