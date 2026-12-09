@@ -5,7 +5,7 @@ import { icon } from './icons.js';
 import { weatherText, weatherKind, rainOutlook, adviceLine } from './weather.js';
 import { fmtTime, fmtDate } from './time.js';
 import { sunsetFor, priceSeries, cheapestWindow, priceLevel } from './extras.js';
-import { boatSummary } from './cards.js';
+import { boatSummary, boatArt } from './cards.js';
 import { parseWarnings, warningText } from './warnings.js';
 import { radarRelevant, radarWords } from './radar.js';
 import { moonPhase, moonLitPath } from './moon.js';
@@ -133,7 +133,11 @@ export function createV3(ctx) {
     const f = state.forecast;
     const { W, hz, pad, span } = g;
     const { from, to } = horizonWindow(t, { span });
-    const x = (d) => pad + ((d - from) / (to - from)) * (W - 2 * pad);
+    // the boat sails at the right end of the horizon, past the last hour: the timeline stops before it
+    const sea = on().boat ? boatSummary(state.extras.boat, t, parseWarnings(state.warnings.json, t), state.forecast) : null;
+    const boatW = sea ? (g.portrait ? 104 : 124) : 0;
+    const padR = sea ? boatW + 26 : pad;
+    const x = (d) => pad + ((d - from) / (to - from)) * (W - pad - padR);
     const { lat, lon } = place();
     // how high the paths may rise: just under the text above them (clock, weather, the alert line; Próximo)
     const textBottom = Math.max(0, ...['.v3-left', '.v3-right'].map((sel) => root.querySelector(sel)?.getBoundingClientRect().bottom ?? 0));
@@ -176,7 +180,7 @@ export function createV3(ctx) {
     // where the disc is now: the sun, or the moon when the sky is dark (labels keep clear of it)
     const aSun = sunAlt(t), aMoon = moonAlt(t);
     const disc = aSun > 0 ? [x(t), ySun(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yMoon(aMoon)] : null;
-    s += `<line x1="0" y1="${hz}" x2="${W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
+    s += `<line x1="0" y1="${hz}" x2="${sea ? W - boatW + 4 : W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
 
     if (f?.hourly?.length) {
       const hours = f.hourly.filter((h) => h.time >= new Date(from.getTime() - 3600000) && h.time <= new Date(to.getTime() + 3600000) && h.temp != null);
@@ -187,7 +191,7 @@ export function createV3(ctx) {
         const k = Math.min(7, 70 / Math.max(1, tmax - tmin));
         const ty = (v) => hz - 40 - (v - tmin) * k;
         const pts = hours.map((h) => `${x(h.time).toFixed(1)} ${ty(h.temp).toFixed(1)}`);
-        s += `<clipPath id="v3clip"><rect x="0" y="0" width="${W}" height="${hz}"/></clipPath>`;
+        s += `<clipPath id="v3clip"><rect x="0" y="0" width="${W - padR + 24}" height="${hz}"/></clipPath>`;
         s += `<path d="M${pts.join(' L')}" clip-path="url(#v3clip)" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.2" stroke-linejoin="round"/>`;
         const near = (px, py, r) => disc && Math.hypot(px - disc[0], py - disc[1]) < r;
         for (const h of inside) {
@@ -245,12 +249,21 @@ export function createV3(ctx) {
         if (!rise && look && look.time.getTime() === when.getTime()) {
           // to the right of the mark if it fits, otherwise to the left
           const vis = visibilityText(look.visibility);
-          const right = px + 150 < W;
+          const right = px + 150 < W - padR + pad;
           const dots = [0, 1, 2, 3].map((i) => `<circle cx="${right ? (vis ? 70 : 0) + i * 10 : -36 + i * 10}" cy="-4" r="3.3" fill="${i < (look.score ?? 0) ? '#f2b84b' : 'rgba(246,244,239,.25)'}"/>`).join('');
           const text = vis ? `<text x="${right ? 0 : -46}" text-anchor="${right ? 'start' : 'end'}" class="v3-s-vis">vis. ${vis}</text>` : '';
           s += `<g transform="translate(${right ? px + 16 : px - 16} ${hz + 20})">${text}${dots}</g>`;
         }
       }
+    }
+    const boat = $('v3Boat');
+    boat.hidden = !sea;
+    if (sea) {
+      // the drawing cropped close to the boat (x 22–98, y 6–62 of 120×72), its waterline (y 54) on the horizon
+      const h = Math.round((boatW * 56) / 76);
+      boat.style.cssText = `left:${W - boatW}px;top:${hz - Math.round((h * 48) / 56)}px;width:${boatW}px;height:${h}px`;
+      const key = `${sea.level}`;
+      if (boat.dataset.key !== key) { boat.dataset.key = key; boat.innerHTML = boatArt(sea.level, null).replace('viewBox="0 0 120 72"', 'viewBox="22 6 76 56"'); }
     }
     $('v3Scene').setAttribute('width', W);
     $('v3Scene').setAttribute('height', g.H);

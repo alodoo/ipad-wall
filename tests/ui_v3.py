@@ -173,6 +173,13 @@ def main():
           const arcTop = Math.min(...[...document.querySelectorAll('#v3Scene path[stroke-width="2"], #v3Scene path[stroke-dasharray="3 7"]')]
             .map((p) => p.getBBox()).filter((b) => b.width > 0).map((b) => b.y));
           return { disc: !!disc, gap: disc ? Math.round(+disc.getAttribute('cy') - 15 - text) : null, arcGap: Math.round(arcTop - text) }; }""")
+        # the boat sails at the end of the horizon, past the last hour, its waterline on the horizon
+        r['midday_boat'] = page.evaluate("""() => {
+          const b = document.getElementById('v3Boat'), box = b.getBoundingClientRect();
+          const hz = parseFloat(getComputedStyle(document.getElementById('v3')).getPropertyValue('--hz'));
+          const lastText = Math.max(...[...document.querySelectorAll('#v3Scene text')].map((e) => e.getBoundingClientRect().right));
+          return { shown: !b.hidden && box.width > 80, level: b.querySelector('.boat-art')?.classList[1], clear: box.left - lastText > 4,
+            waterline: Math.round(box.top + box.height * 48 / 56 - hz), edge: Math.round(innerWidth - box.right) }; }""")
         ctx.close()
 
         # 3b. a storm and fog in the daytime: their own effects
@@ -237,6 +244,7 @@ def main():
         r['day_tick_sent'], r['day_tick_gone'], r['day_pause_sent'], r['day_settings_button'],
         r['day_dot']['lines'] >= 2 and r['day_dot']['off'] <= 4,
         r['midday_sun']['disc'] and r['midday_sun']['gap'] >= 20 and r['midday_sun']['arcGap'] >= 20,
+        r['midday_boat']['shown'] and r['midday_boat']['level'] in ('verde', 'ambar', 'rojo') and r['midday_boat']['clear'] and abs(r['midday_boat']['waterline']) <= 1 and r['midday_boat']['edge'] == 0,
         r['dusk_mood'] == ['dusk', 'rain'], r['dusk_rain_fx'] == 1, not r['dusk_problems'],
         r['night_mood'] == ['night', 'clear'], r['night_stars'] > 100, not r['night_problems'],
         not r['portrait_problems'], r['late'] == {'night': True, 'resting': True, 'top': True},

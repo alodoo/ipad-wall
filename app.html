@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="895cdd4-mxg28rh8">
+  <meta name="app-version" content="4b8a1b3-mxg2nujd">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -38,8 +38,8 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
   <!-- stamp -->
-  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=895cdd4-mxg28rh8","./js/ambient.js":"./js/ambient.js?v=895cdd4-mxg28rh8","./js/app.js":"./js/app.js?v=895cdd4-mxg28rh8","./js/cards.js":"./js/cards.js?v=895cdd4-mxg28rh8","./js/coast-valencia.js":"./js/coast-valencia.js?v=895cdd4-mxg28rh8","./js/earth.js":"./js/earth.js?v=895cdd4-mxg28rh8","./js/extras.js":"./js/extras.js?v=895cdd4-mxg28rh8","./js/globe.js":"./js/globe.js?v=895cdd4-mxg28rh8","./js/horizon.js":"./js/horizon.js?v=895cdd4-mxg28rh8","./js/icons.js":"./js/icons.js?v=895cdd4-mxg28rh8","./js/moon.js":"./js/moon.js?v=895cdd4-mxg28rh8","./js/photos.js":"./js/photos.js?v=895cdd4-mxg28rh8","./js/radar.js":"./js/radar.js?v=895cdd4-mxg28rh8","./js/scene.js":"./js/scene.js?v=895cdd4-mxg28rh8","./js/settings.js":"./js/settings.js?v=895cdd4-mxg28rh8","./js/sky.js":"./js/sky.js?v=895cdd4-mxg28rh8","./js/spotify.js":"./js/spotify.js?v=895cdd4-mxg28rh8","./js/tasks.js":"./js/tasks.js?v=895cdd4-mxg28rh8","./js/time.js":"./js/time.js?v=895cdd4-mxg28rh8","./js/travel.js":"./js/travel.js?v=895cdd4-mxg28rh8","./js/v2.js":"./js/v2.js?v=895cdd4-mxg28rh8","./js/v3.js":"./js/v3.js?v=895cdd4-mxg28rh8","./js/warnings.js":"./js/warnings.js?v=895cdd4-mxg28rh8","./js/weather.js":"./js/weather.js?v=895cdd4-mxg28rh8","./js/world-lines.js":"./js/world-lines.js?v=895cdd4-mxg28rh8"}}</script>
-  <link rel="stylesheet" href="css/app.css?v=895cdd4-mxg28rh8">
+  <script type="importmap">{"imports":{"./js/agenda.js":"./js/agenda.js?v=4b8a1b3-mxg2nujd","./js/ambient.js":"./js/ambient.js?v=4b8a1b3-mxg2nujd","./js/app.js":"./js/app.js?v=4b8a1b3-mxg2nujd","./js/cards.js":"./js/cards.js?v=4b8a1b3-mxg2nujd","./js/coast-valencia.js":"./js/coast-valencia.js?v=4b8a1b3-mxg2nujd","./js/earth.js":"./js/earth.js?v=4b8a1b3-mxg2nujd","./js/extras.js":"./js/extras.js?v=4b8a1b3-mxg2nujd","./js/globe.js":"./js/globe.js?v=4b8a1b3-mxg2nujd","./js/horizon.js":"./js/horizon.js?v=4b8a1b3-mxg2nujd","./js/icons.js":"./js/icons.js?v=4b8a1b3-mxg2nujd","./js/moon.js":"./js/moon.js?v=4b8a1b3-mxg2nujd","./js/photos.js":"./js/photos.js?v=4b8a1b3-mxg2nujd","./js/radar.js":"./js/radar.js?v=4b8a1b3-mxg2nujd","./js/scene.js":"./js/scene.js?v=4b8a1b3-mxg2nujd","./js/settings.js":"./js/settings.js?v=4b8a1b3-mxg2nujd","./js/sky.js":"./js/sky.js?v=4b8a1b3-mxg2nujd","./js/spotify.js":"./js/spotify.js?v=4b8a1b3-mxg2nujd","./js/tasks.js":"./js/tasks.js?v=4b8a1b3-mxg2nujd","./js/time.js":"./js/time.js?v=4b8a1b3-mxg2nujd","./js/travel.js":"./js/travel.js?v=4b8a1b3-mxg2nujd","./js/v2.js":"./js/v2.js?v=4b8a1b3-mxg2nujd","./js/v3.js":"./js/v3.js?v=4b8a1b3-mxg2nujd","./js/warnings.js":"./js/warnings.js?v=4b8a1b3-mxg2nujd","./js/weather.js":"./js/weather.js?v=4b8a1b3-mxg2nujd","./js/world-lines.js":"./js/world-lines.js?v=4b8a1b3-mxg2nujd"}}</script>
+  <link rel="stylesheet" href="css/app.css?v=4b8a1b3-mxg2nujd">
   <!-- /stamp -->
 </head>
 <body>
@@ -126,6 +126,7 @@
     <div class="v3-fx" id="v3Fx" aria-hidden="true"></div>
     <div class="v3-ground" aria-hidden="true"></div>
     <svg class="v3-scene" id="v3Scene" aria-hidden="true"></svg>
+    <div class="v3-boat" id="v3Boat" aria-hidden="true" hidden></div>
     <header class="v3-top">
       <div class="v3-left">
         <p class="v3-date" id="v3Date"></p>
@@ -312,6 +313,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="js/app.js?v=895cdd4-mxg28rh8"></script>
+  <script type="module" src="js/app.js?v=4b8a1b3-mxg2nujd"></script>
 </body>
 </html>

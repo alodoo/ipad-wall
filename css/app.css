@@ -795,6 +795,10 @@ body.is-v3 .bg { display: none; }
 .v3-sky, .v3-fx { position: absolute; left: 0; top: 0; width: 100%; height: var(--hz); overflow: hidden; transition: background 2s linear; }
 .v3-ground { position: absolute; left: 0; right: 0; top: var(--hz); bottom: 0; background: linear-gradient(#0e1822, #0a1219); }
 .v3-scene { position: absolute; left: 0; top: 0; overflow: visible; }
+.v3-boat { position: absolute; pointer-events: none; }
+.v3-boat[hidden] { display: none; }
+.v3-boat .boat-art { position: static; width: 100%; height: 100%; stroke: rgba(255, 255, 255, 0.9); stroke-width: 1.2; overflow: hidden; }
+.v3-boat .boat-art .sail { fill: rgba(255, 255, 255, 0.16); }
 .v3-scene text { font-family: inherit; font-stretch: 92%; fill: #fff; }
 .v3-s-temp { font-size: 16px; font-weight: 560; }
 .v3-s-hour { font-size: 17px; font-weight: 500; fill: rgba(246, 244, 239, 0.85) !important; }

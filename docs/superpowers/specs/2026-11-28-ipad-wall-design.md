@@ -216,3 +216,10 @@ Approved after mockups. `index.html` / `app.html` show it by default; `?layout=v
 - Coastlines: Natural Earth 1:50m land (public domain), simplified to 0.05° and packed in js/world-lines.js
   (21 k points, ~40 KB gzipped) by tools/build-world.mjs. Lines facing away are skipped by a cap test; a frame takes
   about 1 ms on a desktop. The satellite photos are only downloaded when that look is chosen.
+
+## v20 (9 Dec 2026): Horizonte fixes and the boat
+- The sun's and moon's paths peak just under the text above them (measured on each draw: the clock block and Próximo),
+  every season: the sun no longer covers the alert line. The Próximo dot sits on the first line, level with the time.
+- The sailboat from the old boat card sails at the right end of the horizon, past the last hour (the timeline ends
+  before it; the horizon turns into its waves). It moves with tomorrow's sea, as before: calm, breeze with gusts, rough
+  with a reefed sail. No small sky around it (the big sky shows the weather). Only when the sea card is on.
