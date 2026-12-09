@@ -1318,6 +1318,45 @@ body.is-v5 .v5.dark {
 .v5-ev-row { display: flex; align-items: flex-start; gap: 10px; font-size: 20px; margin-top: 10px !important; line-height: 1.3; }
 .v5-ev-row svg { width: 22px; height: 22px; flex: none; margin-top: 2px; color: var(--soft); }
 .v5-ev-row.notes span { color: var(--soft); white-space: pre-line; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* ⋯ on an event: Editar / Eliminar */
+.v5-ev { position: relative; }
+.v5-ev-more { position: absolute; top: -4px; right: 48px; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: var(--tile);
+  color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; z-index: 2; }
+.v5-ev-more svg { width: 26px; height: 26px; }
+.v5-ev.big.has-more h3 { margin-right: 104px; }
+.v5-ev-many .v5-ev-more { right: -6px; top: -6px; width: 40px; height: 40px; }
+.v5-ev-many .v5-ev.has-more h3 { margin-right: 40px; }
+.v5-ev-menu { position: absolute; top: 46px; right: 48px; z-index: 3; display: flex; flex-direction: column; min-width: 210px; padding: 6px;
+  border-radius: 14px; background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
+.v5-ev-many .v5-ev-menu { right: -6px; top: 40px; }
+.v5-ev-menu button { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border: 0; border-radius: 10px; background: none;
+  color: var(--ink); font: inherit; font-size: 21px; font-weight: 600; text-align: left; cursor: pointer; }
+.v5-ev-menu button svg { width: 24px; height: 24px; }
+.v5-ev-menu button + button { margin-top: 2px; }
+.v5-ev-menu button.danger, .v5-form-btns .danger { color: var(--red); }
+.v5-tile.danger { background: color-mix(in srgb, var(--red) 16%, transparent); color: var(--red); }
+.v5-open.hold .v5-open-timer { display: none; }
+.v5-form { display: grid; grid-template-columns: 2.3fr 1.4fr 1fr 1fr; gap: 12px 14px; margin-top: 6px; }
+.v5-form.allday { grid-template-columns: 2.3fr 1.4fr; }
+.v5-form label { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.v5-form label.wide { grid-column: 1 / -1; }
+.v5-form label span { font-size: 16px; font-weight: 600; color: var(--soft); }
+.v5-form input { font: inherit; font-size: 22px; height: 52px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 2px solid var(--tile);
+  background: var(--bg); color: var(--ink); min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; }
+.v5-form input:focus { outline: none; border-color: var(--ink); }
+.v5-form-foot { display: flex; align-items: center; gap: 18px; margin-top: auto; padding-top: 12px; }
+.v5-form-msg { flex: 1; min-width: 0; font-size: 19px; color: var(--soft); }
+.v5-form-msg.bad { color: var(--red); font-weight: 600; }
+.v5-form-btns { display: flex; justify-content: flex-end; gap: 12px; flex: none; }
+.v5-form-btns button { height: 54px; min-width: 150px; padding: 0 22px; border-radius: 27px; border: 0; font: inherit; font-size: 21px; font-weight: 700; cursor: pointer; }
+.v5-form-btns .ghost { background: var(--tile); color: var(--ink); }
+.v5-form-btns .primary { background: var(--ink); color: var(--bg); }
+.v5-form-btns .danger { background: var(--red); color: #fff; }
+.v5-form-btns button:disabled { opacity: 0.55; }
+.v5-done { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+.v5-done svg { width: 56px; height: 56px; color: var(--green); }
+.v5-done h2 { margin: 0; font-size: 32px; }
+.v5-done p { font-size: 22px; color: var(--soft); }
 .v5-ev-many { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px 24px; padding-right: 50px; }
 .v5-ev-many .v5-ev-dot { width: 48px; height: 48px; }
 .v5-ev-many .v5-ev-dot svg { width: 26px; height: 26px; }

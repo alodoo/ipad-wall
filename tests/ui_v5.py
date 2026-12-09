@@ -5,6 +5,7 @@ Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v5.py [out-dir]
 import datetime as dt
 import json
 import sys
+from urllib.parse import parse_qs
 
 from playwright.sync_api import sync_playwright
 
@@ -53,9 +54,23 @@ def main():
                 handler.cal['eventos'].clear()
             if empty_lists:
                 handler.lists['compra'].clear(); handler.lists['pared'].clear()
+            for i, ev in enumerate(handler.cal['eventos']):  # the newer script sends ids: events can be changed from the wall
+                ev['id'] = f'ev{i}@google.com'
 
             def script(route):
                 url = route.request.url
+                qs = parse_qs(url.split('?', 1)[1]) if '?' in url else {}
+                if 'borra' in qs or 'cambia' in qs:  # change or delete an event, like the real script
+                    if calls is not None:
+                        calls.append(url.split('?', 1)[1])
+                    ev = next((e for e in handler.cal['eventos'] if e.get('id') == (qs.get('borra') or qs.get('cambia'))[0]), None)
+                    if ev and 'borra' in qs:
+                        handler.cal['eventos'].remove(ev)
+                    elif ev:
+                        ev['titulo'] = qs['titulo'][0]
+                        ev['inicio'], ev['fin'] = qs['empieza'][0], qs['acaba'][0]
+                    body = {'ok': True} if ev else {'error': 'no-encontrado'}
+                    return route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'access-control-allow-origin': '*'})
                 for key, body in (('recuerda=', {'ok': True, 'id': 'ev123@google.com'}), ('deshaz=', {'ok': True}),
                                   ('apunta=', {'ok': True, 'apuntado': ['x'], 'ids': ['t1', 't2']})):
                     if key in url:
@@ -175,6 +190,49 @@ def main():
         r['calls'] = list(calls)
         ctx.close()
 
+        # an event: ⋯ › Editar (stays open while filling it in) and ⋯ › Eliminar
+        calls3 = []
+        ctx, page = open_page(moments['afternoon'], calls=calls3)
+        ed = r['edit'] = {}
+        page.click('.v5-stop[data-i="2"] .v5-stop-dot')  # Pádel, 18:00–19:30
+        page.wait_for_timeout(500)
+        ed['more'] = page.locator('#v5Detail .v5-ev-more').count()
+        page.click('#v5Detail .v5-ev-more')
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(OUT / 'v5-event-menu.png'))
+        ed['menu'] = page.inner_text('#v5Detail .v5-ev-menu').split('\n')
+        page.click('#v5Detail [data-act="evedit"]')
+        page.wait_for_timeout(200)
+        ed['form'] = page.evaluate("[...document.querySelectorAll('#v5Detail .v5-form input')].map((i) => i.name + '=' + i.value)")
+        page.fill('#v5Detail input[name="title"]', 'Pádel con Luis')
+        page.fill('#v5Detail input[name="from"]', '18:30')
+        page.fill('#v5Detail input[name="to"]', '20:00')
+        page.screenshot(path=str(OUT / 'v5-event-edit.png'))
+        ed['form_problems'] = page.evaluate(PROBLEMS, ['#v5Detail'])
+        page.wait_for_timeout(16000)  # longer than the 15 s: a form being filled in does not close, nor lose what was typed
+        ed['held'] = page.evaluate("!document.getElementById('v5Detail').hidden && document.querySelector('#v5Detail input[name=\"title\"]').value")
+        page.mouse.click(540, 780)  # a tap outside does not lose it either
+        ed['held_outside'] = page.evaluate("!document.getElementById('v5Detail').hidden")
+        page.click('#v5Detail [data-act="evsave"]')
+        page.wait_for_selector('#v5Detail .v5-done', timeout=5000)
+        ed['saved'] = page.inner_text('#v5Detail').replace('\n', ' ')
+        page.wait_for_timeout(2600)
+        ed['closed'] = page.evaluate("document.getElementById('v5Detail').hidden")
+        ed['stops_after_edit'] = look(page)['stops']
+        page.click('.v5-stop[data-i="1"] .v5-stop-dot')  # Llamada con Marta
+        page.wait_for_timeout(500)
+        page.click('#v5Detail .v5-ev-more')
+        page.click('#v5Detail [data-act="evdel"]')
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(OUT / 'v5-event-delete.png'))
+        ed['confirm'] = page.inner_text('#v5Detail').replace('\n', ' ')
+        page.click('#v5Detail [data-act="evconfirm"]')
+        page.wait_for_selector('#v5Detail .v5-done', timeout=5000)
+        page.wait_for_timeout(2600)
+        ed['stops_after_delete'] = look(page)['stops']
+        ed['calls'] = list(calls3)
+        ctx.close()
+
         # no recogniser: type it (the iPad keyboard's microphone dictates); shopping goes to Compra
         calls2 = []
         ctx, page = open_page(moments['afternoon'], speech='none', calls=calls2)
@@ -264,7 +322,7 @@ def main():
         r['auto_closed'],
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
-        r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'][:2] == ['3 h', 'ahora'],
+        r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
         r['late']['power']['cur'] == 11 and r['late']['power']['none'] == 0 and r['late']['power']['axis'] == ['12 h', 'ahora', '11 h']
           and r['late']['power']['cheap'] == 'Más barata mañana 2–4 h',
         r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
@@ -274,6 +332,14 @@ def main():
         any(c.startswith('recuerda=Sacar%20la%20basura&inicio=2026-12-09T20%3A00') for c in r['calls']),
         any(c.startswith('deshaz=evento&id=ev123') for c in r['calls']),
         'En Compra Leche, Pan' in r['typed'] and r['calls2'] == ['apunta=compra&texto=Leche%2C%20Pan'] and r['closed'],
+        r['edit']['more'] == 1 and r['edit']['menu'] == ['Editar', 'Eliminar'],
+        r['edit']['form'] == ['title=Pádel', 'day=2026-12-09', 'from=18:00', 'to=19:30'] and r['edit']['form_problems'] == [],
+        r['edit']['held'] == 'Pádel con Luis' and r['edit']['held_outside'],
+        'Guardado' in r['edit']['saved'] and r['edit']['closed'] and '18:30 Pádel con Luis' in r['edit']['stops_after_edit'],
+        '¿Eliminar este evento?' in r['edit']['confirm'] and 'Llamada con Marta' in r['edit']['confirm'],
+        not any('Marta' in s for s in r['edit']['stops_after_delete']),
+        any(c.startswith('cambia=ev2%40google.com&inicio=') and 'titulo=P%C3%A1del%20con%20Luis&empieza=2026-12-09T17%3A30' in c for c in r['edit']['calls']),
+        any(c.startswith('borra=ev1%40google.com&inicio=2026-12-09T14%3A00') for c in r['edit']['calls']),
         r['try_on'] and r['try_off'],
         not errors,
     ])

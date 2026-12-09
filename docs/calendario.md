@@ -103,3 +103,18 @@ Sin el script nuevo, Compra y Pared funcionan igual (sin deshacer), y los record
 7 días al tocarla), y de cada evento el calendario y la descripción (sale al tocar el evento). Para tenerlo, vuelve a
 pegar [`pared-calendario.gs`](pared-calendario.gs) y publica una **Nueva versión**, como arriba. Sin hacerlo,
 todo funciona con los 3 días de antes y sin descripción.
+
+## Editar o eliminar un evento desde la pared (Vistazo)
+
+Toca un evento (en la línea del día o en «Próximo»): en la tarjeta que se abre hay **⋯** arriba a la derecha.
+
+- **Editar**: título, día y horas. La tarjeta sube arriba para que el teclado no la tape, y no se cierra sola mientras
+  escribes. **Guardar** lo cambia en tu Google Calendar.
+- **Eliminar**: pide confirmación y lo borra de tu Google Calendar.
+- Si el evento se repite, solo cambia o se borra **ese día**; el resto de la serie se queda.
+- Los festivos y cumpleaños no tienen ⋯ (Google no deja tocarlos). Si un evento es de un calendario compartido que no es
+  tuyo, Google puede no dejarlo y la pared lo dice.
+
+Necesita el script del 10 dic 2026 (manda el id de cada evento y entiende `?cambia` y `?borra`). Sin él, simplemente no
+sale el ⋯. Se pone como siempre: pegar [`pared-calendario.gs`](pared-calendario.gs) y **Nueva versión**.
+

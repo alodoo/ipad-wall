@@ -10,6 +10,8 @@
 //   ?viaje=1&desde=lat,lon            minutos en coche hasta el próximo evento con lugar (24 h)
 //   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
 //   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
+//   ?borra=<id>&inicio=<ISO>          borra un evento (si se repite, solo ese día)
+//   ?cambia=<id>&inicio=<ISO>&titulo=…&empieza=<ISO>&acaba=<ISO>   (o &dia=yyyy-MM-dd&dias=n si es de todo el día)
 //   ?spotify=conectar                 abre el permiso de Spotify (una vez); ?spotify=token da un token de 1 h
 //   Spotify necesita SPOTIFY_ID y SPOTIFY_SECRET en las propiedades del script (los pega el usuario).
 // Pégalo en https://script.google.com y publícalo como "Aplicación web" (ver docs/calendario.md).
@@ -29,6 +31,8 @@ function doGet(e) {
   if (p.hecho) return json(intenta(() => hecho(p.lista, p.hecho)));
   if (p.recuerda) return json(intenta(() => recuerda(p.recuerda, p.inicio)));
   if (p.deshaz) return json(intenta(() => deshaz(p.deshaz, p.id)));
+  if (p.borra) return json(intenta(() => borra(p.borra, p.inicio)));
+  if (p.cambia) return json(intenta(() => cambia(p.cambia, p.inicio, p)));
   if (p.viaje) return json(intenta(() => viaje(p.desde)));
   if (p.radar) return json(radar(p.radar));
   return json(p.avisos ? avisos(p.avisos) : eventos());
@@ -82,6 +86,9 @@ function eventos() {
         lugar: ev.getLocation() || '',
         calendario: cal.getName(),
         notas: limpiaNotas(ev.getDescription()),
+        id: ev.getId(),
+        repite: ev.isRecurringEvent(),
+        editable: !/@group\.v\.calendar\.google\.com$/.test(cal.getId()), // festivos y cumpleaños no se pueden tocar
       });
     });
   });
@@ -227,6 +234,48 @@ function deshaz(tipo, id) {
   if (!LISTAS[tipo]) return { error: 'lista-desconocida' };
   conLista(tipo, (lista) => Tasks.Tasks.remove(lista, id));
   return { ok: true };
+}
+
+/* ---------- Cambiar o borrar un evento desde la pared (toca el evento › ⋯) ---------- */
+
+// El evento de ese día: por id y hora de inicio, así en uno que se repite solo cambia ese día.
+function eventoDe(id, inicio) {
+  const cuando = new Date(inicio);
+  if (!id || isNaN(cuando.getTime())) return null;
+  const hasta = new Date(cuando.getTime() + 60 * 1000);
+  const cals = CalendarApp.getAllCalendars();
+  for (let i = 0; i < cals.length; i++) {
+    const ev = cals[i].getEvents(cuando, hasta).filter((e) => e.getId() === id && e.getStartTime().getTime() === cuando.getTime())[0];
+    if (ev) return ev;
+  }
+  return null;
+}
+
+function borra(id, inicio) {
+  const ev = eventoDe(id, inicio);
+  if (!ev) return { error: 'no-encontrado' };
+  const titulo = ev.getTitle();
+  ev.deleteEvent();
+  return { ok: true, titulo: titulo };
+}
+
+function cambia(id, inicio, p) {
+  const ev = eventoDe(id, inicio);
+  if (!ev) return { error: 'no-encontrado' };
+  const titulo = String(p.titulo || '').trim().slice(0, 120);
+  if (titulo && titulo !== ev.getTitle()) ev.setTitle(titulo);
+  if (p.dia) {
+    const d = String(p.dia).split('-').map(Number);
+    const dias = Math.max(1, Number(p.dias) || 1);
+    const desde = new Date(d[0], d[1] - 1, d[2]);
+    if (dias === 1) ev.setAllDayDate(desde);
+    else ev.setAllDayDates(desde, new Date(d[0], d[1] - 1, d[2] + dias));
+  } else if (p.empieza && p.acaba) {
+    const empieza = new Date(p.empieza), acaba = new Date(p.acaba);
+    if (isNaN(empieza.getTime()) || isNaN(acaba.getTime()) || acaba <= empieza) return { error: 'hora-mal' };
+    if (empieza.getTime() !== ev.getStartTime().getTime() || acaba.getTime() !== ev.getEndTime().getTime()) ev.setTime(empieza, acaba);
+  }
+  return { ok: true, id: ev.getId(), inicio: ev.getStartTime().toISOString() };
 }
 
 function hecho(clave, idTarea) {

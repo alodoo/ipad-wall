@@ -15,6 +15,7 @@ import { actionFor, sailingDay } from './action.js';
 import { ti } from './tabler.js';
 import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName, priceWindow } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
+import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -43,7 +44,9 @@ export function createV5(ctx) {
   let queued = 0;
   let merge = ''; // '' | 'both' | 'agenda' | 'lists': which empty cards were folded into another
   let lastStops = []; // the day line's stops as last drawn
-  const detail = { kind: null, events: null, stop: null, day: 'today', timer: 0, closing: 0 }; // the card opened, if any
+  const detail = { kind: null, events: null, stop: null, day: 'today', timer: 0, closing: 0, edit: null }; // the card opened, if any
+  // detail.edit, on an event: { i, mode: 'menu' | 'edit' | 'delete' | 'busy' | 'done', back, values, msg }
+  const holding = () => ['edit', 'delete', 'busy'].includes(detail.edit?.mode); // a form open: no closing by itself
   const place = () => state.settings.place;
   const scriptUrl = () => state.settings.calendarUrl;
   const on = () => state.settings.cards ?? {};
@@ -226,7 +229,7 @@ export function createV5(ctx) {
     const at = (i) => `${(((i + 0.5) / n) * 100).toFixed(2)}%`;
     const marks = [[0, `${w.bars[0].time.getHours()} h`], [w.bars.findIndex((b) => b.cur), 'ahora', 'now'], [n - 1, `${w.bars[n - 1].time.getHours()} h`]];
     const mid = w.bars.findIndex((b) => b.midnight);
-    if (mid > 1 && mid < n - 2 && Math.abs(mid - marks[1][0]) > 2) marks.push([mid, 'mañana']);
+    if (mid > 3 && mid < n - 4 && Math.abs(mid - marks[1][0]) > 2) marks.push([mid, 'mañana']); // not on top of another label
     const axis = marks.map(([i, s, cls = '']) => `<span class="${cls}" style="left:${at(i)}">${s}</span>`).join('');
     const tomorrow = (d) => !sameDay(d, t);
     const cheap = w.cheap ? `Más barata ${tomorrow(w.cheap.start) ? 'mañana ' : ''}${w.cheap.start.getHours()}–${w.cheap.end.getHours() || 24} h`
@@ -528,7 +531,7 @@ export function createV5(ctx) {
     const el = $('v5Detail');
     const wasOpen = !el.hidden && !detail.closing;
     clearTimeout(detail.closing); detail.closing = 0;
-    Object.assign(detail, { kind, events: null, stop: null, day: 'today' }, extra);
+    Object.assign(detail, { kind, events: null, stop: null, day: 'today', edit: null }, extra);
     renderDetail();
     const z = zone();
     if (!wasOpen && from) {
@@ -558,16 +561,18 @@ export function createV5(ctx) {
     detail.closing = setTimeout(() => {
       el.hidden = true; el.className = 'v5-open'; detail.closing = 0;
       const wasEvent = detail.kind === 'event';
-      detail.kind = null;
+      detail.kind = null; detail.edit = null;
       if (wasEvent) renderDay(now());
     }, 180);
   }
 
   function restartTimer() {
     clearTimeout(detail.timer);
-    detail.timer = setTimeout(closeDetail, OPEN_FOR);
     const bar = $('v5DetailTimer');
-    bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run');
+    bar.classList.remove('run');
+    if (holding() || detail.edit?.mode === 'done') return;
+    detail.timer = setTimeout(closeDetail, OPEN_FOR);
+    void bar.offsetWidth; bar.classList.add('run');
   }
 
   const dhead = (icon, title, sub = '', tools = '', tile = '') =>
@@ -587,14 +592,18 @@ export function createV5(ctx) {
   /* an event: everything we know about it */
   function eventDetail(t) {
     const list = detail.events ?? [];
+    const ed = detail.edit;
+    if (ed && ed.mode !== 'menu') return editView(list[ed.i], ed, t);
     const info = v2?.nextInfo?.(t);
-    const one = (e, big) => {
+    const one = (e, big, i) => {
       const c = tint(e.color, dark());
       const ic = eventIcon(e.title);
       const w = eventWhen(e, t);
       const go = info?.ev && info.ev.start?.getTime() === e.start?.getTime() && info.ev.title === e.title && info.go && info.go.state !== 'place' ? info.go.text : '';
       const row = (icon, text) => (text ? `<p class="v5-ev-row">${ti(icon)}<span>${esc(text)}</span></p>` : '');
-      return `<article class="v5-ev${big ? ' big' : ''}">
+      const more = canEdit(e) ? `<button class="v5-ev-more" data-act="evmore" data-i="${i}" aria-label="Editar o eliminar">${ti('dots')}</button>
+        ${ed?.mode === 'menu' && ed.i === i ? `<div class="v5-ev-menu"><button data-act="evedit" data-i="${i}">${ti('pencil')}Editar</button><button class="danger" data-act="evdel" data-i="${i}">${ti('trash')}Eliminar</button></div>` : ''}` : '';
+      return `<article class="v5-ev${big ? ' big' : ''}${more ? ' has-more' : ''}">${more}
         <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
         <div class="v5-ev-text"><h3>${esc(e.title)}</h3>
           <p class="v5-ev-when">${esc(w.day)} · ${esc(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc(w.rel)}</p>` : ''}
@@ -603,7 +612,100 @@ export function createV5(ctx) {
         </div></article>`;
     };
     if (!list.length) return dhead(ti('calendar-event'), 'Próximo', 'Nada en el calendario en las próximas 24 horas.');
-    return list.length === 1 ? one(list[0], true) : `<div class="v5-ev-many">${list.map((e) => one(e, false)).join('')}</div>`;
+    return list.length === 1 ? one(list[0], true, 0) : `<div class="v5-ev-many">${list.map((e, i) => one(e, false, i)).join('')}</div>`;
+  }
+
+  /* ⋯ › Editar / Eliminar: a small form in the same card; nothing closes by itself while it is open */
+  function editView(e, ed, t) {
+    if (ed.mode === 'done') return `<div class="v5-done">${ti('check')}<h2>${esc(ed.msg)}</h2><p>${esc(ed.title ?? '')}</p></div>`;
+    if (!e) return dhead(ti('calendar-event'), 'Evento', 'Ya no está.');
+    const c = tint(e.color, dark());
+    const busy = ed.mode === 'busy';
+    const deleting = ed.mode === 'delete' || (busy && ed.back === 'delete');
+    const msg = `<p class="v5-form-msg${ed.error ? ' bad' : ''}">${esc(ed.msg ?? '')}</p>`;
+    const btns = (okAct, okText, cls) => `<div class="v5-form-btns">
+      <button class="ghost" data-act="evcancel"${busy ? ' disabled' : ''}>Cancelar</button>
+      <button class="${cls}" data-act="${okAct}"${busy ? ' disabled' : ''}>${okText}</button></div>`;
+    const dot = `<span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${eventIcon(e.title) ? ti(eventIcon(e.title)) : `<b>${esc(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>`;
+    if (deleting) {
+      const w = eventWhen(e, t);
+      return `${dhead(ti('trash'), '¿Eliminar este evento?', e.recurring ? 'Se repite: solo se quita este día.' : 'Se borra de tu Google Calendar.', '', 'danger')}
+        <div class="v5-ev big">${dot}<div class="v5-ev-text"><h3>${esc(e.title)}</h3><p class="v5-ev-when">${esc(w.day)} · ${esc(w.time)}</p></div></div>
+        <div class="v5-form-foot">${msg}${btns('evconfirm', busy ? 'Eliminando…' : 'Eliminar', 'danger')}</div>`;
+    }
+    const v = ed.values ?? { title: e.title, day: dateValue(e.start), from: timeValue(e.start), to: timeValue(e.end) };
+    return `${dhead(ti('pencil'), 'Editar evento', [e.calendar ? `Calendario ${esc(e.calendar)}` : '', e.recurring ? 'se repite: solo cambia este día' : ''].filter(Boolean).join(' · '))}
+      <form class="v5-form${e.allDay ? ' allday' : ''}" autocomplete="off">
+        <label><span>Título</span><input name="title" maxlength="120" value="${esc(v.title)}"${busy ? ' disabled' : ''}></label>
+        <label><span>Día</span><input type="date" name="day" value="${esc(v.day)}"${busy ? ' disabled' : ''}></label>
+        ${e.allDay ? '' : `<label><span>Empieza</span><input type="time" name="from" value="${esc(v.from)}"${busy ? ' disabled' : ''}></label>
+        <label><span>Acaba</span><input type="time" name="to" value="${esc(v.to)}"${busy ? ' disabled' : ''}></label>`}
+      </form><div class="v5-form-foot">${msg}${btns('evsave', busy ? 'Guardando…' : 'Guardar', 'primary')}</div>`;
+  }
+
+  function formValues() {
+    const f = $('v5DetailBody').querySelector('.v5-form');
+    const val = (n) => f?.elements[n]?.value ?? '';
+    return { title: val('title'), day: val('day'), from: val('from'), to: val('to') };
+  }
+
+  function setEdit(next) { detail.edit = next; renderDetail(); placeDetail(true); restartTimer(); }
+
+  // where the card sits: over the area under the day line; while editing, at the top, clear of the iPad keyboard
+  function placeDetail(anim) {
+    const el = $('v5Detail');
+    const ed = detail.edit;
+    const typing = ed && (ed.mode === 'edit' || (ed.mode === 'busy' && ed.back === 'edit'));
+    const z = zone();
+    if (anim) el.classList.add('grow');
+    el.style.cssText = box(typing ? { left: z.left, top: z.left, width: z.width, height: 260 } : z);
+    el.classList.toggle('hold', holding());
+  }
+
+  // keep the board in step at once; the calendar is asked again straight after
+  function sameEv(a, b) { return a === b || (a.id && a.id === b.id && a.start.getTime() === b.start.getTime()); }
+  function afterChange(e, n) {
+    const evs = state.agenda.events ?? [];
+    if (n) {
+      for (const x of [e, ...evs.filter((x) => x !== e && sameEv(x, e))]) Object.assign(x, { title: n.title, start: n.start, end: n.end, day: dateValue(n.start) });
+    } else {
+      state.agenda.events = evs.filter((x) => !sameEv(x, e));
+      detail.events = (detail.events ?? []).filter((x) => !sameEv(x, e));
+    }
+    ctx.refreshAgenda?.();
+    render();
+  }
+
+  function finish(msg, title) {
+    setEdit({ mode: 'done', msg, title });
+    clearTimeout(detail.timer);
+    detail.timer = setTimeout(closeDetail, 1800);
+  }
+
+  async function saveEdit() {
+    const e = detail.events?.[detail.edit?.i];
+    if (!e) return;
+    const values = formValues();
+    const n = fromForm(e, values);
+    if (n.error) { setEdit({ ...detail.edit, values, msg: n.error, error: true }); return; }
+    if (!changed(e, n)) { setEdit(null); return; }
+    const i = detail.edit.i;
+    setEdit({ i, mode: 'busy', back: 'edit', values, msg: 'Guardando en tu calendario…' });
+    let j = null;
+    try { j = await editEvent(scriptUrl(), e, n); } catch (err) { console.warn('Vistazo edit', err); }
+    if (j?.ok) { afterChange(e, n); finish('Guardado', n.title); }
+    else setEdit({ i, mode: 'edit', values, msg: problem(j), error: true });
+  }
+
+  async function confirmDelete() {
+    const e = detail.events?.[detail.edit?.i];
+    if (!e) return;
+    const i = detail.edit.i;
+    setEdit({ i, mode: 'busy', back: 'delete', msg: 'Eliminando de tu calendario…' });
+    let j = null;
+    try { j = await deleteEvent(scriptUrl(), e); } catch (err) { console.warn('Vistazo delete', err); }
+    if (j?.ok) { afterChange(e, null); finish('Eliminado', e.title); }
+    else setEdit({ i, mode: 'delete', msg: problem(j), error: true });
   }
 
   /* electricity: every hour with its price; tomorrow's too once published */
@@ -706,8 +808,16 @@ export function createV5(ctx) {
 
   function onDetailTap(e) {
     restartTimer();
-    const act = e.target.closest('[data-act]')?.dataset.act;
+    const el = e.target.closest('[data-act]');
+    const act = el?.dataset.act;
     if (act === 'dclose') { closeDetail(); return; }
+    if (act === 'evmore') { const i = +el.dataset.i; setEdit(detail.edit?.mode === 'menu' && detail.edit.i === i ? null : { i, mode: 'menu' }); return; }
+    if (act === 'evedit') { setEdit({ i: +el.dataset.i, mode: 'edit' }); return; }
+    if (act === 'evdel') { setEdit({ i: +el.dataset.i, mode: 'delete' }); return; }
+    if (act === 'evcancel') { if (detail.edit?.mode !== 'busy') setEdit(null); return; }
+    if (act === 'evsave') { e.preventDefault(); saveEdit(); return; }
+    if (act === 'evconfirm') { confirmDelete(); return; }
+    if (detail.edit?.mode === 'menu' && !e.target.closest('.v5-ev-menu')) { setEdit(null); return; } // a tap elsewhere closes the little menu
     if (act === 'gcal') { window.wallOpen?.('googlecalendar://'); return; }
     if (act === 'apuntar') { listen(); return; }
     const tab = e.target.closest('[data-day]');
@@ -749,7 +859,12 @@ export function createV5(ctx) {
     root.classList.toggle('with-music', !$('v5Music').hidden);
     if (detail.kind && !$('v5Detail').hidden) {
       if (ctx.isDark?.()) closeDetail();
-      else { try { renderDetail(); $('v5Detail').style.cssText = box(zone()); } catch (e) { console.warn('Vistazo detail', e); } }
+      else {
+        try {
+          if (!holding()) renderDetail(); // a form being filled in is left alone
+          placeDetail();
+        } catch (e) { console.warn('Vistazo detail', e); }
+      }
     }
   }
 
@@ -762,6 +877,7 @@ export function createV5(ctx) {
     if (e.target.closest('#v5Sheet')) { onSheetTap(e); return; }
     if (e.target.closest('#v5Veil')) { if (!sheet.busy) closeSheet(); return; }
     if (e.target.closest('#v5Detail')) { onDetailTap(e); return; }
+    if (holding()) return; // editing or deleting an event: a tap outside does not lose it
     if (e.target.closest('#v5Mic')) { closeDetail(); listen(); return; }
     const btn = e.target.closest('#v5Music button[data-act]');
     if (btn) { v2?.musicAction(btn.dataset.act); return; }
@@ -771,7 +887,11 @@ export function createV5(ctx) {
     if (!$('v5Detail').hidden) closeDetail(); // a tap anywhere else closes it
   });
   root.querySelector('.v5-open-x').innerHTML = ti('x');
-  addEventListener('resize', () => { render(); if (!$('v5Detail').hidden) $('v5Detail').style.cssText = box(zone()); });
+  $('v5Detail').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest('.v5-form')) { e.preventDefault(); e.target.blur(); saveEdit(); }
+  });
+  $('v5Detail').addEventListener('submit', (e) => e.preventDefault());
+  addEventListener('resize', () => { render(); if (!$('v5Detail').hidden) placeDetail(); });
   setInterval(() => { if ($('v5Clock').textContent !== fmtTime(now())) render(); }, 1000);
   render();
 

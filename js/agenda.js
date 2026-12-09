@@ -46,6 +46,9 @@ export function parseAgenda(json) {
         place: String(e.lugar ?? '').trim(),
         calendar: String(e.calendario ?? '').trim(), // newer script only
         notes: String(e.notas ?? '').trim(),
+        id: String(e.id ?? ''), // newer script: lets the wall change or delete it
+        recurring: !!e.repite,
+        editable: e.editable !== false,
       };
     })
     .filter(Boolean)
