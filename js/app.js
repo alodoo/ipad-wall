@@ -35,12 +35,17 @@ const WAKE_FOR = 60000;
 // The wall with the day's things (next event, lists, music) is the default; ?layout=v1 keeps the old weather wall.
 // Horizonte is the wall (since 7 Dec 2026). ?layout=v2 is the design before it (kept, switchable in Ajustes),
 // ?layout=v1 the classic weather wall. Horizonte is drawn on top of a hidden v2 wall, whose data it reads.
-const LAYOUT = new URLSearchParams(location.search).get('layout');
+// Test (9 Dec 2026): ?layout=v4, or Ajustes › Versión de prueba (kept on this iPad as ipad-wall:prueba), is
+// "Horizonte de lejos": Horizonte with one big action line, three text sizes and a morning/afternoon mode.
+const ASKED_LAYOUT = new URLSearchParams(location.search).get('layout');
+const TRYING = (() => { try { return localStorage.getItem('ipad-wall:prueba') === 'v4'; } catch { return false; } })();
+const LAYOUT = ASKED_LAYOUT ?? (TRYING ? 'v4' : null);
 const LAYOUT_V2 = LAYOUT !== 'v1'; // the v2 data (lists, Spotify, trip): used by v2 and by Horizonte
-const LAYOUT_V3 = LAYOUT !== 'v1' && LAYOUT !== 'v2';
+const LAYOUT_V3 = LAYOUT !== 'v1' && LAYOUT !== 'v2'; // Horizonte, and its test variant v4
+const LAYOUT_V4 = LAYOUT === 'v4';
 if (LAYOUT_V2) document.body.classList.add('v2');
 if (LAYOUT_V3) document.body.classList.add('is-v3');
-const LAYOUT_QS = LAYOUT === 'v1' || LAYOUT === 'v2' ? `&layout=${LAYOUT}` : '';
+const LAYOUT_QS = ASKED_LAYOUT === 'v1' || ASKED_LAYOUT === 'v2' || ASKED_LAYOUT === 'v4' ? `&layout=${ASKED_LAYOUT}` : '';
 const hooks = { nightMusic: () => '' };
 let v3 = null; // the Horizonte test layout, when ?layout=v3 // filled in by the new wall once it starts
 // if anything ever scrolls the page (iPad Safari can, despite everything being fixed), put it straight back
@@ -1037,7 +1042,7 @@ function renderDiag() {
     : r.error ? `Radar: error ${escapeHtml(r.error)}.`
     : `Radar: ${r.frames.length} imágenes guardadas.`;
   if (v2) $('v2Status').innerHTML = v2.status();
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V3 ? ' (Horizonte)' : LAYOUT_V2 ? ' (diseño anterior)' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V4 ? ' (Horizonte de lejos, prueba)' : LAYOUT_V3 ? ' (Horizonte)' : LAYOUT_V2 ? ' (diseño anterior)' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
 // the design before Horizonte stays one tap away: the choice is kept on this iPad and read by the shell
@@ -1050,6 +1055,17 @@ $('layoutSwitch').addEventListener('click', () => {
   if (SHELL) SHELL.reload(true);
   else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V3 ? '&layout=v2' : ''}`);
 });
+// the test version: one tap on and off, kept on this iPad (the shell needs no change: the wall reads it itself)
+$('trySection').hidden = !LAYOUT_V3;
+$('tryHint').textContent = LAYOUT_V4
+  ? 'Estás probando «Horizonte de lejos»: una frase grande con lo que toca hacer, letra más grande y lo de abajo cambia por la mañana y por la tarde.'
+  : 'Prueba «Horizonte de lejos»: una frase grande con lo que toca hacer, letra más grande y lo de abajo cambia por la mañana y por la tarde.';
+$('trySwitch').textContent = LAYOUT_V4 ? 'Volver a Horizonte' : 'Probar Horizonte de lejos';
+$('trySwitch').addEventListener('click', () => {
+  try { if (LAYOUT_V4) localStorage.removeItem('ipad-wall:prueba'); else localStorage.setItem('ipad-wall:prueba', 'v4'); } catch { /* private mode */ }
+  if (SHELL) SHELL.reload(true);
+  else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V4 ? '' : '&layout=v4'}`);
+});
 $('reloadNow').addEventListener('click', () => (SHELL ? SHELL.reload(true) : location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_QS}`)));
 
 /* ---------- test layout ---------- */
@@ -1061,7 +1077,7 @@ const v2 = LAYOUT_V2 ? createV2({
   renderNight: () => renderNightClock(), // the line under the time changed size: fit the time again
 }) : null;
 if (v2) hooks.nightMusic = v2.nightMusicHtml;
-if (LAYOUT_V3) v3 = createV3({ $, state, now, v2, marina, isDark: () => !$('night').hidden });
+if (LAYOUT_V3) v3 = createV3({ $, state, now, v2, marina, isDark: () => !$('night').hidden, glance: LAYOUT_V4 });
 
 /* ---------- start ---------- */
 

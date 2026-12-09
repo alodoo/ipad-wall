@@ -12,6 +12,7 @@ import { moonPhase, moonLitPath } from './moon.js';
 import { dayWord } from './travel.js';
 import { visibilityText } from './v2.js';
 import { sunAltitude, moonAltitude, horizonWindow, skyMood, weekRow, airLine } from './horizon.js';
+import { actionFor, actionIcon, modeAt } from './action.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -70,6 +71,16 @@ export function createV3(ctx) {
   const root = $('v3');
   root.hidden = false;
   let queued = 0, fxKey = '';
+  // "Horizonte de lejos" (test, ?layout=v4): the same wall with one action line, bigger text and two modes
+  const glance = !!ctx.glance;
+  let action = null;
+  if (glance) {
+    root.classList.add('v4');
+    // the song becomes one more column underneath: the top right is only for the next thing
+    const m = $('v3Music');
+    m.classList.add('v3-col');
+    $('v3Cols').append(m);
+  }
 
   const place = () => state.settings.place;
   const scriptUrl = () => state.settings.calendarUrl;
@@ -80,7 +91,7 @@ export function createV3(ctx) {
   function layout() {
     const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight;
     const portrait = H > W;
-    const hz = Math.round(portrait ? H * 0.52 : H * 0.617);
+    const hz = Math.round(portrait ? H * (glance ? 0.55 : 0.52) : H * 0.617);
     root.style.setProperty('--hz', `${hz}px`);
     root.classList.toggle('portrait', portrait);
     return { W, H, hz, portrait, pad: portrait ? 34 : 50, span: portrait ? 12 : 15 };
@@ -140,7 +151,7 @@ export function createV3(ctx) {
     const x = (d) => pad + ((d - from) / (to - from)) * (W - pad - padR);
     const { lat, lon } = place();
     // how high the paths may rise: just under the text above them (clock, weather, the alert line; Próximo)
-    const textBottom = Math.max(0, ...['.v3-left', '.v3-right'].map((sel) => root.querySelector(sel)?.getBoundingClientRect().bottom ?? 0));
+    const textBottom = Math.max(0, ...['.v3-left', '.v3-right', '.v4-action:not([hidden])'].map((sel) => root.querySelector(sel)?.getBoundingClientRect().bottom ?? 0));
     const amp = hz - Math.min(hz - 110, Math.max(textBottom + 40, hz * 0.3));
     // each body's highest point of the day reaches that line, in any season; lower heights in proportion
     const rad = (deg) => (deg * Math.PI) / 180;
@@ -188,8 +199,9 @@ export function createV3(ctx) {
       if (inside.length > 1) {
         const temps = inside.map((h) => h.temp);
         const tmin = Math.min(...temps), tmax = Math.max(...temps);
-        const k = Math.min(7, 70 / Math.max(1, tmax - tmin));
-        const ty = (v) => hz - 40 - (v - tmin) * k;
+        const k = glance ? Math.min(5, 40 / Math.max(1, tmax - tmin)) : Math.min(7, 70 / Math.max(1, tmax - tmin));
+        const ty = (v) => hz - (glance ? 34 : 40) - (v - tmin) * k;
+        const ic = glance ? 30 : 24, iy = glance ? 62 : 56, tyOff = glance ? 12 : 10; // icon size, its rise, the label's
         const pts = hours.map((h) => `${x(h.time).toFixed(1)} ${ty(h.temp).toFixed(1)}`);
         s += `<clipPath id="v3clip"><rect x="0" y="0" width="${W - padR + 24}" height="${hz}"/></clipPath>`;
         s += `<path d="M${pts.join(' L')}" clip-path="url(#v3clip)" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.2" stroke-linejoin="round"/>`;
@@ -198,9 +210,9 @@ export function createV3(ctx) {
           if (h.time.getHours() % 2 !== 0) continue; // every 2 hours, in the same column as the hour below
           const px = x(h.time), py = ty(h.temp), op = h.time < t ? 0.45 : 1;
           s += `<circle cx="${px}" cy="${py}" r="3" fill="#fff" opacity="${op}"/>`;
-          if (!near(px, py - 10, 28)) s += `<text x="${px}" y="${py - 10}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
-          if (!near(px, py - 42, 56) && h.code != null) {
-            const svg = icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - 12}" y="${py - 56}" width="24" height="24" color="#fff" opacity="${op}" `);
+          if (!near(px, py - tyOff, 28)) s += `<text x="${px}" y="${py - tyOff}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
+          if (!near(px, py - iy + ic / 2, 56) && h.code != null) {
+            const svg = icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - ic / 2}" y="${py - iy}" width="${ic}" height="${ic}" color="#fff" opacity="${op}" `);
             s += svg;
           }
         }
@@ -209,7 +221,7 @@ export function createV3(ctx) {
       let lastLabel = -1e9;
       for (const h of f.hourly) {
         if (h.time < from || h.time > to || (h.prob ?? 0) < 20) continue;
-        const px = x(h.time), len = Math.min(26, h.prob * 0.28);
+        const px = x(h.time), len = Math.min(glance ? 22 : 26, h.prob * (glance ? 0.24 : 0.28));
         s += `<line x1="${px}" y1="${hz + 3}" x2="${px}" y2="${hz + 3 + len}" stroke="#7cc4f5" stroke-width="5" stroke-linecap="round" opacity="${h.time < t ? 0.5 : 1}"/>`;
         if (h.prob >= 60 && px - lastLabel > 70) { s += `<text x="${px + 8}" y="${hz + 3 + len}" class="v3-s-rain">${h.prob} %</text>`; lastLabel = px; }
       }
@@ -232,11 +244,11 @@ export function createV3(ctx) {
     // hours along the bottom, and "ahora"
     const first = new Date(from); first.setMinutes(0, 0, 0); first.setHours(first.getHours() + 1);
     for (let d = first; d <= to; d = new Date(d.getTime() + 3600000)) {
-      if (d.getHours() % 2 || Math.abs(d - t) < 50 * 60000) continue;
+      if (d.getHours() % 2 || Math.abs(d - t) < (glance ? 75 : 50) * 60000) continue; // "ahora" needs more room when bigger
       s += `<line x1="${x(d)}" y1="${hz}" x2="${x(d)}" y2="${hz + 5}" stroke="rgba(255,255,255,.55)" stroke-width="1.2"/>`
-        + `<text x="${x(d)}" y="${hz + 44}" text-anchor="middle" class="v3-s-hour">${String(d.getHours()).padStart(2, '0')}</text>`;
+        + `<text x="${x(d)}" y="${hz + (glance ? 50 : 44)}" text-anchor="middle" class="v3-s-hour">${String(d.getHours()).padStart(2, '0')}</text>`;
     }
-    s += `<text x="${x(t)}" y="${hz + 44}" text-anchor="middle" class="v3-s-now">ahora</text>`;
+    s += `<text x="${x(t)}" y="${hz + (glance ? 50 : 44)}" text-anchor="middle" class="v3-s-now">ahora</text>`;
 
     // sunrise and sunset, with how the sunset looks
     const look = f ? sunsetFor(f, t) : null;
@@ -305,6 +317,34 @@ export function createV3(ctx) {
     $('v3Alert').innerHTML = a ? `${a.cls ? `<i class="v3-alert-dot ${a.cls}"></i>` : ''}<span>${esc(a.text)}</span>` : '';
   }
 
+  /* ---------- "de lejos": the one line that says what to do ---------- */
+
+  function findAction(t) {
+    const today = on().prices ? priceSeries(state.extras.prices).filter((x) => sameDay(x.time, t)) : [];
+    const sea = on().boat ? boatSummary(state.extras.boat, t, parseWarnings(state.warnings.json, t), state.forecast) : null;
+    return actionFor({
+      t, forecast: state.forecast, warnings: parseWarnings(state.warnings.json, t),
+      next: scriptUrl() && v2 ? v2.nextInfo(t) : null, prices: today, sea, lists: v2?.listData?.() ?? null,
+      events: state.agenda.events ?? [], // all of them: the agenda column leaves out the one in Próximo
+    });
+  }
+
+  function renderAction() {
+    const el = $('v4Action');
+    el.hidden = !action;
+    if (!action) { el.innerHTML = ''; return; }
+    el.className = `v4-action tone-${action.tone}`;
+    el.innerHTML = `<i class="v4-action-icon">${actionIcon(action.icon)}</i><span class="v4-action-text">${esc(action.text)}</span>`;
+    // one line if it fits at any size down to 40 px; otherwise two lines at 40
+    const text = el.querySelector('.v4-action-text');
+    el.classList.remove('wrap');
+    for (let size = 52; size >= 40; size -= 2) {
+      text.style.fontSize = `${size}px`;
+      if (text.scrollWidth <= text.clientWidth + 1) return;
+    }
+    el.classList.add('wrap');
+  }
+
   /* ---------- top right: the next thing in the calendar, the song ---------- */
 
   function renderNext(t) {
@@ -319,7 +359,7 @@ export function createV3(ctx) {
     el.innerHTML = `<p class="v3-label">Próximo · ${esc(dayWord(ev, t).toLowerCase())}</p>
       <p class="v3-next-main">${dot(ev.color, 'v3-dot big')}<span class="v3-next-time">${fmtTime(ev.start)}</span><span class="v3-next-title">${esc(ev.title)}</span></p>
       ${info.place ? `<p class="v3-next-place">${esc(info.place)}</p>` : ''}
-      ${go ? `<p class="v3-go go-${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span></p>` : ''}
+      ${go && !(glance && action?.kind === 'go') ? `<p class="v3-go go-${go.state}">${go.state === 'place' ? '' : CAR}<span>${esc(go.text)}</span></p>` : ''}
       ${after ? `<p class="v3-after"><span>Después</span>${dot(after.color)}<b>${fmtTime(after.start)}</b><span class="v3-after-title">${esc(after.title)}</span></p>` : ''}`;
   }
 
@@ -328,8 +368,8 @@ export function createV3(ctx) {
     const song = v2?.songNow?.();
     el.hidden = !song;
     if (!song) { el.innerHTML = ''; return; }
-    el.innerHTML = `<i class="v3-art"${song.art ? ` style="background-image:url('${esc(song.art)}')"` : ''}></i>
-      <p class="v3-song"><b>${esc(song.title)}</b>${song.artist ? ` · <span>${esc(song.artist)}</span>` : ''}</p>
+    el.innerHTML = `${glance ? '<h3>Sonando</h3>' : ''}<i class="v3-art"${song.art ? ` style="background-image:url('${esc(song.art)}')"` : ''}></i>
+      <p class="v3-song"><b>${esc(song.title)}</b>${song.artist ? `${glance ? '<br>' : ' · '}<span>${esc(song.artist)}</span>` : ''}</p>${glance ? '<span class="v4-break"></span>' : ''}
       <button type="button" data-act="prev" aria-label="Anterior">${BTN.prev}</button>
       <button type="button" data-act="toggle" aria-label="${song.playing ? 'Pausar' : 'Reproducir'}">${song.playing ? BTN.pause : BTN.play}</button>
       <button type="button" data-act="next" aria-label="Siguiente">${BTN.next}</button>`;
@@ -383,6 +423,13 @@ export function createV3(ctx) {
       + (items.length ? `<ul data-list="${key}">${items.slice(0, n).map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>${items.length > n ? `<p class="v3-more">y ${items.length - n} más</p>` : ''}`
         : '<p class="v3-empty">Nada apuntado.</p>');
     const paint = (c, p) => { el.innerHTML = list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p); return fits(el); };
+    if (glance) {
+      // "de lejos": the shopping first, Pared with what is left (it is lower down, and up close)
+      for (let c = data.compra.length; c >= 0; c--) {
+        for (let p = Math.min(data.pared.length, 3); p >= 0; p--) if (paint(c, p)) return;
+      }
+      return;
+    }
     // Compra gets the room; Pared keeps up to 3
     for (let p = Math.min(data.pared.length, 3); p >= 0; p--) {
       for (let c = data.compra.length; c >= 0; c--) if (paint(c, p)) return;
@@ -423,7 +470,8 @@ export function createV3(ctx) {
     const max = Math.max(...today.map((x) => x.value));
     const level = cur ? priceLevel(cur.value, today) : null;
     const bars = today.map((x) => {
-      const cls = [x.time < hourStart ? 'past' : '', cur && x === cur ? 'cur' : '', win && x.time >= win.start && x.time < win.end ? 'cheap' : ''].join(' ').trim();
+      const cls = [x.time < hourStart ? 'past' : '', cur && x === cur ? 'cur' : '', win && x.time >= win.start && x.time < win.end ? 'cheap' : '',
+        glance ? `lvl-${priceLevel(x.value, today)}` : ''].join(' ').trim(); // "de lejos": every hour as a traffic light
       return `<i class="${cls}" style="height:${Math.max(6, Math.round((x.value / max) * 100))}%"></i>`;
     }).join('');
     el.innerHTML = `<h3>Luz · PVPC</h3>
@@ -433,13 +481,32 @@ export function createV3(ctx) {
       <p class="v3-cheap">${win ? `Más barata <b>${win.start.getHours()}–${win.end.getHours()} h</b> · ${euro(win.avg)} €` : 'Lo más barato de hoy ya ha pasado'}</p>`;
   }
 
+  // "de lejos": in the morning the day ahead (agenda, lists, the sea; no electricity); in the afternoon the house
+  // (lists, electricity, tomorrow's sea; the next event stays at the top right, the week under the horizon)
+  const ORDER = {
+    manana: [['v3Agenda', '1.4fr'], ['v3Lists', '1fr'], ['v3Sea', '1fr'], ['v3Music', '1fr']],
+    tarde: [['v3Lists', '1fr'], ['v3Power', '1.1fr'], ['v3Sea', '1fr'], ['v3Music', '1fr']],
+  };
+
   function renderColumns(t) {
     renderAgenda(t);
     renderLists();
     renderSea(t);
     renderPower(t);
-    const cols = ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'].map($).filter((c) => !c.hidden);
-    $('v3Cols').style.gridTemplateColumns = root.classList.contains('portrait') ? '' : cols.map((c) => (c.id === 'v3Agenda' ? '1.3fr' : '1fr')).join(' ');
+    let cols;
+    if (glance) {
+      const order = ORDER[modeAt(t)];
+      for (const id of ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power', 'v3Music']) {
+        const i = order.findIndex(([x]) => x === id);
+        $(id).style.order = String(i);
+        if (i < 0) $(id).hidden = true;
+      }
+      cols = order.map(([id, w]) => [$(id), w]).filter(([c]) => !c.hidden);
+      $('v3Cols').style.gridTemplateColumns = root.classList.contains('portrait') ? '' : cols.map(([, w]) => w).join(' ');
+    } else {
+      cols = ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'].map($).filter((c) => !c.hidden);
+      $('v3Cols').style.gridTemplateColumns = root.classList.contains('portrait') ? '' : cols.map((c) => (c.id === 'v3Agenda' ? '1.3fr' : '1fr')).join(' ');
+    }
     // fill again now that the widths are known
     renderAgenda(t);
     renderLists();
@@ -455,8 +522,12 @@ export function createV3(ctx) {
     const alt = sunAltitude(t, lat, lon);
     const mood = skyMood(state.forecast?.current?.code ?? null, alt, alt > sunAltitude(new Date(t.getTime() - 600000), lat, lon));
     root.classList.toggle('resting', !!ctx.isDark?.());
+    if (glance) {
+      root.dataset.mode = modeAt(t);
+      try { action = findAction(t); } catch (e) { action = null; console.warn('Horizonte de lejos', e); }
+    }
     // the text first: the scene measures where it ends, to keep the sun below it
-    for (const [name, fn] of [['fx', () => renderFx(g, mood)], ['top', () => renderTop(t)], ['next', () => renderNext(t)], ['music', () => renderMusic()],
+    for (const [name, fn] of [['fx', () => renderFx(g, mood)], ['top', () => renderTop(t)], ['action', () => glance && renderAction()], ['next', () => renderNext(t)], ['music', () => renderMusic()],
       ['week', () => renderWeek(t)], ['cols', () => renderColumns(t)], ['scene', () => renderScene(g, t, mood)]]) {
       try { fn(); } catch (e) { console.warn('Horizonte', name, e); }
     }
