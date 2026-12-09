@@ -136,8 +136,12 @@ export function createV5(ctx) {
   function renderDay(t) {
     const el = $('v5Day');
     if (!scriptUrl()) { el.innerHTML = '<p class="v5-day-none">Conecta tu Google Calendar en Ajustes para ver el día.</p>'; return; }
-    const d = dayLine(state.agenda.events ?? [], t);
+    const d = dayLine(state.agenda.events ?? [], t, 0.06, state.forecast?.daily);
     const x = (p) => `${(p * 100).toFixed(2)}%`;
+    // the daylight on the rail, and small sunrise and sunset marks above it
+    const sun = d.sun;
+    const light = sun?.rise && sun?.set ? `<i class="v5-rail-light" style="left:${x(sun.rise.at)};width:${x(sun.set.at - sun.rise.at)}"></i>` : '';
+    const mark = (s, ic, cls) => (s ? `<span class="v5-sunmark ${cls}" style="left:${x(s.at)}">${ti(ic)}<span>${fmtTime(s.time)}</span></span>` : '');
     const fromH = d.from.getHours(), toH = d.to.getHours() || 24;
     const stops = d.stops.map((s) => {
       const e = s.events[0], c = tint(e.color, dark());
@@ -151,7 +155,7 @@ export function createV5(ctx) {
     const free = !d.stops.length && state.agenda.at ? `<span class="v5-day-free">${d.allDay.length ? 'Solo eventos de todo el día' : 'Nada en el calendario'}</span>` : '';
     el.innerHTML = `<div class="v5-day-side"><b>${d.which === 'hoy' ? 'Hoy' : 'Mañana'}</b><span>${fromH} h</span></div>
       <div class="v5-track">
-        <i class="v5-rail"></i>${d.now != null ? `<i class="v5-rail-done" style="width:${x(d.now)}"></i><i class="v5-nowmark" style="left:${x(d.now)}"></i>` : ''}
+        <i class="v5-rail"></i>${light}${mark(sun?.rise, 'sunrise', 'rise')}${mark(sun?.set, 'sunset-2', 'set')}${d.now != null ? `<i class="v5-rail-done" style="width:${x(d.now)}"></i><i class="v5-nowmark" style="left:${x(d.now)}"></i>` : ''}
         ${free}${stops}
       </div>
       <div class="v5-day-side end"><span>${toH} h</span></div>`;
@@ -167,6 +171,18 @@ export function createV5(ctx) {
       if (room < 60) title.hidden = true;
       if (room < 46) s.querySelector('.v5-stop-time').hidden = true;
     });
+    // a sun mark next to an event circle moves to the side of it (the daylight on the rail still marks the time);
+    // if there is no room there either, it gives way
+    const clash = (mx, w) => lefts.some((l) => Math.abs(l - mx) < 27 + w / 2 + 4);
+    for (const m of el.querySelectorAll('.v5-sunmark')) {
+      const mx = m.offsetLeft, w = m.offsetWidth;
+      if (!clash(mx, w)) continue;
+      const near = lefts.reduce((a, l) => (Math.abs(l - mx) < Math.abs(a - mx) ? l : a), Infinity);
+      const to = mx <= near ? near - 27 - w / 2 - 6 : near + 27 + w / 2 + 6;
+      if (to - w / 2 < 0 || to + w / 2 > W || clash(to, w)) { m.hidden = true; continue; }
+      m.style.left = `${to}px`;
+      m.classList.add('moved');
+    }
   }
 
   /* ---------- the electricity, and the song ---------- */
@@ -282,19 +298,30 @@ export function createV5(ctx) {
 
   function renderWeek(t) {
     const el = $('v5Week');
-    const days = weekRow(state.forecast, t, 5).filter((d) => d.label !== 'Hoy').slice(0, 4);
+    // up to six days after today, side by side like the hours (rainy ones in blue)
+    const days = weekRow(state.forecast, t, 7).filter((d) => d.label !== 'Hoy').slice(0, 6);
     el.hidden = !days.length;
+    el.classList.remove('no-min', 'no-p');
     el.innerHTML = `<h3><span class="v5-tile">${icon('partly')}</span><span>Próximos días</span></h3>
-      ${days.map((d) => `<div class="v5-wday${d.prob != null && d.prob >= 50 ? ' wet' : ''}"><span class="v5-wday-name">${d.label}</span><span class="v5-wx ${d.prob != null && d.prob >= 50 ? 'wet' : kindTone(d.kind)}">${icon(d.kind)}</span><b>${d.max}°</b><span class="v5-min">${d.min}°</span><span class="v5-wday-p">${d.prob != null ? `${d.prob} %` : ''}</span></div>`).join('')}`;
-    while (!fits(el) && el.querySelectorAll('.v5-wday').length > 1) el.querySelector('.v5-wday:last-of-type').remove();
+      <div class="v5-wdays">${days.map((d) => {
+        const wet = d.prob != null && d.prob >= 50;
+        return `<div class="v5-wday${wet ? ' wet' : ''}"><span class="v5-wday-name">${d.label}</span><span class="v5-wx ${wet ? 'wet' : kindTone(d.kind)}">${icon(d.kind)}</span><b>${d.max}°</b><span class="v5-min">${d.min}°</span><span class="v5-wday-p">${d.prob != null ? `${d.prob}%` : ''}</span></div>`;
+      }).join('')}</div>`;
+    // narrow card: drop the last days until they fit (columns of at least 40 px)
+    const box = el.querySelector('.v5-wdays');
+    while (box.children.length > 3 && box.clientWidth / box.children.length < 40) box.lastElementChild.remove();
+    box.style.gridTemplateColumns = `repeat(${box.children.length}, 1fr)`;
+    // short card: first the lows go, then the chance of rain (rainy days stay blue)
+    if (!fits(el)) el.classList.add('no-min');
+    if (!fits(el)) el.classList.add('no-p');
   }
 
   // an empty agenda and empty lists share one card; the sea and the forecast get the room
   const WIDTHS = {
-    '': [['v5Agenda', '1.25fr'], ['v5Lists', '1fr'], ['v5Sea', '1fr'], ['v5Week', '1.05fr']],
-    both: [['v5Agenda', '0.8fr'], ['v5Sea', '1.15fr'], ['v5Week', '1.2fr']],
-    agenda: [['v5Lists', '1fr'], ['v5Sea', '1.1fr'], ['v5Week', '1.15fr']],
-    lists: [['v5Agenda', '1.35fr'], ['v5Sea', '1.05fr'], ['v5Week', '1.1fr']],
+    '': [['v5Agenda', '1.25fr'], ['v5Lists', '0.95fr'], ['v5Sea', '1fr'], ['v5Week', '1.3fr']],
+    both: [['v5Agenda', '0.8fr'], ['v5Sea', '1.05fr'], ['v5Week', '1.5fr']],
+    agenda: [['v5Lists', '1fr'], ['v5Sea', '1fr'], ['v5Week', '1.5fr']],
+    lists: [['v5Agenda', '1.3fr'], ['v5Sea', '1fr'], ['v5Week', '1.45fr']],
   };
 
   function renderCards(t) {

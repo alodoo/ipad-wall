@@ -48,10 +48,12 @@ export function tint(hex, dark = false) {
 
 /**
  * The day as a line: today, or tomorrow once today has nothing left after 17:00. From 7 h (earlier if something starts
- * earlier) to 23 h (later if something ends later). Events closer than `gap` (a share of the line) become one stop.
- * → { which: 'hoy' | 'mañana', day, from, to, now (0–1 or null), allDay: [events], stops: [{ at, events, past }] }
+ * earlier, or the sun rises earlier) to 23 h (later if something ends later). Events closer than `gap` (a share of the
+ * line) become one stop. With the forecast's `daily`, the day's sunrise and sunset come along, placed on the line.
+ * → { which: 'hoy' | 'mañana', day, from, to, now (0–1 or null), allDay: [events], stops: [{ at, events, past }],
+ *     sun: { rise: { time, at }, set: { time, at } } | null }
  */
-export function dayLine(events, t, gap = 0.06) {
+export function dayLine(events, t, gap = 0.06, daily = null) {
   const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
   const timed = (d) => events.filter((e) => !e.allDay && sameDay(e.start, d)).sort((a, b) => a.start - b.start);
   const left = timed(t).filter((e) => e.end > t);
@@ -61,9 +63,12 @@ export function dayLine(events, t, gap = 0.06) {
   const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
   const allDay = events.filter((e) => e.allDay && e.day === ymd);
   const at = (h) => { const d = new Date(day); d.setHours(0, 0, 0, 0); return new Date(d.getTime() + h * H); };
-  const startH = Math.min(7, ...list.map((e) => e.start.getHours()));
+  const sunDay = daily?.find((x) => sameDay(x.date, day));
+  const rise = sunDay?.sunrise && sameDay(sunDay.sunrise, day) ? sunDay.sunrise : null;
+  const set = sunDay?.sunset && sameDay(sunDay.sunset, day) ? sunDay.sunset : null;
+  const startH = Math.min(7, ...list.map((e) => e.start.getHours()), ...(rise ? [rise.getHours()] : []));
   const endOf = (e) => (sameDay(e.end, day) ? e.end.getHours() + (e.end.getMinutes() ? 1 : 0) : 24);
-  const endH = Math.max(23, ...list.map(endOf));
+  const endH = Math.max(23, ...list.map(endOf), ...(set ? [set.getHours() + 1] : []));
   const from = at(startH), to = at(endH);
   const pos = (d) => Math.max(0, Math.min(1, (d - from) / (to - from)));
   const stops = [];
@@ -74,7 +79,8 @@ export function dayLine(events, t, gap = 0.06) {
     else stops.push({ at: p, events: [e] });
   }
   for (const s of stops) s.past = s.events.every((e) => e.end <= t);
-  return { which, day, from, to, now: which === 'hoy' && t >= from && t <= to ? pos(t) : null, allDay, stops };
+  const sun = rise || set ? { rise: rise ? { time: rise, at: pos(rise) } : null, set: set ? { time: set, at: pos(set) } : null } : null;
+  return { which, day, from, to, now: which === 'hoy' && t >= from && t <= to ? pos(t) : null, allDay, stops, sun };
 }
 
 /** The weather in columns: now, then every 2 hours (the even hours, the first one at least 40 min away). */

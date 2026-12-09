@@ -77,6 +77,8 @@ def main():
                 cards: [...q('#v5Cards').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
                 cardText: [...q('#v5Cards').children].filter((e) => vis(e)).map((e) => e.innerText.replace(/\\s+/g, ' ').slice(0, 90)),
                 music: vis(q('#v5Music')), bars: document.querySelectorAll('.v5-bars i').length,
+                wdays: [...document.querySelectorAll('.v5-wday-name')].map((e) => e.textContent),
+                sun: [...document.querySelectorAll('.v5-sunmark')].filter((e) => vis(e)).map((e) => e.textContent.trim()), light: !!q('.v5-rail-light'),
               }; }""")
 
         moments = {
@@ -147,6 +149,8 @@ def main():
         r['morning']['hours'][0] == 'Ahora' and len(r['morning']['hours']) == 8 and any(h.endswith('*') for h in r['morning']['hours']),
         r['morning']['icons'] >= 2 and r['morning']['day'] == 'Hoy' and r['morning']['bars'] == 24,
         r['morning']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and r['morning']['music'],
+        len(r['morning']['wdays']) == 6 and r['morning']['wdays'][0] == 'Jue' and len(r['afternoon']['wdays']) == 6,
+        r['morning']['light'] and r['morning']['sun'] == ['08:01', '17:52'] and r['evening']['sun'] == ['08:01', '17:52'],
         r['evening']['dark'] and r['evening']['day'] == 'Mañana' and r['evening']['pills'] == ['Mañana: Cumple Ana'],
         all(r[k]['lists'] == ['Leche', 'Pan', 'Llamar al fontanero'] for k in ('morning', 'afternoon', 'evening')),
         r['empty-both']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'] and 'Agenda y listas' in r['empty-both']['cardText'][0],

@@ -55,6 +55,21 @@ test('the day line: an early start stretches it; after 17:00 with nothing left i
   assert.equal(dayLine([], at(12)).which, 'hoy'); // empty: still today before 17:00
 });
 
+test('the day line: sunrise and sunset of the day shown, an early sunrise stretches it', () => {
+  const daily = [9, 10].map((d) => ({ date: at(0, 0, d), sunrise: at(8, 5, d), sunset: at(17, 52, d) }));
+  const d = dayLine([], at(9, 48), 0.06, daily);
+  assert.equal(d.sun.rise.time.getHours(), 8);
+  assert.ok(Math.abs(d.sun.rise.at - (65 / 60) / 16) < 0.001);
+  assert.ok(Math.abs(d.sun.set.at - (10 + 52 / 60) / 16) < 0.001);
+  const summer = dayLine([], at(9, 48), 0.06, [{ date: at(0), sunrise: at(6, 38), sunset: at(21, 31) }]);
+  assert.equal(summer.from.getHours(), 6);
+  assert.equal(summer.to.getHours(), 23);
+  const evening = dayLine([], at(20, 10), 0.06, daily); // the line is tomorrow's, and so is its sun
+  assert.equal(evening.which, 'mañana');
+  assert.equal(evening.sun.rise.time.getDate(), 10);
+  assert.equal(dayLine([], at(9), 0.06, null).sun, null);
+});
+
 test('weather columns: now, then even hours at least 40 minutes away', () => {
   const t = at(9, 48);
   const hourly = Array.from({ length: 30 }, (_, i) => ({ time: at(i), temp: 10 + (i % 7), code: i === 14 ? 61 : 2, prob: i === 14 ? 70 : 5, isDay: i > 7 && i < 18 }));
