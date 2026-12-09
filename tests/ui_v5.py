@@ -173,6 +173,31 @@ def main():
         r['closed'] = page.evaluate("document.getElementById('v5Sheet').hidden")
         ctx.close()
 
+        # tap to see more: each card opens over the area under the day line, and closes by itself after 15 s
+        ctx, page = open_page(moments['morning'])
+        zone = page.evaluate("""(() => { const a = document.querySelector('.v5-strip').getBoundingClientRect(), b = document.getElementById('v5Cards').getBoundingClientRect();
+          return [Math.round(Math.min(a.top, b.top)), Math.round(b.bottom), Math.round(b.left), Math.round(b.right)]; })()""")
+        r['opened'] = {}
+        for name, sel in (('event', '.v5-stop[data-i="0"] .v5-stop-dot'), ('next', '#v5Next .v5-next-title'), ('power', '#v5Power .v5-price'),
+                          ('agenda', '#v5Agenda h3'), ('lists', '#v5Lists h3'), ('sea', '#v5Sea h3'), ('week', '#v5Week h3')):
+            page.click(sel)
+            page.wait_for_timeout(500)
+            page.screenshot(path=str(OUT / f'v5-open-{name}.png'))
+            r['opened'][name] = page.evaluate("""(zone) => { const d = document.getElementById('v5Detail'), q = d.getBoundingClientRect();
+              return { shown: !d.hidden, fills: [Math.round(q.top), Math.round(q.bottom), Math.round(q.left), Math.round(q.right)].every((v, i) => Math.abs(v - zone[i]) <= 2),
+                text: d.innerText.replace(/\\s+/g, ' ').slice(0, 800) }; }""", zone)
+            r['opened'][name]['problems'] = page.evaluate(PROBLEMS, ['#v5Detail'])
+            if name == 'lists':  # ticking inside the opened card
+                page.locator('#v5Detail li').first.click()
+                page.wait_for_timeout(1500)
+                r['opened'][name]['after_tick'] = page.evaluate("[...document.querySelectorAll('#v5Detail li span')].map((e) => e.textContent)")
+            page.click('#v5Detail [data-act="dclose"]')
+            page.wait_for_timeout(350)
+        page.click('#v5Power .v5-price')
+        page.wait_for_timeout(15800)
+        r['auto_closed'] = page.evaluate("document.getElementById('v5Detail').hidden")
+        ctx.close()
+
         # a tap on a shopping item ticks it off
         ctx, page = open_page(moments['afternoon'])
         page.locator('#v5Lists li').first.click()
@@ -216,6 +241,11 @@ def main():
         'Aviso' in (r['warning']['action'] or ''),
         not any(r[k] for k in r if k.endswith('_problems')),
         r['ticked'] == ['Pan', 'Llamar al fontanero'],
+        all(o['shown'] and o['fills'] and not o['problems'] for o in r['opened'].values()),
+        'Dentista' in r['opened']['event']['text'] and 'Clínica Dental Sorolla' in r['opened']['event']['text'] and 'Sal a las 10:00' in r['opened']['event']['text'],
+        'Dentista' in r['opened']['next']['text'] and 'Más barata' in r['opened']['power']['text'] and 'Reunión equipo' in r['opened']['agenda']['text'],
+        r['opened']['lists']['after_tick'] == ['Pan', 'Llamar al fontanero'] and 'Mar ·' in r['opened']['sea']['text'] and 'UV' in r['opened']['week']['text'],
+        r['auto_closed'],
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
         not any(r[k].get('boatHits') for k in r if isinstance(r[k], dict) and 'boatHits' in r[k]),  # the boat clear of the text

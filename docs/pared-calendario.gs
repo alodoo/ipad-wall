@@ -14,7 +14,7 @@
 //   Spotify necesita SPOTIFY_ID y SPOTIFY_SECRET en las propiedades del script (los pega el usuario).
 // Pégalo en https://script.google.com y publícalo como "Aplicación web" (ver docs/calendario.md).
 
-const DIAS = 3;          // hoy y los dos días siguientes
+const DIAS = 8;          // hoy y la semana siguiente (la agenda de Vistazo enseña 7 días al abrirla)
 const CALENDARIOS = [];  // vacío = los calendarios que tienes marcados en Google Calendar.
                          // Para elegir: ['Personal', 'Familia']
 
@@ -80,12 +80,20 @@ function eventos() {
         color: cal.getColor(),
         colorEvento: colorDe(ev), // "1"–"11" if the event has its own colour; the wall prefers it
         lugar: ev.getLocation() || '',
+        calendario: cal.getName(),
+        notas: limpiaNotas(ev.getDescription()),
       });
     });
   });
 
   lista.sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0));
   return { actualizado: new Date().toISOString(), eventos: lista };
+}
+
+// La descripción del evento en texto llano y corta (Google la guarda a veces con HTML)
+function limpiaNotas(html) {
+  return String(html || '').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 400);
 }
 
 // Avisos de AEMET publicados en MeteoAlarm, solo de una zona (p. ej. "Litoral norte de Valencia").

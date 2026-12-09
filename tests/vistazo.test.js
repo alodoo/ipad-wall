@@ -94,3 +94,24 @@ test('the picture at the right end of the action line', () => {
   assert.equal(actionEnd({ kind: 'sea', text: 'Mañana buen día para navegar' }), 'sailboat');
   assert.equal(actionEnd({ kind: 'rain', text: 'Lloverá en unos 20 min' }), null);
 });
+
+test('opened cards: an event in words, the agenda by days, electricity by day, the sea by hours', async () => {
+  const { eventWhen, agendaDays, priceDays, seaHours, dayName, duration } = await import('../js/vistazo.js');
+  const t = at(9, 48);
+  const e = ev(at(10, 30), 90, 'Dentista');
+  assert.deepEqual(eventWhen(e, t), { day: 'Hoy', time: '10:30 – 12:00 · 1 h 30 min', rel: 'Dentro de 42 min' });
+  assert.equal(eventWhen(ev(at(9), 60, 'x'), t).rel, 'Ahora · termina en 12 min');
+  assert.equal(eventWhen({ allDay: true, day: '2026-12-11', title: 'x', start: at(0, 0, 11) }, t).day, 'Viernes 11 de diciembre');
+  assert.equal(dayName(at(12, 0, 10), t), 'Mañana');
+  assert.equal(duration(45 * 60000), '45 min');
+  const days = agendaDays([ev(at(8), 30, 'Pasado'), ev(at(18), 60, 'Pádel'), ev(at(9, 0, 10), 60, 'Reunión'), ev(at(9, 0, 20), 60, 'Lejos')], t);
+  assert.deepEqual(days.map((d) => [d.label, d.events.map((x) => x.title)]), [['Hoy', ['Pádel']], ['Mañana', ['Reunión']]]);
+  const series = [9, 10].flatMap((d) => Array.from({ length: 24 }, (_, h) => ({ time: at(h, 0, d), value: 0.1 + h / 100 })));
+  const p = priceDays(series, t);
+  assert.equal(p.today.length, 24); assert.equal(p.tomorrow.length, 24);
+  assert.equal(priceDays(series.slice(0, 24), t).tomorrow, null);
+  const boat = { wind: Array.from({ length: 24 }, (_, h) => ({ time: at(h, 0, 10), wind: 8.4, gust: 14.6, dir: 45 })), waves: [{ time: at(12, 0, 10), wave: 0.6, sst: 17 }] };
+  const hours = seaHours(boat, at(12, 0, 10));
+  assert.equal(hours.length, 11); assert.equal(hours[0].time.getHours(), 9);
+  assert.deepEqual([hours[3].wind, hours[3].gust, hours[3].wave, hours[3].sst], [8, 15, 0.6, 17]);
+});

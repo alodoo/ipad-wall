@@ -116,3 +116,65 @@ export function hourCols(f, t, n = 8) {
   }
   return cols;
 }
+
+/* ---------- what the cards show when they open (Vistazo, tap to see more) ---------- */
+
+const ymdOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const hm = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+const WEEK = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+const MON = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "Hoy", "Mañana", "Viernes 11 de diciembre" */
+export function dayName(d, t) {
+  const a = new Date(t); a.setHours(0, 0, 0, 0);
+  const b = new Date(d); b.setHours(0, 0, 0, 0);
+  const n = Math.round((b - a) / (24 * H));
+  return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `${cap(WEEK[b.getDay()])} ${b.getDate()} de ${MON[b.getMonth()]}`;
+}
+
+/** "1 h", "1 h 30 min", "45 min" */
+export function duration(ms) {
+  const m = Math.round(ms / 60000);
+  if (m < 60) return `${m} min`;
+  return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`;
+}
+
+/** An event in words: { day, time ("10:30 – 11:30 · 1 h" or "Todo el día"), rel ("dentro de 42 min", "ahora", "terminó") } */
+export function eventWhen(e, t) {
+  const day = dayName(e.allDay ? new Date(`${e.day}T12:00`) : e.start, t);
+  if (e.allDay) return { day, time: 'Todo el día', rel: '' };
+  const time = `${hm(e.start)} – ${hm(e.end)}${e.end > e.start ? ` · ${duration(e.end - e.start)}` : ''}`;
+  const rel = e.end <= t ? 'Ya ha terminado' : e.start <= t ? `Ahora · termina en ${duration(e.end - t)}`
+    : e.start - t < 12 * H ? `Dentro de ${duration(e.start - t)}` : '';
+  return { day, time, rel };
+}
+
+/** The coming days with their events: [{ key, label, events }], today first, `days` days, the past left out. */
+export function agendaDays(events, t, days = 7) {
+  const out = [];
+  for (let k = 0; k < days; k++) {
+    const d = new Date(t); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + k);
+    const key = ymdOf(d);
+    const list = events.filter((e) => (e.allDay ? e.day === key : ymdOf(e.start) === key) && (e.allDay || e.end > t))
+      .sort((a, b) => (b.allDay - a.allDay) || (a.start - b.start));
+    if (list.length) out.push({ key, label: dayName(d, t), events: list });
+  }
+  return out;
+}
+
+/** Electricity by day: today's 24 hours and, once published (around 20:15), tomorrow's. */
+export function priceDays(series, t) {
+  const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
+  const pick = (d) => series.filter((x) => sameDay(x.time, d)).sort((a, b) => a.time - b.time);
+  const today = pick(t), next = pick(tomorrow);
+  return { today, tomorrow: next.length >= 20 ? next : null };
+}
+
+/** The sea hour by hour (9 to 19 h) for one day: [{ time, wind, gust, dir (degrees), wave, sst }]. */
+export function seaHours(boat, day) {
+  if (!boat?.wind?.length) return [];
+  const waveAt = (time) => boat.waves?.find((w) => w.time.getTime() === time.getTime()) ?? {};
+  return boat.wind.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19)
+    .map((x) => ({ time: x.time, wind: Math.round(x.wind), gust: Math.round(x.gust), dir: x.dir ?? 0, wave: waveAt(x.time).wave ?? null, sst: waveAt(x.time).sst ?? null }));
+}

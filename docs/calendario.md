@@ -20,7 +20,7 @@ siguientes. Se hace una sola vez, unos 5 minutos, mejor desde el ordenador.
 
 ## Bueno saber
 
-- Cualquiera que tenga esa URL puede ver los títulos y horas de tus eventos de esos 3 días. No la
+- Cualquiera que tenga esa URL puede ver los títulos y horas de tus eventos de esos 8 días. No la
   compartas. Si se filtra: en script.google.com, **Implementar › Gestionar implementaciones** y archívala;
   luego crea otra y pega la nueva URL.
 - Por defecto salen los calendarios que tienes marcados en Google Calendar. Para elegir otros, cambia
@@ -98,3 +98,8 @@ toca el micro del teclado y díctalo.
    Permitir**). Para crear eventos usa el mismo permiso de calendario que ya tenía.
 
 Sin el script nuevo, Compra y Pared funcionan igual (sin deshacer), y los recordatorios con hora avisan de que falta.
+
+**Más datos en Vistazo (script de nuevo, 9 dic 2026):** el script manda ahora 8 días de eventos (para la agenda de
+7 días al tocarla), y de cada evento el calendario y la descripción (sale al tocar el evento). Para tenerlo, vuelve a
+pegar [`pared-calendario.gs`](pared-calendario.gs) y publica una **Nueva versión**, como arriba. Sin hacerlo,
+todo funciona con los 3 días de antes y sin descripción.

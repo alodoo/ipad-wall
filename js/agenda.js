@@ -44,6 +44,8 @@ export function parseAgenda(json) {
         color: eventColor(e),
         sendsOwnColor: 'colorEvento' in e, // an older script does not send event colours
         place: String(e.lugar ?? '').trim(),
+        calendar: String(e.calendario ?? '').trim(), // newer script only
+        notes: String(e.notas ?? '').trim(),
       };
     })
     .filter(Boolean)

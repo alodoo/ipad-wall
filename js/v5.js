@@ -6,14 +6,14 @@
 import { icon } from './icons.js';
 import { weatherText, weatherKind } from './weather.js';
 import { fmtTime } from './time.js';
-import { sunsetFor, priceSeries, cheapestWindow, priceLevel } from './extras.js';
+import { sunsetFor, priceSeries, cheapestWindow, priceLevel, boatLevel, cardinal } from './extras.js';
 import { boatSummary, boatArt } from './cards.js';
 import { parseWarnings, warningText } from './warnings.js';
 import { dayWord } from './travel.js';
 import { sunAltitude, weekRow, airLine } from './horizon.js';
 import { actionFor, sailingDay } from './action.js';
 import { ti } from './tabler.js';
-import { eventIcon, tint, dayLine, hourCols, actionEnd } from './vistazo.js';
+import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -42,6 +42,8 @@ export function createV5(ctx) {
   root.hidden = false;
   let queued = 0;
   let merge = ''; // '' | 'both' | 'agenda' | 'lists': which empty cards were folded into another
+  let lastStops = []; // the day line's stops as last drawn
+  const detail = { kind: null, events: null, stop: null, day: 'today', timer: 0, closing: 0 }; // the card opened, if any
   const place = () => state.settings.place;
   const scriptUrl = () => state.settings.calendarUrl;
   const on = () => state.settings.cards ?? {};
@@ -162,12 +164,13 @@ export function createV5(ctx) {
     const light = sun?.rise && sun?.set ? `<i class="v5-rail-light" style="left:${x(sun.rise.at)};width:${x(sun.set.at - sun.rise.at)}"></i>` : '';
     const mark = (s, ic, cls) => (s ? `<span class="v5-sunmark ${cls}" style="left:${x(s.at)}">${ti(ic)}<span>${fmtTime(s.time)}</span></span>` : '');
     const fromH = d.from.getHours(), toH = d.to.getHours() || 24;
-    const stops = d.stops.map((s) => {
+    lastStops = d.stops;
+    const stops = d.stops.map((s, si) => {
       const e = s.events[0], c = tint(e.color, dark());
       const ic = eventIcon(e.title);
       const more = s.events.length - 1;
       const title = `${e.title}${more ? ` y ${more} más` : ''}`;
-      return `<div class="v5-stop${s.past ? ' past' : ''}" style="left:${x(s.at)}">
+      return `<div class="v5-stop${s.past ? ' past' : ''}${detail.kind === 'event' && detail.stop === si ? ' picked' : ''}" data-i="${si}" style="left:${x(s.at)}">
         <span class="v5-stop-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc(e.title.trim().charAt(0).toUpperCase())}</b>`}${more ? `<i class="v5-stop-more">+${more}</i>` : ''}</span>
         <span class="v5-stop-time">${fmtTime(e.start)}</span><span class="v5-stop-title">${esc(title)}</span></div>`;
     }).join('');
@@ -498,6 +501,223 @@ export function createV5(ctx) {
     else if (act === 'save') { const v = $('v5Type')?.value.trim(); if (v) keep(v); }
   }
 
+  /* ---------- tap to see more: a card opens over the area under the day line, for 15 seconds ---------- */
+
+  const OPEN_FOR = 15000;
+  const zone = () => {
+    const strip = root.querySelector('.v5-strip'), cards = $('v5Cards');
+    const top = Math.min(strip.offsetTop, cards.offsetTop);
+    return { left: cards.offsetLeft, top, width: cards.offsetWidth, height: cards.offsetTop + cards.offsetHeight - top };
+  };
+  const box = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+
+  function openDetail(kind, from, extra = {}) {
+    const el = $('v5Detail');
+    const wasOpen = !el.hidden && !detail.closing;
+    clearTimeout(detail.closing); detail.closing = 0;
+    Object.assign(detail, { kind, events: null, stop: null, day: 'today' }, extra);
+    renderDetail();
+    const z = zone();
+    if (!wasOpen && from) {
+      // grows from where it was tapped to the whole area
+      const rr = root.getBoundingClientRect(), f = from.getBoundingClientRect();
+      el.className = 'v5-open opening';
+      el.style.cssText = box({ left: f.left - rr.left, top: f.top - rr.top, width: f.width, height: f.height });
+      el.hidden = false;
+      void el.offsetWidth;
+      el.classList.add('grow');
+      el.style.cssText = box(z);
+      setTimeout(() => el.classList.remove('opening'), 260);
+    } else {
+      el.className = 'v5-open';
+      el.style.cssText = box(z);
+      el.hidden = false;
+    }
+    restartTimer();
+    if (kind === 'event') renderDay(now()); // the circle tapped stays marked
+  }
+
+  function closeDetail() {
+    const el = $('v5Detail');
+    if (el.hidden || detail.closing) return;
+    clearTimeout(detail.timer);
+    el.classList.add('closing');
+    detail.closing = setTimeout(() => {
+      el.hidden = true; el.className = 'v5-open'; detail.closing = 0;
+      const wasEvent = detail.kind === 'event';
+      detail.kind = null;
+      if (wasEvent) renderDay(now());
+    }, 180);
+  }
+
+  function restartTimer() {
+    clearTimeout(detail.timer);
+    detail.timer = setTimeout(closeDetail, OPEN_FOR);
+    const bar = $('v5DetailTimer');
+    bar.classList.remove('run'); void bar.offsetWidth; bar.classList.add('run');
+  }
+
+  const dhead = (icon, title, sub = '', tools = '', tile = '') =>
+    `<header class="v5-dh"><span class="v5-tile ${tile}">${icon}</span><div class="v5-dh-text"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${tools}</header>`;
+
+  function renderDetail() {
+    const t = now();
+    const body = $('v5DetailBody');
+    const html = {
+      event: () => eventDetail(t), power: () => powerDetail(t), agenda: () => agendaDetail(t),
+      lists: () => listsDetail(), sea: () => seaDetail(t), week: () => weekDetail(t),
+    }[detail.kind]?.() ?? '';
+    body.innerHTML = html;
+    body.className = `v5-open-body is-${detail.kind}`;
+  }
+
+  /* an event: everything we know about it */
+  function eventDetail(t) {
+    const list = detail.events ?? [];
+    const info = v2?.nextInfo?.(t);
+    const one = (e, big) => {
+      const c = tint(e.color, dark());
+      const ic = eventIcon(e.title);
+      const w = eventWhen(e, t);
+      const go = info?.ev && info.ev.start?.getTime() === e.start?.getTime() && info.ev.title === e.title && info.go && info.go.state !== 'place' ? info.go.text : '';
+      const row = (icon, text) => (text ? `<p class="v5-ev-row">${ti(icon)}<span>${esc(text)}</span></p>` : '');
+      return `<article class="v5-ev${big ? ' big' : ''}">
+        <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
+        <div class="v5-ev-text"><h3>${esc(e.title)}</h3>
+          <p class="v5-ev-when">${esc(w.day)} · ${esc(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc(w.rel)}</p>` : ''}
+          ${row('map-pin', e.place)}${row('car', go)}${row('calendar-event', e.calendar ? `Calendario ${e.calendar}` : '')}
+          ${e.notes ? `<p class="v5-ev-row notes">${ti('notes')}<span>${esc(e.notes)}</span></p>` : ''}
+        </div></article>`;
+    };
+    if (!list.length) return dhead(ti('calendar-event'), 'Próximo', 'Nada en el calendario en las próximas 24 horas.');
+    return list.length === 1 ? one(list[0], true) : `<div class="v5-ev-many">${list.map((e) => one(e, false)).join('')}</div>`;
+  }
+
+  /* electricity: every hour with its price; tomorrow's too once published */
+  function powerDetail(t) {
+    const days = priceDays(on().prices ? priceSeries(state.extras.prices) : [], t);
+    const showTomorrow = detail.day === 'tomorrow' && days.tomorrow;
+    const list = showTomorrow ? days.tomorrow : days.today;
+    if (!list.length) return dhead(ti('bolt'), 'Luz', 'Sin precios ahora mismo.');
+    const ref = showTomorrow ? new Date(list[0].time) : t;
+    const hourStart = new Date(t); hourStart.setMinutes(0, 0, 0);
+    const max = Math.max(...list.map((x) => x.value));
+    const cheap = cheapestWindow(list, ref, 2);
+    // the dearest 2 hours still ahead
+    let dear = null;
+    for (let i = 0; i + 1 < list.length; i++) {
+      if (list[i].time < hourStart && !showTomorrow) continue;
+      const avg = (list[i].value + list[i + 1].value) / 2;
+      if (!dear || avg > dear.avg) dear = { start: list[i].time, end: new Date(list[i + 1].time.getTime() + 3600000), avg };
+    }
+    const avg = list.reduce((a, x) => a + x.value, 0) / list.length;
+    const cur = !showTomorrow ? list.find((x) => x.time.getTime() === hourStart.getTime()) : null;
+    const cols = list.map((x) => {
+      const lvl = priceLevel(x.value, list);
+      const past = !showTomorrow && x.time < hourStart;
+      return `<div class="v5-ph${past ? ' past' : ''}${cur === x ? ' cur' : ''}"><span class="v5-ph-v">${Math.round(x.value * 100)}</span>
+        <span class="v5-ph-bar"><i class="lvl-${lvl}" style="height:${Math.max(6, Math.round((x.value / max) * 100))}%"></i></span><span class="v5-ph-h">${x.time.getHours()}</span></div>`;
+    }).join('');
+    const tabs = days.tomorrow ? `<div class="v5-tabs"><button type="button" data-day="today" class="${showTomorrow ? '' : 'on'}">Hoy</button><button type="button" data-day="tomorrow" class="${showTomorrow ? 'on' : ''}">Mañana</button></div>` : '';
+    const hh = (w) => `${w.start.getHours()}–${w.end.getHours() || 24} h`;
+    return `${dhead(ti('bolt'), `Luz ${showTomorrow ? 'de mañana' : 'de hoy'}`, 'Céntimos por kWh cada hora, tarifa regulada (PVPC)', tabs)}
+      <div class="v5-power-big"><div class="v5-phs">${cols}</div>
+        <aside class="v5-power-side">
+          ${cur ? `<p><span>Ahora</span><b>${euro(cur.value)} €</b><small>${priceLevel(cur.value, list)}</small></p>` : ''}
+          ${cheap ? `<p class="good"><span>Más barata</span><b>${hh(cheap)}</b><small>${euro(cheap.avg)} € de media</small></p>` : '<p><span>Más barata</span><small>Ya ha pasado</small></p>'}
+          ${dear ? `<p class="bad"><span>Más cara</span><b>${hh(dear)}</b><small>${euro(dear.avg)} € de media · el día, ${euro(avg)} €</small></p>` : ''}
+        </aside></div>`;
+  }
+
+  /* the agenda: the next 7 days */
+  function agendaDetail(t) {
+    const days = agendaDays(state.agenda.events ?? [], t, 7);
+    const tools = `<button type="button" class="v5-btn small" data-act="gcal">${ti('external-link')}<span>Google Calendar</span></button>`;
+    if (!days.length) return dhead(ti('calendar-event'), 'Agenda', 'Nada en los próximos 7 días.', tools);
+    const groups = days.map((g) => `<section class="v5-ag-day"><h4>${esc(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
+        <span class="v5-ag-time">${e.allDay ? 'todo' : fmtTime(e.start)}</span><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i>
+        <span class="v5-ag-title">${esc(e.title)}${e.place ? `<small>${esc(e.place)}</small>` : ''}</span></p>`).join('')}</section>`).join('');
+    return `${dhead(ti('calendar-event'), 'Agenda', 'Los próximos 7 días', tools)}<div class="v5-ag">${groups}</div>`;
+  }
+
+  /* the lists, whole, to tick off */
+  function listsDetail() {
+    const data = v2?.listData?.();
+    const tools = `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti('microphone')}<span>Apuntar</span></button>`;
+    if (!data) return dhead(ti('shopping-cart'), 'Listas', 'Las listas salen con el script de Google conectado.');
+    const col = (key, name, items) => `<section class="v5-ls"><h4>${name}${items.length ? ` · ${items.length}` : ''}</h4>
+      ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
+    return `${dhead(ti('shopping-cart'), 'Listas', 'Toca una cosa para tacharla', tools)}<div class="v5-lists-big v5-lists">${col('compra', 'Compra', data.compra)}${col('pared', 'Pared', data.pared)}</div>`;
+  }
+
+  /* the sea, hour by hour, with the boat in big */
+  function seaDetail(t) {
+    const warns = parseWarnings(state.warnings.json, t);
+    const s = on().boat ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
+    if (!s) return dhead(ti('sailboat'), 'Mar', 'Sin previsión del mar ahora mismo.');
+    const day = new Date(t); if (s.which !== 'Hoy') day.setDate(day.getDate() + 1);
+    const hours = seaHours(state.extras.boat, day);
+    const cols = hours.map((h) => {
+      const lvl = boatLevel({ gust: h.gust, wave: h.wave ?? 0 });
+      return `<div class="v5-sh lvl-${lvl}"><span class="v5-sh-h">${h.time.getHours()}</span>
+        <span class="v5-sh-arrow" style="transform:rotate(${(h.dir + 180) % 360}deg)">${ti('arrow-narrow-up')}</span>
+        <b>${h.wind}</b><span class="v5-sh-g">${h.gust}</span><span class="v5-sh-w">${h.wave != null ? `${comma(Math.round(h.wave * 10) / 10)} m` : ''}</span><i class="lvl-${lvl}"></i></div>`;
+    }).join('');
+    const facts = [s.best, s.sstDay != null ? `Agua a ${Math.round(s.sstDay)}°` : null].filter(Boolean);
+    return `${dhead(ti('sailboat'), `Mar · ${esc(dayName(day, t).toLowerCase())} · ${esc(marina().short)}`, `<b class="lvl-${s.level}">${esc(s.words)}</b>`, '', `lvl-${s.level}`)}
+      <div class="v5-sea-big">
+        <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
+        <aside class="v5-sea-side">${boatArt(s.level, s.sky)}
+          ${facts.map((f) => `<p>${esc(f)}</p>`).join('')}
+          ${s.coastal ? `<p class="v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
+          <p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>
+        </aside></div>`;
+  }
+
+  /* the week: each day with rain, wind, UV and the sun */
+  function weekDetail(t) {
+    const days = (state.forecast?.daily ?? []).filter((d) => { const a = new Date(t); a.setHours(0, 0, 0, 0); return d.date >= a; }).slice(0, 7);
+    if (!days.length) return dhead(icon('partly'), 'Próximos días', 'Sin previsión ahora mismo.');
+    const cols = days.map((d) => {
+      const kind = weatherKind(d.code, true);
+      const wet = (d.prob ?? 0) >= 50;
+      const name = sameDay(d.date, t) ? 'Hoy' : WEEKDAY[d.date.getDay()];
+      return `<div class="v5-wd${wet ? ' wet' : ''}"><span class="v5-wd-name">${name} <small>${d.date.getDate()}</small></span>
+        <span class="v5-wx ${wet ? 'wet' : kindTone(kind)}">${icon(kind)}</span><p class="v5-wd-t"><b>${d.max}°</b> <span class="v5-min">${d.min}°</span></p>
+        <p>${ti('droplet')}<span>${d.prob ?? 0}%</span></p><p>${ti('wind')}<span>${d.windMax != null ? `${d.windMax} km/h` : '–'}</span></p>
+        <p>${ti('sun')}<span>UV ${d.uvMax != null ? Math.round(d.uvMax) : '–'}</span></p>
+        <p class="is-sun">${ti('sunrise')}<span>${d.sunrise ? fmtTime(d.sunrise) : '–'}</span></p><p class="is-sun">${ti('sunset-2')}<span>${d.sunset ? fmtTime(d.sunset) : '–'}</span></p></div>`;
+    }).join('');
+    return `${dhead(icon('partly'), 'Próximos días', 'Lluvia, viento, UV, amanecer y atardecer')}<div class="v5-wds">${cols}</div>`;
+  }
+
+  function onDetailTap(e) {
+    restartTimer();
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'dclose') { closeDetail(); return; }
+    if (act === 'gcal') { window.wallOpen?.('googlecalendar://'); return; }
+    if (act === 'apuntar') { listen(); return; }
+    const tab = e.target.closest('[data-day]');
+    if (tab) { detail.day = tab.dataset.day; renderDetail(); return; }
+    if (e.target.closest('li[data-id]')) onListTap(e);
+  }
+
+  /** What a tap opens: [kind, element it grows from, extra] or null. */
+  function tapTarget(e) {
+    const stop = e.target.closest('.v5-stop');
+    if (stop) { const s = lastStops[+stop.dataset.i]; return s ? ['event', stop.querySelector('.v5-stop-dot'), { events: s.events, stop: +stop.dataset.i }] : null; }
+    if (e.target.closest('#v5Next')) {
+      const info = v2?.nextInfo?.(now());
+      return ['event', $('v5Next'), { events: info?.ev ? [info.ev] : [] }];
+    }
+    if (e.target.closest('#v5Power')) return ['power', $('v5Power')];
+    if (e.target.closest('#v5Agenda')) return [merge === 'both' ? 'lists' : 'agenda', $('v5Agenda')];
+    if (e.target.closest('#v5Lists')) return ['lists', $('v5Lists')];
+    if (e.target.closest('#v5Sea')) return ['sea', $('v5Sea')];
+    if (e.target.closest('#v5Week')) return ['week', $('v5Week')];
+    return null;
+  }
+
   /* ---------- drawing ---------- */
 
   function draw() {
@@ -514,6 +734,10 @@ export function createV5(ctx) {
       try { fn(); } catch (e) { console.warn('Vistazo', name, e); }
     }
     root.classList.toggle('with-music', !$('v5Music').hidden);
+    if (detail.kind && !$('v5Detail').hidden) {
+      if (ctx.isDark?.()) closeDetail();
+      else { try { renderDetail(); $('v5Detail').style.cssText = box(zone()); } catch (e) { console.warn('Vistazo detail', e); } }
+    }
   }
 
   function render() {
@@ -524,13 +748,17 @@ export function createV5(ctx) {
   root.addEventListener('click', (e) => {
     if (e.target.closest('#v5Sheet')) { onSheetTap(e); return; }
     if (e.target.closest('#v5Veil')) { if (!sheet.busy) closeSheet(); return; }
-    if (e.target.closest('#v5Mic')) { listen(); return; }
+    if (e.target.closest('#v5Detail')) { onDetailTap(e); return; }
+    if (e.target.closest('#v5Mic')) { closeDetail(); listen(); return; }
     const btn = e.target.closest('#v5Music button[data-act]');
     if (btn) { v2?.musicAction(btn.dataset.act); return; }
-    if (e.target.closest('#v5Lists')) { onListTap(e); return; }
-    if ((e.target.closest('#v5Agenda') || e.target.closest('#v5Day')) && scriptUrl()) window.wallOpen?.('googlecalendar://');
+    if (e.target.closest('#v5Lists li[data-id]')) { onListTap(e); return; } // the small card's items tick straight away
+    const open = tapTarget(e);
+    if (open) { openDetail(...open); return; }
+    if (!$('v5Detail').hidden) closeDetail(); // a tap anywhere else closes it
   });
-  addEventListener('resize', render);
+  root.querySelector('.v5-open-x').innerHTML = ti('x');
+  addEventListener('resize', () => { render(); if (!$('v5Detail').hidden) $('v5Detail').style.cssText = box(zone()); });
   setInterval(() => { if ($('v5Clock').textContent !== fmtTime(now())) render(); }, 1000);
   render();
 
