@@ -14,7 +14,19 @@ from ui import TZ, CAL_URL, OUT, mock_routes, serve
 from ui_v2 import new_script, spotify_api
 from ui_v3 import PROBLEMS
 
-REGIONS = ['.v3-left', '.v3-right', '.v4-action', '.v3-week', '#v3Agenda', '#v3Lists', '#v3Sea', '#v3Power', '#v3Music']
+REGIONS = ['.v3-left', '.v3-right', '.v4-action', '.v3-week', '#v3Agenda', '#v3Lists', '#v3Sea', '#v3Power']
+
+# the sun (or moon) never hides the weather of the hour next to it: its temperature and icon are drawn clear of the disc
+SUN_CLEAR = """() => {
+  const disc = [...document.querySelectorAll('#v3Scene circle')].find((c) => c.getAttribute('r') === '15');
+  if (!disc) return { disc: false };
+  const cx = +disc.getAttribute('cx'), cy = +disc.getAttribute('cy');
+  const temps = [...document.querySelectorAll('#v3Scene text.v3-s-temp')].map((e) => e.getBBox());
+  const icons = [...document.querySelectorAll('#v3Scene svg')].map((e) => ({ x: +e.getAttribute('x'), y: +e.getAttribute('y'), width: +e.getAttribute('width'), height: +e.getAttribute('height') }));
+  const hit = (b) => b.x < cx + 15 && b.x + b.width > cx - 15 && b.y < cy + 15 && b.y + b.height > cy - 15;
+  const nextTo = (b) => Math.abs(b.x + b.width / 2 - cx) < 40;
+  return { disc: true, beside: temps.filter(nextTo).length, iconBeside: icons.filter(nextTo).length, covered: [...temps, ...icons].filter(hit).length };
+}"""
 COMPARE = '--compare' in sys.argv
 
 
@@ -65,6 +77,7 @@ def main():
                 actionSize: size('.v4-action-text'), clock: size('#v3Clock'), now: size('.v3-now b'),
                 next: size('.v3-next-main'), row: size('.v3-row'), hour: size('.v3-s-hour'),
                 cols: [...q('#v3Cols').children].filter((e) => vis(e)).sort((a, b) => (+a.style.order || 0) - (+b.style.order || 0)).map((e) => e.id),
+                music: vis(q('#v3Music')) && q('.v3-right').contains(q('#v3Music')),
                 week: vis(q('#v3Week')),
               }; }""")
 
@@ -82,6 +95,7 @@ def main():
             ctx, page, _ = open_page(when)
             page.screenshot(path=str(OUT / f'v4-{name}.png'))
             r[f'{name}'] = look(page)
+            r[f'{name}_sun'] = page.evaluate(SUN_CLEAR)
             r[f'{name}_problems'] = page.evaluate(PROBLEMS, REGIONS)
             ctx.close()
             if COMPARE:
@@ -137,10 +151,13 @@ def main():
         r['afternoon']['mode'] == 'tarde', r['evening']['mode'] == 'tarde',
         'Aviso' in (r['warning']['action'] or ''),
         'llover' in (r['rain']['action'] or '').lower() or 'paraguas' in (r['rain']['action'] or '').lower(),
-        (r['morning']['actionSize'] or 0) >= 44, (r['morning']['now'] or 0) >= 40, (r['morning']['hour'] or 0) >= 22,
+        (r['morning']['actionSize'] or 0) >= 38, (r['morning']['now'] or 0) >= 40, (r['morning']['hour'] or 0) >= 22,
         not r['v3']['v4'] and not r['v3']['action'] and r['v3']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'],
-        r['morning']['cols'][:3] == ['v3Agenda', 'v3Lists', 'v3Sea'] and not r['morning']['week'],
-        'v3Power' in r['afternoon']['cols'] and 'v3Agenda' not in r['afternoon']['cols'] and r['afternoon']['week'],
+        r['morning']['cols'] == ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power'] and not r['morning']['week'],
+        r['afternoon']['cols'] == ['v3Lists', 'v3Power', 'v3Sea', 'v3Agenda'] and r['afternoon']['week'],
+        r['morning']['music'] and r['afternoon']['music'],
+        r['morning_sun']['disc'] and r['morning_sun']['beside'] >= 1 and r['morning_sun']['iconBeside'] >= 1,
+        not any(r[k].get('covered') for k in r if k.endswith('_sun')),
         'tone-soon' in r['morning']['actionCls'],
         not any(r[k] for k in r if k.endswith('_problems')),
         r['try_on'] and not r['try_off'],

@@ -74,13 +74,7 @@ export function createV3(ctx) {
   // "Horizonte de lejos" (test, ?layout=v4): the same wall with one action line, bigger text and two modes
   const glance = !!ctx.glance;
   let action = null;
-  if (glance) {
-    root.classList.add('v4');
-    // the song becomes one more column underneath: the top right is only for the next thing
-    const m = $('v3Music');
-    m.classList.add('v3-col');
-    $('v3Cols').append(m);
-  }
+  if (glance) root.classList.add('v4');
 
   const place = () => state.settings.place;
   const scriptUrl = () => state.settings.calendarUrl;
@@ -210,6 +204,17 @@ export function createV3(ctx) {
           if (h.time.getHours() % 2 !== 0) continue; // every 2 hours, in the same column as the hour below
           const px = x(h.time), py = ty(h.temp), op = h.time < t ? 0.45 : 1;
           s += `<circle cx="${px}" cy="${py}" r="3" fill="#fff" opacity="${op}"/>`;
+          if (glance) {
+            // icon and temperature as one stack: if the sun or the moon sits on it, it goes over the disc (or under it)
+            let base = py - tyOff, top = py - iy;
+            if (disc && Math.abs(px - disc[0]) < 34 && base + 6 > disc[1] - 22 && top < disc[1] + 22) {
+              const up = disc[1] - 24 - (base + 6), down = disc[1] + 24 - top;
+              if (top + up >= textBottom + 6) { base += up; top += up; } else if (base + down <= hz - 6) { base += down; top += down; } else continue;
+            }
+            s += `<text x="${px}" y="${base}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
+            if (h.code != null) s += icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - ic / 2}" y="${top}" width="${ic}" height="${ic}" color="#fff" opacity="${op}" `);
+            continue;
+          }
           if (!near(px, py - tyOff, 28)) s += `<text x="${px}" y="${py - tyOff}" text-anchor="middle" class="v3-s-temp" opacity="${op}">${h.temp}°</text>`;
           if (!near(px, py - iy + ic / 2, 56) && h.code != null) {
             const svg = icon(weatherKind(h.code, h.isDay !== false)).replace('<svg ', `<svg x="${px - ic / 2}" y="${py - iy}" width="${ic}" height="${ic}" color="#fff" opacity="${op}" `);
@@ -335,10 +340,10 @@ export function createV3(ctx) {
     if (!action) { el.innerHTML = ''; return; }
     el.className = `v4-action tone-${action.tone}`;
     el.innerHTML = `<i class="v4-action-icon">${actionIcon(action.icon)}</i><span class="v4-action-text">${esc(action.text)}</span>`;
-    // one line if it fits at any size down to 40 px; otherwise two lines at 40
+    // one line if it fits at any size down to 34 px; otherwise two lines at 34
     const text = el.querySelector('.v4-action-text');
     el.classList.remove('wrap');
-    for (let size = 52; size >= 40; size -= 2) {
+    for (let size = 42; size >= 34; size -= 2) {
       text.style.fontSize = `${size}px`;
       if (text.scrollWidth <= text.clientWidth + 1) return;
     }
@@ -368,8 +373,8 @@ export function createV3(ctx) {
     const song = v2?.songNow?.();
     el.hidden = !song;
     if (!song) { el.innerHTML = ''; return; }
-    el.innerHTML = `${glance ? '<h3>Sonando</h3>' : ''}<i class="v3-art"${song.art ? ` style="background-image:url('${esc(song.art)}')"` : ''}></i>
-      <p class="v3-song"><b>${esc(song.title)}</b>${song.artist ? `${glance ? '<br>' : ' · '}<span>${esc(song.artist)}</span>` : ''}</p>${glance ? '<span class="v4-break"></span>' : ''}
+    el.innerHTML = `<i class="v3-art"${song.art ? ` style="background-image:url('${esc(song.art)}')"` : ''}></i>
+      <p class="v3-song"><b>${esc(song.title)}</b>${song.artist ? ` · <span>${esc(song.artist)}</span>` : ''}</p>
       <button type="button" data-act="prev" aria-label="Anterior">${BTN.prev}</button>
       <button type="button" data-act="toggle" aria-label="${song.playing ? 'Pausar' : 'Reproducir'}">${song.playing ? BTN.pause : BTN.play}</button>
       <button type="button" data-act="next" aria-label="Siguiente">${BTN.next}</button>`;
@@ -450,7 +455,7 @@ export function createV3(ctx) {
     el.hidden = !s;
     if (!s) { el.innerHTML = ''; return; }
     const lvl = (l) => `<i class="v3-lvl ${l}"></i>`;
-    const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null, s.sstDay != null ? `agua ${Math.round(s.sstDay)}°` : null].filter(Boolean);
+    const detail = [`Rachas ${s.gust}\u00a0kn ${s.dir}`, s.wave != null ? `olas\u00a0${comma(s.wave)}\u00a0m` : null, s.sstDay != null ? `agua ${Math.round(s.sstDay)}°` : null].filter(Boolean);
     el.innerHTML = `<h3>Mar · ${s.which.toLowerCase()} · ${esc(marina().short)}</h3>
       <p class="v3-verdict">${lvl(s.level)}${s.words}</p>
       <p class="v3-detail">${detail.join(' · ')}</p>
@@ -481,11 +486,11 @@ export function createV3(ctx) {
       <p class="v3-cheap">${win ? `Más barata <b>${win.start.getHours()}–${win.end.getHours()} h</b> · ${euro(win.avg)} €` : 'Lo más barato de hoy ya ha pasado'}</p>`;
   }
 
-  // "de lejos": in the morning the day ahead (agenda, lists, the sea; no electricity); in the afternoon the house
-  // (lists, electricity, tomorrow's sea; the next event stays at the top right, the week under the horizon)
+  // "de lejos": the four cards in both modes; the morning starts with the day ahead (agenda), the afternoon with the
+  // house (shopping, electricity), and the week shows under the horizon only in the afternoon
   const ORDER = {
-    manana: [['v3Agenda', '1.4fr'], ['v3Lists', '1fr'], ['v3Sea', '1fr'], ['v3Music', '1fr']],
-    tarde: [['v3Lists', '1fr'], ['v3Power', '1.1fr'], ['v3Sea', '1fr'], ['v3Music', '1fr']],
+    manana: [['v3Agenda', '1.3fr'], ['v3Lists', '0.95fr'], ['v3Sea', '1.05fr'], ['v3Power', '1.05fr']],
+    tarde: [['v3Lists', '0.9fr'], ['v3Power', '1.05fr'], ['v3Sea', '1fr'], ['v3Agenda', '1.35fr']],
   };
 
   function renderColumns(t) {
@@ -496,7 +501,7 @@ export function createV3(ctx) {
     let cols;
     if (glance) {
       const order = ORDER[modeAt(t)];
-      for (const id of ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power', 'v3Music']) {
+      for (const id of ['v3Agenda', 'v3Lists', 'v3Sea', 'v3Power']) {
         const i = order.findIndex(([x]) => x === id);
         $(id).style.order = String(i);
         if (i < 0) $(id).hidden = true;
