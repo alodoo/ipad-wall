@@ -1421,11 +1421,19 @@ body.is-v5 .v5.dark {
 
 /* the sea, hour by hour */
 .v5-sea-big { flex: 1; min-height: 0; display: flex; gap: 22px; }
-.v5-sea-hours { flex: 1; min-width: 0; display: flex; gap: 8px; }
-.v5-sea-legend { display: flex; flex-direction: column; justify-content: space-between; font-size: 13px; color: var(--soft); padding: 2px 0 18px; width: 52px; flex: none; }
-.v5-shs { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(11, 1fr); gap: 4px; }
-.v5-sh { display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 4px 0 6px; border-radius: 12px; background: var(--bg); min-width: 0; }
+/* one table: the legend and the hours share seven rows (subgrid), sized to what they hold and spread over the height */
+.v5-sea-hours { flex: 1; min-width: 0; display: grid; grid-template-columns: 52px; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column;
+  grid-template-rows: repeat(7, auto); align-content: space-between; column-gap: 4px; }
+.v5-shs { display: contents; }
+.v5-sea-legend { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; align-items: center; font-size: 13px; color: var(--soft); margin: 0 !important; }
+
+.v5-sh { grid-row: 1 / -1; display: grid; grid-template-rows: subgrid; justify-items: center; align-items: center; border-radius: 12px; background: var(--bg); min-width: 0; }
+.v5-sh-h { padding-top: 4px; }
+.v5-sh > i { margin-bottom: 6px; }
+.v5-sea-legend span:first-child { padding-top: 4px; }
 .v5-sh-h { font-size: 15px; color: var(--soft); font-weight: 600; }
+.v5-sh-sky { width: 26px; height: 26px; justify-content: center; }
+.v5-sh-sky svg { width: 26px; height: 26px; }
 .v5-sh-arrow { display: block; width: 26px; height: 26px; color: var(--ink); }
 .v5-sh-arrow svg { width: 26px; height: 26px; }
 .v5-sh b { font-size: 22px; font-weight: 700; }

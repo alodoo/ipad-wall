@@ -192,6 +192,16 @@ def main():
           return { h: el.clientHeight, text: el.innerText.replace(/\\s+/g, ' '), boat: !!el.querySelector('.boat-art'),
             lights: el.querySelectorAll('.v5-lights span').length, cls: el.className }; }"""
         r['short'] = {}
+        # the sea opened on a short screen: the weather of each hour too, and nothing spills out
+        ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=(1080, 740), empty_lists=True)
+        page.click('#v5Sea h3')
+        page.wait_for_timeout(700)
+        page.screenshot(path=str(OUT / 'v5-sea-open-short.png'))
+        r['sea_open'] = page.evaluate("""() => ({ hours: document.querySelectorAll('#v5Detail .v5-sh').length,
+          skies: document.querySelectorAll('#v5Detail .v5-sh-sky svg').length,
+          legend: [...document.querySelectorAll('#v5Detail .v5-sea-legend span')].map((e) => e.textContent) })""")
+        r['sea_open_problems'] = page.evaluate(PROBLEMS, ['#v5Detail'])
+        ctx.close()
         for vp in [(1080, 760), (1080, 740), (1024, 768)]:
             ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=vp, empty_lists=True)
             r['short'][f'{vp[0]}x{vp[1]}'] = page.evaluate(SEA_JS)
@@ -370,6 +380,7 @@ def main():
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
+        r['sea_open']['hours'] == 11 and r['sea_open']['skies'] == 11 and r['sea_open']['legend'][:3] == ['hora', 'tiempo', 'viento'],
         all(s['boat'] and s['lights'] == 3 and 'Rachas' in s['text'] for s in r['short'].values()) and r['short_problems'] == [],
         r['nightcalm']['cardText'][1].startswith('Mar · mañana Buen día para salir Rachas 8 kn') and r['nightcalm']['boat'],
         not r['afternoon']['action'] or 'avadora' not in r['afternoon']['action'],

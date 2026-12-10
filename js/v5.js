@@ -784,16 +784,22 @@ export function createV5(ctx) {
     if (!s) return dhead(ti('sailboat'), 'Mar', 'Sin previsión del mar ahora mismo.');
     const day = new Date(t); if (s.which !== 'Hoy') day.setDate(day.getDate() + 1);
     const hours = seaHours(state.extras.boat, day);
+    // the weather at each of those hours, from the forecast: an icon (blue when it rains)
+    const skyAt = (time) => state.forecast?.hourly?.find((x) => x.time.getTime() === time.getTime());
     const cols = hours.map((h) => {
       const lvl = boatLevel({ gust: h.gust, wave: h.wave ?? 0 });
+      const w = skyAt(h.time);
+      const kind = w ? weatherKind(w.code, w.isDay !== false) : null;
+      const wet = !!w && ((w.prob ?? 0) >= 50 || (w.precip ?? 0) >= 0.3);
       return `<div class="v5-sh lvl-${lvl}"><span class="v5-sh-h">${h.time.getHours()}</span>
+        <span class="v5-sh-sky v5-wx ${wet ? 'wet' : kindTone(kind)}">${kind ? icon(kind) : ''}</span>
         <span class="v5-sh-arrow" style="transform:rotate(${(h.dir + 180) % 360}deg)">${ti('arrow-narrow-up')}</span>
         <b>${h.wind}</b><span class="v5-sh-g">${h.gust}</span><span class="v5-sh-w">${h.wave != null ? `${comma(Math.round(h.wave * 10) / 10)} m` : ''}</span><i class="lvl-${lvl}"></i></div>`;
     }).join('');
     const facts = [s.best, s.sstDay != null ? `Agua a ${Math.round(s.sstDay)}°` : null].filter(Boolean);
     return `${dhead(ti('sailboat'), `Mar · ${esc(dayName(day, t).toLowerCase())} · ${esc(marina().short)}`, `<b class="lvl-${s.level}">${esc(s.words)}</b>`, '', `lvl-${s.level}`)}
       <div class="v5-sea-big">
-        <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
+        <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>tiempo</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
         <aside class="v5-sea-side">${boatArt(s.level, s.sky)}
           ${facts.map((f) => `<p>${esc(f)}</p>`).join('')}
           ${s.coastal ? `<p class="v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
