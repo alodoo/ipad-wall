@@ -325,6 +325,7 @@ export function createV5(ctx) {
     // the card every day; only the action line keeps the sea for Fridays and Saturdays, March to October
     const s = on().boat ? boatSummary(state.extras.boat, t, warns, state.forecast) : null;
     el.hidden = !s;
+    el.classList.remove('c1', 'c2', 'c3');
     if (!s) { el.innerHTML = ''; return; }
     const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);
     // underneath: the three days' lights in a column, and the sailboat moving with tomorrow's sea and sky
@@ -332,7 +333,7 @@ export function createV5(ctx) {
       <p class="v5-verdict lvl-${s.level}">${esc(s.words)}</p>
       <p class="v5-detail">${detail.join(' · ')}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
-      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>${boatArt(s.level, s.sky)}</div>`;
+      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky)}</div>`;
     // the verdict on one line ("Buen día para salir" is the longest): smaller letters rather than losing what is below
     const v = el.querySelector('.v5-verdict');
     if (v.clientWidth > 0) {
@@ -341,6 +342,9 @@ export function createV5(ctx) {
       while (v.scrollWidth > v.clientWidth + 1 && size > 17) { size -= 1; v.style.fontSize = `${size}px`; }
       if (v.scrollWidth > v.clientWidth + 1) v.style.whiteSpace = '';
     }
+    // a short card (a shorter screen, or Safari's bars): tighter first, so the days and the boat stay —
+    // c1 smaller days and boat, c2 the days in a row beside a small boat, c3 smaller heading and lines
+    for (const c of ['c1', 'c2', 'c3']) if (!fits(el)) el.classList.add(c);
     for (const sel of ['.v5-warn', '.v5-detail', '.v5-lights']) if (!fits(el)) el.querySelector(sel)?.remove(); // least useful first
     if (!fits(el)) el.querySelector('.v5-sea-foot')?.remove();
   }

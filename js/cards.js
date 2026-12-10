@@ -139,7 +139,11 @@ export function boatSummary(boat, now, warnings = [], forecast = null) {
     best: level === 'rojo' ? null : bestBoatWindow(boat.wind, boat.waves, d.date),
     coastal: coastalFor(d) ?? (today ? coastalFor(today) : null),
     today: today ? { gust: today.gust, wave: boat.waves.length ? today.wave : null, sst, level: levelOf(today) } : null,
-    days: days.map((x) => ({ label: sameDay(x.date, now) ? 'Hoy' : sameDay(x.date, tomorrow) ? 'Mañana' : fmtWeekday(x.date), level: levelOf(x) })),
+    days: days.map((x) => ({
+      label: sameDay(x.date, now) ? 'Hoy' : sameDay(x.date, tomorrow) ? 'Mañana' : fmtWeekday(x.date),
+      short: sameDay(x.date, now) ? 'Hoy' : fmtWeekday(x.date), // for a small card: "Vie" instead of "Mañana"
+      level: levelOf(x),
+    })),
     sky: BOAT_SKIES.includes(sky) ? sky : null,
   };
 }

@@ -4,6 +4,7 @@ Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v5.py [out-dir]
 """
 import datetime as dt
 import json
+import os
 import sys
 from urllib.parse import parse_qs
 
@@ -134,6 +135,19 @@ def main():
                 sun: [...document.querySelectorAll('.v5-sunmark')].filter((e) => vis(e)).map((e) => e.textContent.trim()), light: !!q('.v5-rail-light'),
               }; }""")
 
+        if os.environ.get('SEA_PROBE'):  # quick look at the sea card on different screens
+            SEA_JS = """() => { const el = document.getElementById('v5Sea'); const c = document.getElementById('v5Cards');
+              return { cardH: el.clientHeight, cardW: el.clientWidth, rowH: c.clientHeight, text: el.innerText.replace(/\\s+/g, ' '),
+                boat: !!el.querySelector('.boat-art'), lights: el.querySelectorAll('.v5-lights span').length }; }"""
+            for vp in [(1080, 810), (1080, 760), (1080, 740), (1080, 700), (1024, 768)]:
+                for music in (False, True):
+                    ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=vp, music=music, empty_lists=True,
+                                          prices_tomorrow=False)
+                    print(vp, 'music' if music else '-', page.evaluate(SEA_JS))
+                    if vp == (1080, 740) and not music:
+                        page.screenshot(path=str(OUT / 'v5-sea-probe.png'))
+                    ctx.close()
+            return
         moments = {
             'morning': dt.datetime(2026, 12, 9, 9, 48, tzinfo=TZ),
             'afternoon': dt.datetime(2026, 12, 9, 14, 20, tzinfo=TZ),
@@ -171,6 +185,20 @@ def main():
         r['portrait'] = look(page)
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
+
+        # a shorter screen (Safari's bars: the cards row is 140–170 px, as on Alex's iPad on 10 Dec 18:13):
+        # the sea card tightens, and keeps the gusts, the three days and the boat
+        SEA_JS = """() => { const el = document.getElementById('v5Sea');
+          return { h: el.clientHeight, text: el.innerText.replace(/\\s+/g, ' '), boat: !!el.querySelector('.boat-art'),
+            lights: el.querySelectorAll('.v5-lights span').length, cls: el.className }; }"""
+        r['short'] = {}
+        for vp in [(1080, 760), (1080, 740), (1024, 768)]:
+            ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=vp, empty_lists=True)
+            r['short'][f'{vp[0]}x{vp[1]}'] = page.evaluate(SEA_JS)
+            if vp == (1080, 740):
+                page.screenshot(path=str(OUT / 'v5-short-screen.png'))
+                r['short_problems'] = page.evaluate(PROBLEMS, REGIONS)
+            ctx.close()
 
         # at night, a calm sea and nothing in the lists (as on Alex's wall, 10 Dec 01:53): the sea card keeps its details
         ctx, page = open_page(dt.datetime(2026, 12, 10, 1, 53, tzinfo=TZ), calm=True, empty_lists=True)
@@ -315,7 +343,7 @@ def main():
         print(f'{k}: {v}')
     print('errors:', errors)
 
-    ok = all([
+    checks = [
         r['morning']['shown'] and not r['morning']['v3'] and not r['morning']['dark'],
         r['morning']['clock'] == '09:48' and r['morning']['clockSize'] >= 120 and r['morning']['temp'] >= 80,
         'Sal' in (r['morning']['action'] or '') and 'tone-soon' in r['morning']['actionCls'],
@@ -342,6 +370,7 @@ def main():
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
+        all(s['boat'] and s['lights'] == 3 and 'Rachas' in s['text'] for s in r['short'].values()) and r['short_problems'] == [],
         r['nightcalm']['cardText'][1].startswith('Mar · mañana Buen día para salir Rachas 8 kn') and r['nightcalm']['boat'],
         not r['afternoon']['action'] or 'avadora' not in r['afternoon']['action'],
         r['late']['power']['cur'] == 11 and r['late']['power']['none'] == 0 and r['late']['power']['axis'] == ['12 h', 'ahora', '11 h']
@@ -363,7 +392,10 @@ def main():
         any(c.startswith('borra=ev1%40google.com&inicio=2026-12-09T14%3A00') for c in r['edit']['calls']),
         r['try_on'] and r['try_off'],
         not errors,
-    ])
+    ]
+    ok = all(checks)
+    if not ok:
+        print('failed checks (0-based):', [i for i, c in enumerate(checks) if not c])
     print('RESULT', 'OK' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 

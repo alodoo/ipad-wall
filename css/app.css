@@ -1244,6 +1244,23 @@ body.is-v5 .v5.dark {
 /* the sailboat of the old boat card, moving with tomorrow's sea and sky, in the corner of the sea card */
 .v5-sea-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 6px; }
 .v5-sea-foot .v5-lights { flex-direction: column; gap: 2px; margin: 0 !important; }
+.v5-lights b { font-weight: inherit; }
+.v5-lights b.short { display: none; }
+/* a short sea card: tighter step by step, so the days and the boat stay */
+.v5-cards #v5Sea.c1 .v5-lights { font-size: 15px; gap: 0; }
+.v5-cards #v5Sea.c1 .boat-art { width: 85px; height: 51px; }
+.v5-cards #v5Sea.c2 .v5-sea-foot { align-items: center; gap: 6px; margin-top: 4px; }
+.v5-cards #v5Sea.c2 .v5-lights { flex-direction: row; gap: 8px; font-size: 14px; min-width: 0; }
+.v5-cards #v5Sea.c2 .v5-lights span { gap: 4px; }
+.v5-cards #v5Sea.c2 .v5-lights b.long { display: none; }
+.v5-cards #v5Sea.c2 .v5-lights b.short { display: inline; }
+.v5-cards #v5Sea.c2 .boat-art { flex: 0 1 62px; width: 62px; min-width: 34px; height: 37px; } /* a narrow card: the boat gets smaller */
+.v5-cards #v5Sea.c3 { padding-top: 8px; padding-bottom: 6px; }
+.v5-cards #v5Sea.c3 h3 { font-size: 16px; margin-bottom: 2px; }
+.v5-cards #v5Sea.c3 .v5-tile { width: 28px; height: 28px; }
+.v5-cards #v5Sea.c3 .v5-verdict { margin-top: 0 !important; line-height: 1.1; }
+.v5-cards #v5Sea.c3 .v5-detail { font-size: 15px; margin-top: 0 !important; }
+.v5-cards #v5Sea.c3 .v5-sea-foot { margin-top: 2px; }
 #v5Sea .boat-art { position: static; flex: none; width: 110px; height: 66px; stroke: var(--ink); opacity: 0.85; }
 #v5Sea .boat-art .sail { fill: var(--tile); }
 #v5Sea .boat-art .cloud { fill: var(--panel); }
