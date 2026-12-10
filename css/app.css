@@ -247,8 +247,6 @@ body { position: fixed; inset: 0; }
 .boat-art .drift { animation: drift 14s ease-in-out infinite; }
 .boat-art .drift.slow { animation-duration: 20s; animation-direction: reverse; }
 .boat-art .fog path { stroke-dasharray: 6 4; opacity: 0.55; animation: drift 10s ease-in-out infinite; }
-.boat-art .fog path:nth-child(2) { animation-delay: -3s; }
-.boat-art .fog path:nth-child(3) { animation-delay: -6s; }
 .boat-art .drop { stroke: #8fd3ff; animation: fall 0.9s linear infinite; }
 .boat-art .flake { fill: rgba(251, 250, 247, 0.9); stroke: none; animation: snowfall 2.4s linear infinite; }
 .boat-art .bolt { stroke: #ffd27a; stroke-width: 1.6; opacity: 0.3; animation: flash 3.6s linear infinite; }

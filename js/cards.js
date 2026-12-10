@@ -45,49 +45,59 @@ const SEA = {
 };
 const GUSTS = [[14, 18], [26, 12], [7, 14], [34, 20]];
 
-/** A wave line of the given period, long enough to slide left by one period without a gap. */
+/** A wave line of the given period: from one period before the left edge to two past the right one, so sliding
+ *  left by one period and starting again never shows an end (the slide loops without a seam). */
 function waveLine(y, amp, period, width) {
-  let d = `M0 ${y}Q${period / 4} ${y - amp} ${period / 2} ${y}`;
-  for (let x = period; x <= width + period; x += period / 2) d += `T${x} ${y}`;
+  const x0 = -period;
+  let d = `M${x0} ${y}Q${x0 + period / 4} ${y - amp} ${x0 + period / 2} ${y}`;
+  for (let x = x0 + period; x <= width + 2 * period; x += period / 2) d += `T${x} ${y}`;
   return d;
+}
+
+// The wall redraws the card every minute. Each moving part starts where the clock says it is in its loop
+// (a delay counted from midnight), so a new drawing carries on exactly where the old one was: no jump.
+function clockDelay(now) {
+  const T = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() + now.getMilliseconds() / 1000;
+  return (own = 0) => ` style="animation-delay:${(own - T).toFixed(2)}s"`;
 }
 
 // The day's weather around the boat, in the open sky either side of the mast (the boat is x 41–81).
 const CLOUD = (x, y, k = 1) => `<path class="cloud" d="M${x - 10 * k} ${y}h${20 * k}a${4.5 * k} ${4.5 * k} 0 0 0-${2 * k}-${8.6 * k}a${6.2 * k} ${6.2 * k} 0 0 0-${11.6 * k}-${1.8 * k}a${5 * k} ${5 * k} 0 0 0-${6.4 * k} ${10.4 * k}z"/>`;
-const DROPS = (x, y, n = 4) => Array.from({ length: n }, (_, i) =>
-  `<path class="drop" d="M${x - 7 + i * 5} ${y}l-1.5 4" style="animation-delay:${(-i * 0.27).toFixed(2)}s"/>`).join('');
-const FLAKES = (x, y, n = 4) => Array.from({ length: n }, (_, i) =>
-  `<circle class="flake" cx="${x - 7 + i * 5}" cy="${y}" r="0.9" style="animation-delay:${(-i * 0.6).toFixed(2)}s"/>`).join('');
-const SUN = (x, y, r = 5.5) => `<g class="sun-g"><circle cx="${x}" cy="${y}" r="${r}"/>${[0, 45, 90, 135, 180, 225, 270, 315]
+const DROPS = (at, x, y, n = 4) => Array.from({ length: n }, (_, i) =>
+  `<path class="drop" d="M${x - 7 + i * 5} ${y}l-1.5 4"${at(-i * 0.27)}/>`).join('');
+const FLAKES = (at, x, y, n = 4) => Array.from({ length: n }, (_, i) =>
+  `<circle class="flake" cx="${x - 7 + i * 5}" cy="${y}" r="0.9"${at(-i * 0.6)}/>`).join('');
+const SUN = (at, x, y, r = 5.5) => `<g class="sun-g"${at()}><circle cx="${x}" cy="${y}" r="${r}"/>${[0, 45, 90, 135, 180, 225, 270, 315]
   .map((a) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180);
     return `<path d="M${(x + c * (r + 2.5)).toFixed(1)} ${(y + s * (r + 2.5)).toFixed(1)}L${(x + c * (r + 5)).toFixed(1)} ${(y + s * (r + 5)).toFixed(1)}"/>`; }).join('')}</g>`;
 export const BOAT_SKIES = ['sun', 'partly', 'cloud', 'fog', 'rain', 'storm', 'snow'];
-function boatSky(kind) {
+function boatSky(kind, at) {
   switch (kind) {
-    case 'sun': return SUN(23, 17);
-    case 'partly': return `${SUN(20, 14, 4.5)}<g class="drift">${CLOUD(27, 22, 0.8)}</g>`;
-    case 'cloud': return `<g class="drift">${CLOUD(24, 18, 0.85)}</g><g class="drift slow">${CLOUD(98, 13, 0.7)}</g>`;
-    case 'fog': return `<g class="fog">${[30, 36, 42].map((y, i) => `<path d="M${-6 + i * 7} ${y}h${44 - i * 6}M${84 - i * 4} ${y}h${42 - i * 5}"/>`).join('')}</g>`;
-    case 'rain': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(23, 21)}</g>`;
-    case 'storm': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(22, 21, 3)}</g><path class="bolt" d="M30 19l-3.5 6h4l-3.5 7"/>`;
-    case 'snow': return `${CLOUD(24, 17, 0.85)}<g class="snow">${FLAKES(23, 22)}</g>`;
+    case 'sun': return SUN(at, 23, 17);
+    case 'partly': return `${SUN(at, 20, 14, 4.5)}<g class="drift"${at()}>${CLOUD(27, 22, 0.8)}</g>`;
+    case 'cloud': return `<g class="drift"${at()}>${CLOUD(24, 18, 0.85)}</g><g class="drift slow"${at()}>${CLOUD(98, 13, 0.7)}</g>`;
+    case 'fog': return `<g class="fog">${[30, 36, 42].map((y, i) => `<path d="M${-6 + i * 7} ${y}h${44 - i * 6}M${84 - i * 4} ${y}h${42 - i * 5}"${at(-i * 3)}/>`).join('')}</g>`;
+    case 'rain': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(at, 23, 21)}</g>`;
+    case 'storm': return `${CLOUD(24, 17, 0.85)}<g class="rain">${DROPS(at, 22, 21, 3)}</g><path class="bolt" d="M30 19l-3.5 6h4l-3.5 7"${at()}/>`;
+    case 'snow': return `${CLOUD(24, 17, 0.85)}<g class="snow">${FLAKES(at, 23, 22)}</g>`;
     default: return '';
   }
 }
 
-export function boatArt(level, sky = null) {
+export function boatArt(level, sky = null, now = new Date()) {
   const s = SEA[level] ?? SEA.verde;
   const W = 120;
+  const at = clockDelay(now);
   const gusts = GUSTS.slice(0, s.gusts)
-    .map(([y, len], i) => `<path class="gust" d="M0 ${y}h${len}" style="animation-delay:${(-(i * s.every) / s.gusts).toFixed(2)}s"/>`)
+    .map(([y, len], i) => `<path class="gust" d="M0 ${y}h${len}"${at(-(i * s.every) / s.gusts)}/>`)
     .join('');
   const main = level === 'rojo' ? 'M59 27V46H48Z' : 'M59 15V46H44Z'; // reefed when it blows
   return `<svg class="boat-art ${level}${sky ? ` sky-${sky}` : ''}" viewBox="0 0 ${W} 72" aria-hidden="true">
-    ${sky ? `<g class="sky">${boatSky(sky)}</g>` : ''}
+    ${sky ? `<g class="sky">${boatSky(sky, at)}</g>` : ''}
     ${gusts ? `<g class="wind">${gusts}</g>` : ''}
-    ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"/>` : ''}
-    <g class="boat"><path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
-    <path class="sea front" d="${waveLine(54, s.amp, s.period, W)}"/>
+    ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"${at()}/>` : ''}
+    <g class="boat"${at()}><path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
+    <path class="sea front" d="${waveLine(54, s.amp, s.period, W)}"${at()}/>
   </svg>`;
 }
 
