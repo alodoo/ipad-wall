@@ -104,6 +104,13 @@ Sin el script nuevo, Compra y Pared funcionan igual (sin deshacer), y los record
 pegar [`pared-calendario.gs`](pared-calendario.gs) y publica una **Nueva versión**, como arriba. Sin hacerlo,
 todo funciona con los 3 días de antes y sin descripción.
 
+## Colores
+
+La pared pinta cada evento como la web de Google Calendar: el color que elijas para un evento en el móvil (Google lo guarda
+como «etiqueta») y el del calendario en el juego de colores moderno. Para eso el script usa el servicio **Google Calendar
+API** (en el editor: **Servicios +** › Google Calendar API › Añadir; ya está puesto desde el 10 dic 2026). Sin él, los
+colores elegidos en el móvil pueden no llegar y los calendarios salen en el tono antiguo.
+
 ## Editar o eliminar un evento desde la pared (Vistazo)
 
 Toca un evento (en la línea del día o en «Próximo»): en la tarjeta que se abre hay **⋯** arriba a la derecha.

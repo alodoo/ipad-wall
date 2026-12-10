@@ -83,7 +83,7 @@ function eventos() {
         fin: ev.getEndTime().toISOString(),
         todoElDia: todoElDia,
         dia: todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : null,
-        color: colores.calendario[cal.getId()] || cal.getColor(),
+        color: moderno(colores.calendario[cal.getId()] || cal.getColor()),
         // its own colour: "#rrggbb" when it was picked in the phone app (an event label), else "1"–"11"; the wall prefers it
         colorEvento: colores.evento[ev.getId() + '|' + (todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : ev.getStartTime().getTime())] || colorDe(ev),
         lugar: ev.getLocation() || '',
@@ -139,6 +139,19 @@ function coloresGoogle(cals, desde, hasta) {
     } catch (err) { /* sin los colores nuevos: se queda el colorId de siempre */ }
   });
   return res;
+}
+
+// La web de Google Calendar pinta los calendarios con su juego de colores "moderno"; la API da siempre el antiguo.
+const MODERNO = {
+  '#ac725e': '#795548', '#d06b64': '#e67c73', '#f83a22': '#d50000', '#fa573c': '#f4511e', '#ff7537': '#ef6c00',
+  '#ffad46': '#f09300', '#42d692': '#009688', '#16a765': '#0b8043', '#7bd148': '#c0ca33', '#b3dc6c': '#7cb342',
+  '#fbe983': '#e4c441', '#fad165': '#f6bf26', '#92e1c0': '#33b679', '#9fe1e7': '#039be5', '#9fc6e7': '#4285f4',
+  '#4986e7': '#3f51b5', '#9a9cff': '#7986cb', '#b99aff': '#b39ddb', '#c2c2c2': '#616161', '#cabdbf': '#a79b8e',
+  '#cca6ac': '#ad1457', '#f691b2': '#d81b60', '#cd74e6': '#8e24aa', '#a47ae2': '#9e69af',
+};
+function moderno(hex) {
+  const h = String(hex || '').toLowerCase();
+  return MODERNO[h] || hex;
 }
 
 // Para ver qué colores da Google (en el editor: elige esta función y Ejecutar; sale en el registro)
