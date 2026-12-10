@@ -3,7 +3,6 @@
 // Pure: it gets everything it needs as data, so it can be tested on its own.
 import { fmtTime } from './time.js';
 import { rainOutlook, adviceLine } from './weather.js';
-import { cheapestWindow, priceLevel } from './extras.js';
 import { warningText } from './warnings.js';
 
 const H = 3600000;
@@ -81,13 +80,7 @@ export function actionFor({ t, forecast: f = null, warnings = [], next = null, p
 
   if (mode === 'manana') return later ?? adviceAction ?? null;
 
-  // the afternoon and evening: the house and tomorrow
-  const today = prices.filter((x) => sameDay(x.time, t));
-  const win = today.length ? cheapestWindow(today, t, 2) : null;
-  const cheap = win && priceLevel(win.avg, today) === 'barata';
-  if (cheap && t >= win.start && t < win.end) {
-    return { kind: 'power', tone: 'good', icon: 'bolt', text: `Luz barata hasta las ${win.end.getHours() || 24} h: pon la lavadora` };
-  }
+  // the afternoon and evening: what is coming and tomorrow. Not the electricity: its bar already shows the cheap hours
   if (later) return later;
 
   const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
@@ -102,9 +95,6 @@ export function actionFor({ t, forecast: f = null, warnings = [], next = null, p
       const early = first && first.start.getHours() < 12 ? ` para las ${fmtTime(first.start)}` : '';
       return { kind: 'tomorrow', tone: 'rain', icon: 'umbrella', text: `Mañana llueve: paraguas a mano${early}` };
     }
-  }
-  if (cheap && win.start - t <= 4 * H) {
-    return { kind: 'power', tone: 'plain', icon: 'bolt', text: `Lavadora y lavavajillas, mejor desde las ${win.start.getHours()} h` };
   }
   const compra = lists?.compra ?? [];
   if (h >= 16 && h < 21 && compra.length) {

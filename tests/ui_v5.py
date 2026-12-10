@@ -27,7 +27,7 @@ def main():
         browser = p.chromium.launch()
 
         def open_page(when, layout='?layout=v5', warnings=False, viewport=(1080, 810), path='app.html', music=True,
-                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False):
+                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False, calm=False):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -43,6 +43,16 @@ def main():
                     const r = [{ 0: { transcript: %s }, isFinal: true, length: 1 }];
                     this.onresult?.({ results: r }); this.onend?.(); }, 300); } stop() {} abort() {} };''' % json.dumps(speech))
             mock_routes(page, when, code=code, rain_in_min=rain_in_min)
+            if calm:  # a calm sea: "Buen día para salir", the longest verdict
+                def calm_wind(route):
+                    if 'wind_gusts_10m' not in route.request.url:
+                        return route.fallback()
+                    w = ui.wind_mock(when)
+                    w['hourly']['wind_speed_10m'] = [5] * 72; w['hourly']['wind_gusts_10m'] = [8] * 72
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps(w), headers={'access-control-allow-origin': '*'})
+                page.route('https://api.open-meteo.com/**', calm_wind)
+                m = ui.marine_mock(when); m['hourly']['wave_height'] = [0.3] * 72
+                page.route('https://marine-api.open-meteo.com/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(m), headers={'access-control-allow-origin': '*'}))
             if prices_tomorrow:  # tomorrow's prices are out (after about 20:15)
                 both = ui.ree_mock(when)
                 nxt = ui.ree_mock(when + dt.timedelta(days=1))['included'][0]['attributes']['values']
@@ -160,6 +170,15 @@ def main():
         page.screenshot(path=str(OUT / 'v5-portrait.png'))
         r['portrait'] = look(page)
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
+        ctx.close()
+
+        # at night, a calm sea and nothing in the lists (as on Alex's wall, 10 Dec 01:53): the sea card keeps its details
+        ctx, page = open_page(dt.datetime(2026, 12, 10, 1, 53, tzinfo=TZ), calm=True, empty_lists=True)
+        page.add_style_tag(content='#night { display: none !important; }')  # the board under the night screen
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(OUT / 'v5-night-calm.png'))
+        r['nightcalm'] = look(page)
+        r['nightcalm_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
 
         # late at night with tomorrow's prices: the window carries on past midnight, now in the middle
@@ -323,9 +342,11 @@ def main():
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
+        r['nightcalm']['cardText'][1].startswith('Mar · mañana Buen día para salir Rachas 8 kn') and r['nightcalm']['boat'],
+        not r['afternoon']['action'] or 'avadora' not in r['afternoon']['action'],
         r['late']['power']['cur'] == 11 and r['late']['power']['none'] == 0 and r['late']['power']['axis'] == ['12 h', 'ahora', '11 h']
           and r['late']['power']['cheap'] == 'Más barata mañana 2–4 h',
-        r['morning']['end'] and r['afternoon']['end'] and r['morning']['boat'],  # the dentist's tooth, the washing machine; the boat
+        r['morning']['end'] and r['morning']['boat'],  # the dentist's tooth; the boat
         not any(r[k].get('boatHits') for k in r if isinstance(r[k], dict) and 'boatHits' in r[k]),  # the boat clear of the text
         r['noaction']['action'] is None and r['noaction']['mic'] == 'v5-mic pill in v5-date-row with icon',
         'Hoy 21:00 · Sacar la basura' in r['said'] and 'Quitado' in r['undone'],

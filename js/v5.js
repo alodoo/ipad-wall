@@ -333,6 +333,14 @@ export function createV5(ctx) {
       <p class="v5-detail">${detail.join(' · ')}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
       <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>${boatArt(s.level, s.sky)}</div>`;
+    // the verdict on one line ("Buen día para salir" is the longest): smaller letters rather than losing what is below
+    const v = el.querySelector('.v5-verdict');
+    if (v.clientWidth > 0) {
+      v.style.whiteSpace = 'nowrap';
+      let size = parseFloat(getComputedStyle(v).fontSize);
+      while (v.scrollWidth > v.clientWidth + 1 && size > 17) { size -= 1; v.style.fontSize = `${size}px`; }
+      if (v.scrollWidth > v.clientWidth + 1) v.style.whiteSpace = '';
+    }
     for (const sel of ['.v5-warn', '.v5-detail', '.v5-lights']) if (!fits(el)) el.querySelector(sel)?.remove(); // least useful first
     if (!fits(el)) el.querySelector('.v5-sea-foot')?.remove();
   }

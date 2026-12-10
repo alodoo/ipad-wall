@@ -71,14 +71,10 @@ test('mornings: the umbrella or the jacket for the day', () => {
   assert.equal(actionFor({ t, forecast: forecast(t) }), null); // a mild dry day: nothing to say
 });
 
-test('afternoons: cheap electricity now, later the cheapest hours ahead', () => {
-  const t = at(14, 20);
-  const now = actionFor({ t, forecast: forecast(t), prices: prices(t) });
-  assert.deepEqual(now, { kind: 'power', tone: 'good', icon: 'bolt', text: 'Luz barata hasta las 16 h: pon la lavadora' });
-  const t2 = at(11, 0); // morning: no electricity in the line
-  assert.equal(actionFor({ t: t2, forecast: forecast(t2), prices: prices(t2) }), null);
-  const t3 = at(20, 10);
-  assert.equal(actionFor({ t: t3, forecast: forecast(t3), prices: prices(t3, [22, 23]) }).text, 'Lavadora y lavavajillas, mejor desde las 22 h');
+test('the electricity never goes in the line: its bar already shows the cheap hours', () => {
+  for (const t of [at(11, 0), at(14, 20), at(20, 10), at(1, 53, 10)]) {
+    assert.equal(actionFor({ t, forecast: forecast(t), prices: prices(t, [22, 23]) }), null);
+  }
 });
 
 test('evenings: a good sea tomorrow, tomorrow\'s rain, the shopping', () => {
