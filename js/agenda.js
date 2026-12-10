@@ -22,9 +22,12 @@ export const EVENT_COLORS = {
   11: '#D50000', // Tomate
 };
 
-/** The event's own colour if it has one, else its calendar's. */
+/** The event's own colour if it has one, else its calendar's. The newer script sends a colour picked in the phone
+ *  app (an event label) as "#rrggbb"; older events have "1"–"11". */
 export function eventColor(e) {
-  const own = EVENT_COLORS[String(e?.colorEvento ?? '').trim()];
+  const c = String(e?.colorEvento ?? '').trim();
+  if (/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const own = EVENT_COLORS[c];
   if (own) return own;
   return typeof e?.color === 'string' ? e.color : null;
 }

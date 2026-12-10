@@ -71,7 +71,9 @@ function eventos() {
   const hasta = new Date(desde.getTime() + DIAS * 24 * 60 * 60 * 1000);
 
   const lista = [];
-  calendarios().forEach((cal) => {
+  const cals = calendarios();
+  const colores = coloresGoogle(cals, desde, hasta);
+  cals.forEach((cal) => {
     cal.getEvents(desde, hasta).forEach((ev) => {
       if (ev.getMyStatus() === CalendarApp.GuestStatus.NO) return; // invitaciones rechazadas
       const todoElDia = ev.isAllDayEvent();
@@ -81,8 +83,9 @@ function eventos() {
         fin: ev.getEndTime().toISOString(),
         todoElDia: todoElDia,
         dia: todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : null,
-        color: cal.getColor(),
-        colorEvento: colorDe(ev), // "1"–"11" if the event has its own colour; the wall prefers it
+        color: colores.calendario[cal.getId()] || cal.getColor(),
+        // its own colour: "#rrggbb" when it was picked in the phone app (an event label), else "1"–"11"; the wall prefers it
+        colorEvento: colores.evento[ev.getId() + '|' + (todoElDia ? Utilities.formatDate(ev.getAllDayStartDate(), cal.getTimeZone(), 'yyyy-MM-dd') : ev.getStartTime().getTime())] || colorDe(ev),
         lugar: ev.getLocation() || '',
         calendario: cal.getName(),
         notas: limpiaNotas(ev.getDescription()),
@@ -95,6 +98,58 @@ function eventos() {
 
   lista.sort((a, b) => (a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0));
   return { actualizado: new Date().toISOString(), eventos: lista };
+}
+
+// Los colores tal como los ve Google Calendar. El móvil guarda el color de un evento como "etiqueta" (eventLabelId,
+// con su color en el calendario) y CalendarApp solo ve el colorId antiguo; y el color del calendario elegido en el móvil
+// solo está bien en calendarList.backgroundColor. Se pide a la API de Calendar con el mismo permiso que ya tiene el script.
+// → { calendario: { idCalendario: '#rrggbb' }, evento: { 'idEvento|inicio': '#rrggbb' } }; vacío si algo falla.
+function coloresGoogle(cals, desde, hasta) {
+  const res = { calendario: {}, evento: {} };
+  const api = 'https://www.googleapis.com/calendar/v3/';
+  const pide = (ruta) => {
+    const r = UrlFetchApp.fetch(api + ruta, { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true });
+    return r.getResponseCode() === 200 ? JSON.parse(r.getContentText()) : null;
+  };
+  cals.forEach((cal) => {
+    try {
+      const id = encodeURIComponent(cal.getId());
+      const entrada = pide('users/me/calendarList/' + id + '?fields=backgroundColor');
+      if (entrada && entrada.backgroundColor) res.calendario[cal.getId()] = entrada.backgroundColor;
+      if (/@group\.v\.calendar\.google\.com$/.test(cal.getId())) return; // festivos: sin colores propios
+      const info = pide('calendars/' + id + '?eventLabelVersion=1');
+      const etiquetas = {};
+      ((info && info.labelProperties && info.labelProperties.eventLabels) || []).forEach((l) => { if (l.backgroundColor) etiquetas[l.id] = l.backgroundColor; });
+      if (!Object.keys(etiquetas).length) return;
+      let token = '';
+      do {
+        const p = 'calendars/' + id + '/events?singleEvents=true&maxResults=250&eventLabelVersion=1' +
+          '&timeMin=' + encodeURIComponent(desde.toISOString()) + '&timeMax=' + encodeURIComponent(hasta.toISOString()) +
+          '&fields=nextPageToken,items(iCalUID,start,eventLabelId)' + (token ? '&pageToken=' + encodeURIComponent(token) : '');
+        const j = pide(p);
+        if (!j) break;
+        (j.items || []).forEach((e) => {
+          const color = e.eventLabelId && etiquetas[e.eventLabelId];
+          if (!color || !e.start) return;
+          const cuando = e.start.date || new Date(e.start.dateTime).getTime();
+          res.evento[e.iCalUID + '|' + cuando] = color;
+        });
+        token = j.nextPageToken || '';
+      } while (token);
+    } catch (err) { /* sin los colores nuevos: se queda el colorId de siempre */ }
+  });
+  return res;
+}
+
+// Para ver qué colores da Google (en el editor: elige esta función y Ejecutar; sale en el registro)
+function probarColores() {
+  const desde = new Date(); desde.setHours(0, 0, 0, 0);
+  const hasta = new Date(desde.getTime() + DIAS * 24 * 3600 * 1000);
+  const cals = calendarios();
+  const c = coloresGoogle(cals, desde, hasta);
+  cals.forEach((cal) => console.log(cal.getName(), 'CalendarApp', cal.getColor(), 'API', c.calendario[cal.getId()] || '-'));
+  Object.keys(c.evento).forEach((k) => console.log('evento', k, c.evento[k]));
+  eventos().eventos.forEach((e) => console.log(e.titulo, e.color, e.colorEvento));
 }
 
 // La descripción del evento en texto llano y corta (Google la guarda a veces con HTML)

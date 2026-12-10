@@ -78,6 +78,7 @@ test('the dot takes the event\'s own colour, else its calendar\'s', () => {
   assert.equal(eventColor({ color: '#42D692', colorEvento: '2' }), '#33B679'); // Salvia
   assert.equal(eventColor({ color: '#42D692', colorEvento: '' }), '#42D692'); // no colour of its own
   assert.equal(eventColor({ color: '#42D692' }), '#42D692'); // an older script
+  assert.equal(eventColor({ color: '#4285F4', colorEvento: '#F6BF26' }), '#F6BF26'); // picked in the phone app (an event label)
   assert.equal(eventColor({ color: '#42D692', colorEvento: '99' }), '#42D692');
   const [ev] = parseAgenda({ eventos: [{ titulo: 'x', inicio: '2026-12-04T10:00:00Z', fin: '2026-12-04T11:00:00Z', color: '#42D692', colorEvento: '5' }] });
   assert.equal(ev.color, '#F6BF26');
