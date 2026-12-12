@@ -1460,3 +1460,39 @@ body.is-v5 .v5.dark {
 .v5-wd p svg { width: 16px; height: 16px; flex: none; }
 .v5-wd p.is-sun svg { color: var(--amber); }
 .v5-wd.wet b, .v5-wd.wet .v5-wd-name { color: var(--blue); }
+
+/* ---------- Navidad en Vistazo (js/xmas.js): 6 dic – 6 ene ---------- */
+.xm-art { overflow: visible; }
+.xm-legs { animation: xm-gallop 0.5s linear infinite; }
+.xm-legs.b { animation-delay: -0.25s; }
+.xm-legs.slow { animation-duration: 0.9s; }
+.xm-legs.b.slow { animation-delay: -0.45s; }
+@keyframes xm-gallop { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+.xm-bob { animation: xm-bob 0.5s ease-in-out infinite alternate; }
+.xm-bob.slow { animation-duration: 0.9s; }
+@keyframes xm-bob { from { transform: translateY(-1.5px); } to { transform: translateY(1.5px); } }
+.xm-dust, .boat-art .xm-light { animation: xm-twinkle 1.4s ease-in-out infinite; }
+.xm-star { animation: xm-glow 2.4s ease-in-out infinite; }
+@keyframes xm-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+@keyframes xm-glow { 0%, 100% { opacity: 0.7; } 50% { opacity: 1; } }
+.v5-flight { position: absolute; left: 0; top: 112px; width: 300px; z-index: 5; pointer-events: none; color: var(--ink); animation: xm-fly 14s linear forwards; }
+.v5-flight.reyes { width: 330px; top: 100px; animation-duration: 24s; }
+.v5-flight > .xm-art { display: block; width: 100%; height: auto; }
+@keyframes xm-fly {
+  0% { transform: translate(-360px, 36px); }
+  50% { transform: translate(calc(50vw - 150px), -4px); }
+  100% { transform: translate(calc(100vw + 40px), 20px); }
+}
+.v5-snow { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; display: none; }
+.v5.dark.xmas:not(.resting) .v5-snow { display: block; }
+.v5-snow i { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: 0.45;
+  animation: xm-fall linear infinite; will-change: transform; }
+@keyframes xm-fall { to { transform: translate3d(var(--dx), calc(100vh + 24px), 0); } }
+.v5-fireworks { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.xm-burst { position: absolute; width: 160px; height: 160px; margin: -80px 0 0 -80px; opacity: 0; animation: xm-burst 3.6s ease-out infinite; }
+@keyframes xm-burst { 0% { transform: scale(0.15); opacity: 0; } 8% { opacity: 1; } 60% { transform: scale(1); opacity: 0.9; } 100% { transform: scale(1.15); opacity: 0; } }
+.v5-pill.v5-xmas { display: inline-flex; align-items: center; gap: 6px; background: var(--panel); color: var(--ink); cursor: pointer; }
+.v5-pill.v5-xmas svg { width: 20px; height: 20px; color: var(--red); flex: none; }
+.v5-pill.v5-xmas.in-next { margin-top: 8px; width: max-content; max-width: 100%; }
+.v5-sunmark.fest { color: var(--red); }
+@media (prefers-reduced-motion: reduce) { .v5-flight, .v5-snow, .v5-fireworks { display: none !important; } }

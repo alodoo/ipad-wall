@@ -21,6 +21,7 @@ import { createV3 } from './v3.js';
 import { createV5 } from './v5.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
+import { xmasOn, staysAwake, XMAS_KEY } from './xmas.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
@@ -541,7 +542,9 @@ function renderNight() {
   const t = now();
   const { on, from, to, dim } = state.settings.night;
   const awake = Date.now() <= state.wakeUntil;
-  const dark = on && isNight(t, from, to) && !awake;
+  // New Year's Eve (with the Christmas decorations on): awake from 23:00 to 00:30 for the countdown and the fireworks
+  const newYear = LAYOUT_V5 && xmasOn() && staysAwake(t);
+  const dark = on && isNight(t, from, to) && !awake && !newYear;
   // after the night ends the black layer fades out over 20 minutes instead of switching off
   const fade = on && !dark && !awake ? dawnFade(t, to, 20) : 0;
   const el = $('night');
@@ -1066,6 +1069,13 @@ $('tryHint').textContent = LAYOUT_V5
   : LAYOUT_V4
     ? 'Estás probando «Horizonte de lejos»: Horizonte con una frase grande de lo que toca hacer y letra más grande.'
     : 'Dos diseños de prueba: «Horizonte de lejos» (Horizonte con una frase grande y letra más grande) y «Vistazo» (un tablero claro, sin el cielo).';
+// Ajustes › Navidad: the decorations in Vistazo, 6 Dec – 6 Jan (on unless switched off)
+$('xmasOn').checked = xmasOn();
+$('xmasOn').addEventListener('change', () => {
+  try { localStorage.setItem(XMAS_KEY, $('xmasOn').checked ? 'on' : 'off'); } catch { /* private mode */ }
+  v3?.render();
+});
+
 for (const b of document.querySelectorAll('#tryRow [data-try]')) {
   const mine = (b.dataset.try || '') === (LAYOUT_V5 ? 'v5' : LAYOUT_V4 ? 'v4' : '');
   b.classList.toggle('primary', mine);
@@ -1089,7 +1099,7 @@ const v2 = LAYOUT_V2 ? createV2({
 }) : null;
 if (v2) hooks.nightMusic = v2.nightMusicHtml;
 if (LAYOUT_V3) {
-  const opts = { $, state, now, v2, marina, isDark: () => !$('night').hidden, glance: LAYOUT_V4, refreshAgenda: () => safe(refreshAgenda) };
+  const opts = { $, state, now, v2, marina, isDark: () => !$('night').hidden, glance: LAYOUT_V4, refreshAgenda: () => safe(refreshAgenda), xmasOn };
   v3 = LAYOUT_V5 ? createV5(opts) : createV3(opts);
 }
 

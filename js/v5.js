@@ -16,6 +16,7 @@ import { ti } from './tabler.js';
 import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName, priceWindow } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
+import { season, countdown, flightMinute, fireworksNow, festMark, holdToday, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -52,6 +53,56 @@ export function createV5(ctx) {
   const on = () => state.settings.cards ?? {};
   const fits = (el) => el.scrollHeight <= el.clientHeight + 1;
   const dark = () => root.classList.contains('dark');
+  // Christmas (6 Dec – 6 Jan), unless it is switched off in Ajustes
+  const xmas = (t) => (ctx.xmasOn?.() !== false ? season(t) : null);
+  const snow = document.createElement('div'); snow.className = 'v5-snow'; snow.setAttribute('aria-hidden', 'true');
+  root.append(snow);
+  document.fonts?.ready.then(() => render()); // the Christmas sign is fitted with the real fonts
+  let lastFlight = '';
+  /** Papá Noel's sleigh (until Christmas Day) or the Kings on their camels (after) across the sky, once. */
+  function fly(kind) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('resting')) return;
+    if (root.querySelector('.v5-flight')) return; // one at a time
+    const el = document.createElement('div');
+    el.className = `v5-flight ${kind}`;
+    el.innerHTML = kind === 'santa' ? sleighArt() : camelsArt();
+    root.append(el);
+    el.addEventListener('animationend', (e) => { if (e.target === el) el.remove(); });
+    setTimeout(() => el.remove(), 40000);
+  }
+  // the sign must not make the header taller (that height would come off the cards); fitted before the cards are drawn. By the date if the line stays
+  // one line (full text, else the short one); else under the next event if that column has room; else not at all.
+  function fitXmasSign() {
+    const sign = root.querySelector('.v5-xmas');
+    if (!sign || (document.fonts && document.fonts.status !== 'loaded')) return; // measured once the fonts are in
+    const row = root.querySelector('.v5-date-row');
+    const head = root.querySelector('.v5-head');
+    const oneLine = () => row.getBoundingClientRect().height <= $('v5Date').getBoundingClientRect().height + 14;
+    sign.remove();
+    const headH = head.getBoundingClientRect().height; // the header without it
+    $('v5Pills').prepend(sign);
+    if (oneLine()) return;
+    const label = sign.querySelector('span');
+    label.textContent = sign.dataset.short;
+    if (oneLine()) return;
+    label.textContent = sign.title;
+    sign.classList.add('in-next');
+    $('v5Next').append(sign);
+    if (head.getBoundingClientRect().height <= headH + 0.5) return;
+    sign.remove();
+  }
+
+  function christmas(t) {
+    const s = xmas(t);
+    root.classList.toggle('xmas', !!s);
+    if (s && !snow.firstChild) snow.innerHTML = snowHtml();
+    const fw = root.querySelector('.v5-fireworks');
+    if (s && fireworksNow(t)) {
+      if (!fw) { const el = document.createElement('div'); el.className = 'v5-fireworks'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = fireworksHtml(); root.append(el); }
+    } else fw?.remove();
+    const key = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()} ${t.getHours()}:${t.getMinutes()}`;
+    if (s && flightMinute(t) && key !== lastFlight && $('v5Detail').hidden) { lastFlight = key; fly(s.kind); }
+  }
 
   /* ---------- top: time, next event, weather now ---------- */
 
@@ -60,7 +111,9 @@ export function createV5(ctx) {
     $('v5Date').textContent = shortDate(t);
     // all-day events of the day on the line, as pills under the date
     const d = scriptUrl() ? dayLine(state.agenda.events ?? [], t) : null;
-    $('v5Pills').innerHTML = (d?.allDay ?? []).map((e) => {
+    // at Christmas a little sign first (a tap on it sends the sleigh, or the Kings, across)
+    const cd = xmas(t) ? countdown(t) : null;
+    $('v5Pills').innerHTML = (cd ? `<span class="v5-pill v5-xmas" role="button" data-short="${esc(cd.short)}" title="${esc(cd.text)}">${ti(cd.icon)}<span>${esc(cd.text)}</span></span>` : '') + (d?.allDay ?? []).map((e) => {
       const c = tint(e.color, dark());
       return `<span class="v5-pill" style="background:${c.fill};color:${c.ink}">${d.which === 'mañana' ? 'Mañana: ' : ''}${esc(e.title)}</span>`;
     }).join('');
@@ -160,10 +213,18 @@ export function createV5(ctx) {
   function renderDay(t) {
     const el = $('v5Day');
     if (!scriptUrl()) { el.innerHTML = '<p class="v5-day-none">Conecta tu Google Calendar en Ajustes para ver el día.</p>'; return; }
-    const d = dayLine(state.agenda.events ?? [], t, 0.06, state.forecast?.daily);
+    const d = dayLine(state.agenda.events ?? [], t, 0.06, state.forecast?.daily, xmas(t) ? holdToday(t) : null);
     const x = (p) => `${(p * 100).toFixed(2)}%`;
     // the daylight on the rail, and small sunrise and sunset marks above it
     const sun = d.sun;
+    // Christmas: a star on Nochebuena at 21:00, the campanadas at midnight on Nochevieja
+    const festOn = (line) => {
+      const f = xmas(t) ? festMark(line.day) : null;
+      if (!f) return '';
+      const at = new Date(line.day); at.setHours(0, 0, 0, 0); at.setTime(at.getTime() + f.hour * 3600000);
+      const p = Math.max(0, Math.min(1, (at - line.from) / (line.to - line.from)));
+      return `<span class="v5-sunmark fest" style="left:${x(p)}">${ti(f.icon)}<span>${esc(f.label)}</span></span>`;
+    };
     const light = sun?.rise && sun?.set ? `<i class="v5-rail-light" style="left:${x(sun.rise.at)};width:${x(sun.set.at - sun.rise.at)}"></i>` : '';
     const mark = (s, ic, cls) => (s ? `<span class="v5-sunmark ${cls}" style="left:${x(s.at)}">${ti(ic)}<span>${fmtTime(s.time)}</span></span>` : '');
     const fromH = d.from.getHours(), toH = d.to.getHours() || 24;
@@ -181,7 +242,7 @@ export function createV5(ctx) {
     const free = !d.stops.length && state.agenda.at ? `<span class="v5-day-free">${d.allDay.length ? 'Solo eventos de todo el día' : 'Nada en el calendario'}</span>` : '';
     el.innerHTML = `<div class="v5-day-side"><b>${d.which === 'hoy' ? 'Hoy' : 'Mañana'}</b><span>${fromH} h</span></div>
       <div class="v5-track">
-        <i class="v5-rail"></i>${light}${mark(sun?.rise, 'sunrise', 'rise')}${mark(sun?.set, 'sunset-2', 'set')}${d.now != null ? `<i class="v5-rail-done" style="width:${x(d.now)}"></i><i class="v5-nowmark" style="left:${x(d.now)}"></i>` : ''}
+        <i class="v5-rail"></i>${light}${mark(sun?.rise, 'sunrise', 'rise')}${mark(sun?.set, 'sunset-2', 'set')}${festOn(d)}${d.now != null ? `<i class="v5-rail-done" style="width:${x(d.now)}"></i><i class="v5-nowmark" style="left:${x(d.now)}"></i>` : ''}
         ${free}${stops}
       </div>
       <div class="v5-day-side end"><span>${toH} h</span></div>`;
@@ -333,7 +394,7 @@ export function createV5(ctx) {
       <p class="v5-verdict lvl-${s.level}">${esc(s.words)}</p>
       <p class="v5-detail">${detail.join(' · ')}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
-      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky)}</div>`;
+      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky, new Date(), { lights: !!xmas(t) })}</div>`;
     // the verdict on one line ("Buen día para salir" is the longest): smaller letters rather than losing what is below
     const v = el.querySelector('.v5-verdict');
     if (v.clientWidth > 0) {
@@ -800,7 +861,7 @@ export function createV5(ctx) {
     return `${dhead(ti('sailboat'), `Mar · ${esc(dayName(day, t).toLowerCase())} · ${esc(marina().short)}`, `<b class="lvl-${s.level}">${esc(s.words)}</b>`, '', `lvl-${s.level}`)}
       <div class="v5-sea-big">
         <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>tiempo</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
-        <aside class="v5-sea-side">${boatArt(s.level, s.sky)}
+        <aside class="v5-sea-side">${boatArt(s.level, s.sky, new Date(), { lights: !!xmas(t) })}
           ${facts.map((f) => `<p>${esc(f)}</p>`).join('')}
           ${s.coastal ? `<p class="v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
           <p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i>${d.label}</span>`).join('')}</p>
@@ -868,9 +929,10 @@ export function createV5(ctx) {
     root.classList.toggle('portrait', innerHeight > innerWidth);
     root.classList.toggle('dark', sunAltitude(t, lat, lon) < -3); // after sunset the board goes dark
     root.classList.toggle('resting', !!ctx.isDark?.());
+    try { christmas(t); } catch (e) { console.warn('Vistazo xmas', e); }
     let action = null;
     try { action = findAction(t); } catch (e) { console.warn('Vistazo action', e); }
-    for (const [name, fn] of [['head', () => renderHead(t)], ['next', () => renderNext(t, action)], ['action', () => renderAction(action)],
+    for (const [name, fn] of [['head', () => renderHead(t)], ['next', () => renderNext(t, action)], ['action', () => renderAction(action)], ['sign', fitXmasSign],
       ['hours', () => renderHours(t)], ['day', () => renderDay(t)], ['power', () => renderPower(t)], ['music', () => renderMusic()], ['cards', () => renderCards(t)]]) {
       try { fn(); } catch (e) { console.warn('Vistazo', name, e); }
     }
@@ -897,6 +959,7 @@ export function createV5(ctx) {
     if (e.target.closest('#v5Detail')) { onDetailTap(e); return; }
     if (holding()) return; // editing or deleting an event: a tap outside does not lose it
     if (e.target.closest('#v5Mic')) { closeDetail(); listen(); return; }
+    if (e.target.closest('.v5-xmas')) { const s = xmas(now()); if (s) fly(s.kind); return; }
     const btn = e.target.closest('#v5Music button[data-act]');
     if (btn) { v2?.musicAction(btn.dataset.act); return; }
     if (e.target.closest('#v5Lists li[data-id]')) { onListTap(e); return; } // the small card's items tick straight away

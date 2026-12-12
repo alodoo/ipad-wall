@@ -45,6 +45,19 @@ const SEA = {
 };
 const GUSTS = [[14, 18], [26, 12], [7, 14], [34, 20]];
 
+// Christmas: a string of little lights from the masthead to the bow and to the stern, twinkling in turn
+const LIGHT_COLOURS = ['#ff5a4f', '#ffd23f', '#58d68d', '#5dade2'];
+function boatLights(at) {
+  const dots = [];
+  for (const [x2, y2] of [[81, 48], [41, 48]]) {
+    for (let k = 1; k <= 6; k++) {
+      const f = k / 7, i = dots.length;
+      dots.push(`<circle class="xm-light" cx="${(60 + (x2 - 60) * f).toFixed(1)}" cy="${(13 + (y2 - 13) * f).toFixed(1)}" r="1.5" fill="${LIGHT_COLOURS[i % 4]}" stroke="none"${at(-(i % 4) * 0.35)}/>`);
+    }
+  }
+  return `<path class="xm-stay" stroke-width="0.6" d="M60 13L81 48M60 13L41 48"/>${dots.join('')}`;
+}
+
 /** A wave line of the given period: from one period before the left edge to two past the right one, so sliding
  *  left by one period and starting again never shows an end (the slide loops without a seam). */
 function waveLine(y, amp, period, width) {
@@ -84,7 +97,7 @@ function boatSky(kind, at) {
   }
 }
 
-export function boatArt(level, sky = null, now = new Date()) {
+export function boatArt(level, sky = null, now = new Date(), { lights = false } = {}) {
   const s = SEA[level] ?? SEA.verde;
   const W = 120;
   const at = clockDelay(now);
@@ -96,7 +109,7 @@ export function boatArt(level, sky = null, now = new Date()) {
     ${sky ? `<g class="sky">${boatSky(sky, at)}</g>` : ''}
     ${gusts ? `<g class="wind">${gusts}</g>` : ''}
     ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"${at()}/>` : ''}
-    <g class="boat"${at()}><path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
+    <g class="boat"${at()}>${lights ? boatLights(at) : ''}<path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
     <path class="sea front" d="${waveLine(54, s.amp, s.period, W)}"${at()}/>
   </svg>`;
 }

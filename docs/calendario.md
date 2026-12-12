@@ -125,3 +125,16 @@ Toca un evento (en la línea del día o en «Próximo»): en la tarjeta que se a
 Necesita el script del 10 dic 2026 (manda el id de cada evento y entiende `?cambia` y `?borra`). Sin él, simplemente no
 sale el ⋯. Se pone como siempre: pegar [`pared-calendario.gs`](pared-calendario.gs) y **Nueva versión**.
 
+## Navidad (Vistazo, del 6 de diciembre al 6 de enero)
+
+Sale sola cada año y se quita en **Ajustes › Navidad**:
+
+- **Papá Noel en trineo** con tres renos cruza el cielo a las y cuarto y a las menos cuarto (en Nochebuena, cada
+  10 minutos). Desde el 26 de diciembre pasan **los Reyes Magos en camello** siguiendo la estrella.
+- **Cuenta atrás** junto a la fecha («12 días para Nochebuena», «Campanadas en 20 min», «3 días para Reyes»…).
+  Tócala y pasa el trineo (o los Reyes) en ese momento. Si junto a la fecha no cabe, va debajo del próximo evento,
+  y si tampoco cabe no sale: nunca quita sitio a las tarjetas.
+- **Nieve suave** por la noche, **lucecitas** en el barco, una **estrella** a las 21:00 en la línea del día de
+  Nochebuena y las **campanadas** en la de Nochevieja.
+- En Nochevieja la pantalla no se oscurece de 23:00 a 00:30, y a las 00:00 hay **fuegos artificiales** cinco minutos.
+

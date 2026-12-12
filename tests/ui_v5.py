@@ -139,6 +139,16 @@ def main():
             SEA_JS = """() => { const el = document.getElementById('v5Sea'); const c = document.getElementById('v5Cards');
               return { cardH: el.clientHeight, cardW: el.clientWidth, rowH: c.clientHeight, text: el.innerText.replace(/\\s+/g, ' '),
                 boat: !!el.querySelector('.boat-art'), lights: el.querySelectorAll('.v5-lights span').length }; }"""
+            if os.environ.get('SEA_PROBE') == 'date':
+                for when, vp in [(dt.datetime(2027, 1, 1, 0, 1, tzinfo=TZ), (1080, 810)), (dt.datetime(2026, 12, 9, 20, 10, tzinfo=TZ), (1080, 810)),
+                                 (dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), (1080, 740)), (dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), (1080, 810))]:
+                    ctx, page = open_page(when, empty_lists=(vp[1] == 740), viewport=vp)
+                    page.wait_for_timeout(800)
+                    print('sign', page.evaluate("""() => { const s = document.querySelector('.v5-xmas'); return s ? [s.parentElement.id, s.textContent.trim()] : null; }"""), 'fonts', page.evaluate('document.fonts.status'))
+                    print(when, page.evaluate("""() => { const r = (s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; };
+                      return { date: r('#v5Date'), mic: r('#v5Mic'), row: r('.v5-date-row'), pills: r('#v5Pills'), next: r('#v5Next'), nextLast: r('#v5Next > :last-child'), clock: r('#v5Clock'), now: r('#v5Now'), head: r('.v5-head') }; }"""))
+                    ctx.close()
+                return
             for vp in [(1080, 810), (1080, 760), (1080, 740), (1080, 700), (1024, 768)]:
                 for music in (False, True):
                     ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=vp, music=music, empty_lists=True,
@@ -185,6 +195,34 @@ def main():
         r['portrait'] = look(page)
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
+
+        # Christmas: the sign by the date, snow at night, lights on the boat, a flight at :15 (and on a tap),
+        # the star on Nochebuena, awake for the campanadas, fireworks at 00:00, the Kings in January, nothing in February
+        XM_JS = """() => ({ pill: document.querySelector('.v5-xmas')?.textContent.trim() ?? null, full: document.querySelector('.v5-xmas')?.title ?? null,
+          snow: getComputedStyle(document.querySelector('.v5-snow')).display, flakes: document.querySelectorAll('.v5-snow i').length,
+          flight: document.querySelector('.v5-flight')?.className ?? null, lights: document.querySelectorAll('#v5Sea .xm-light').length,
+          fest: [...document.querySelectorAll('.v5-sunmark.fest')].map((e) => e.textContent.trim()),
+          fireworks: document.querySelectorAll('.v5-fireworks .xm-burst').length, resting: document.getElementById('v5').classList.contains('resting') })"""
+        r['xmas'] = {}
+        for name, when in [('night', dt.datetime(2026, 12, 12, 19, 40, tzinfo=TZ)), ('flight', dt.datetime(2026, 12, 12, 19, 15, tzinfo=TZ)),
+                           ('nochebuena', dt.datetime(2026, 12, 24, 12, 3, tzinfo=TZ)), ('campanadas', dt.datetime(2026, 12, 31, 23, 40, tzinfo=TZ)),
+                           ('newyear', dt.datetime(2027, 1, 1, 0, 1, tzinfo=TZ)), ('reyes', dt.datetime(2027, 1, 3, 11, 0, tzinfo=TZ)),
+                           ('february', dt.datetime(2027, 2, 3, 19, 15, tzinfo=TZ))]:
+            ctx, page = open_page(when, empty_lists=True)
+            page.wait_for_timeout(600)
+            r['xmas'][name] = page.evaluate(XM_JS)
+            if name in ('night', 'flight', 'newyear'):
+                page.screenshot(path=str(OUT / f'v5-xmas-{name}.png'))
+            if name == 'reyes':  # a tap on the sign sends the Kings across
+                page.click('.v5-xmas')
+                page.wait_for_timeout(5000)
+                r['xmas']['reyes_tap'] = page.evaluate(XM_JS)
+                page.screenshot(path=str(OUT / 'v5-xmas-reyes.png'))
+            if name == 'flight':
+                page.wait_for_timeout(6000)  # halfway across
+                page.screenshot(path=str(OUT / 'v5-xmas-flight-mid.png'))
+                r['xmas']['flight_problems'] = page.evaluate(PROBLEMS, REGIONS)
+            ctx.close()
 
         # a shorter screen (Safari's bars: the cards row is 140–170 px, as on Alex's iPad on 10 Dec 18:13):
         # the sea card tightens, and keeps the gusts, the three days and the boat
@@ -380,6 +418,14 @@ def main():
         r['morning']['mic'].startswith('v5-mic round in v5-actrow'),
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
+        r['xmas']['night']['full'] == '12 días para Nochebuena' and r['xmas']['night']['pill'] in ('12 días para Nochebuena', '12 días') and r['xmas']['night']['snow'] == 'block' and r['xmas']['night']['flakes'] == 28,
+        r['xmas']['night']['lights'] == 12 and r['xmas']['night']['flight'] is None,
+        r['xmas']['flight']['flight'] == 'v5-flight santa',
+        r['xmas']['nochebuena']['full'] == 'Hoy es Nochebuena' and r['xmas']['nochebuena']['fest'] == ['Nochebuena'] and r['xmas']['nochebuena']['snow'] == 'none',
+        r['xmas']['campanadas']['full'] == 'Campanadas en 20 min' and not r['xmas']['campanadas']['resting'] and r['xmas']['campanadas']['fest'] == ['Campanadas'],
+        r['xmas']['newyear']['fireworks'] == 6 and not r['xmas']['newyear']['resting'],  # the sign only if the header has room
+        r['xmas']['reyes']['full'] == '3 días para Reyes' and r['xmas']['reyes_tap']['flight'] == 'v5-flight reyes',
+        r['xmas']['february']['pill'] is None and r['xmas']['february']['flight'] is None and r['xmas']['february']['lights'] == 0,
         r['sea_open']['hours'] == 11 and r['sea_open']['skies'] == 11 and r['sea_open']['legend'][:3] == ['hora', 'tiempo', 'viento'],
         all(s['boat'] and s['lights'] == 3 and 'Rachas' in s['text'] for s in r['short'].values()) and r['short_problems'] == [],
         r['nightcalm']['cardText'][1].startswith('Mar · mañana Buen día para salir Rachas 8 kn') and r['nightcalm']['boat'],
@@ -407,6 +453,12 @@ def main():
     ok = all(checks)
     if not ok:
         print('failed checks (0-based):', [i for i, c in enumerate(checks) if not c])
+        import inspect, re as _re
+        src = inspect.getsource(main).split('checks = [', 1)[1].split('\n')
+        rows = [l.strip() for l in src if l.strip() and not l.strip().startswith('#')]
+        for i, c in enumerate(checks):
+            if not c and i < len(rows):
+                print('  FAILED', i, rows[i][:160])
     print('RESULT', 'OK' if ok else 'FAIL')
     sys.exit(0 if ok else 1)
 

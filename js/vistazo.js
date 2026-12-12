@@ -71,11 +71,12 @@ export function tint(hex, dark = false) {
  * → { which: 'hoy' | 'mañana', day, from, to, now (0–1 or null), allDay: [events], stops: [{ at, events, past }],
  *     sun: { rise: { time, at }, set: { time, at } } | null }
  */
-export function dayLine(events, t, gap = 0.06, daily = null) {
+export function dayLine(events, t, gap = 0.06, daily = null, holdUntil = null) {
   const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
   const timed = (d) => events.filter((e) => !e.allDay && sameDay(e.start, d)).sort((a, b) => a.start - b.start);
   const left = timed(t).filter((e) => e.end > t);
-  const which = !left.length && t.getHours() >= 19 ? 'mañana' : 'hoy';
+  // holdUntil: something still to come today that is not an event (Nochebuena at 21:00, the campanadas at midnight)
+  const which = !left.length && t.getHours() >= 19 && !(holdUntil && t < holdUntil) ? 'mañana' : 'hoy';
   const day = which === 'hoy' ? t : tomorrow;
   const list = timed(day);
   const ymd = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
