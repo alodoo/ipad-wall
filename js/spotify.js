@@ -36,6 +36,26 @@ export function progressAt(state, now = Date.now()) {
   return Math.min(1, Math.max(0, p / state.duration));
 }
 
+/** The bigger picture for the music panel, from GET /me/player and /me/player/queue (and the playlist's name). */
+export function parseDetails(player, queue, contextName = null) {
+  const item = player?.item ?? queue?.currently_playing ?? null;
+  const bySize = (imgs) => [...(imgs ?? [])].sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
+  const big = bySize(item?.album?.images).pop();
+  const small = (imgs) => { const s = bySize(imgs); return (s.find((i) => (i.width ?? 0) >= 60) ?? s[0])?.url ?? null; };
+  const ctx = player?.context;
+  const fromName = contextName ?? (ctx?.type === 'album' ? item?.album?.name : ctx?.type === 'artist' ? item?.artists?.[0]?.name : null);
+  return {
+    artBig: big?.url ?? null,
+    album: item?.album?.name ?? null,
+    year: item?.album?.release_date ? String(item.album.release_date).slice(0, 4) : null,
+    device: player?.device?.name ?? null,
+    shuffle: !!player?.shuffle_state,
+    from: ctx?.type ? { type: ctx.type, name: fromName ?? null } : null,
+    next: (queue?.queue ?? []).filter((x) => x?.name).slice(0, 6)
+      .map((x) => ({ title: x.name, artist: (x.artists ?? []).map((a) => a.name).filter(Boolean).join(', '), art: small(x.album?.images) })),
+  };
+}
+
 export const DEMO = { playing: true, title: 'Canción de ejemplo', artist: 'Artista de ejemplo', art: null, progress: 72000, duration: 214000 };
 
 /** Talks to the script for tokens and to Spotify for playback. */
@@ -53,11 +73,12 @@ export function createSpotify(getScriptUrl) {
     return token;
   }
 
-  async function call(method, path, retry = true) {
-    const res = await fetch(`${API}${path}`, { method, headers: { Authorization: `Bearer ${await getToken()}` } });
-    if (res.status === 401 && retry) { await getToken(true); return call(method, path, false); }
+  async function callUrl(method, url, retry = true) {
+    const res = await fetch(url, { method, headers: { Authorization: `Bearer ${await getToken()}` } });
+    if (res.status === 401 && retry) { await getToken(true); return callUrl(method, url, false); }
     return res;
   }
+  const call = (method, path) => callUrl(method, `${API}${path}`);
 
   return {
     async nowPlaying() {
@@ -65,6 +86,21 @@ export function createSpotify(getScriptUrl) {
       if (res.status === 204) return null;
       if (!res.ok) throw new Error(`spotify-${res.status}`);
       return parsePlaying(await res.json());
+    },
+    /** For the music panel: the big cover, album, device, where it plays from and what comes next. */
+    async details() {
+      const [p, q] = await Promise.all([call('GET', ''), call('GET', '/queue')]);
+      const player = p.status === 200 ? await p.json() : null;
+      const queue = q.ok ? await q.json() : null;
+      let name = null;
+      const ctx = player?.context;
+      if (ctx?.type === 'playlist' && ctx.uri) {
+        try {
+          const r = await callUrl('GET', `https://api.spotify.com/v1/playlists/${ctx.uri.split(':').pop()}?fields=name`);
+          if (r.ok) name = (await r.json()).name ?? null;
+        } catch { /* a private list without that permission: no name */ }
+      }
+      return parseDetails(player, queue, name);
     },
     async control(action) {
       const map = { play: ['PUT', '/play'], pause: ['PUT', '/pause'], next: ['POST', '/next'], prev: ['POST', '/previous'] };

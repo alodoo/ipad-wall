@@ -317,6 +317,8 @@ export function createV5(ctx) {
   /* ---------- the four cards ---------- */
 
   const head = (ic, title, cls = '') => `<h3><span class="v5-tile ${cls}">${ti(ic)}</span><span>${title}</span></h3>`;
+  // the cards carry no title any more (more room for what they say): just their icon, small, in the top corner
+  const corner = (ic) => `<span class="v5-tile v5-corner" aria-hidden="true">${ti(ic)}</span>`;
 
   function agendaEvents(t) {
     // the days after the one on the line
@@ -328,14 +330,14 @@ export function createV5(ctx) {
 
   function renderAgenda(t) {
     const el = $('v5Agenda');
-    if (!scriptUrl()) { el.innerHTML = `${head('calendar-event', 'Agenda')}<p class="v5-empty">Conecta tu calendario en Ajustes.</p>`; el.dataset.empty = ''; return; }
+    if (!scriptUrl()) { el.innerHTML = `${corner('calendar-event')}<p class="v5-empty">Conecta tu calendario en Ajustes.</p>`; el.dataset.empty = ''; return; }
     const events = agendaEvents(t);
     el.dataset.empty = !events.length && state.agenda.at ? '1' : '';
     const tomorrow = new Date(t); tomorrow.setDate(tomorrow.getDate() + 1);
     if (!events.length) {
       el.innerHTML = merge === 'both'
-        ? `${head('notes', 'Agenda y listas')}<p class="v5-empty">Nada en los próximos días ni en Compra o Pared.</p>`
-        : `${head('calendar-event', 'Agenda')}<p class="v5-empty">${state.agenda.at ? 'Nada en los próximos días.' : ''}</p>`;
+        ? `${corner('notes')}<p class="v5-empty">Nada en los próximos días ni en Compra o Pared.</p>`
+        : `${corner('calendar-event')}<p class="v5-empty">${state.agenda.at ? 'Nada en los próximos días.' : ''}</p>`;
       return;
     }
     const label = (e) => {
@@ -343,14 +345,20 @@ export function createV5(ctx) {
       return sameDay(d, tomorrow) ? 'Mañana' : WEEKDAY[d.getDay()];
     };
     const tail = merge === 'lists' ? '<p class="v5-none-line">Compra y Pared: nada apuntado</p>' : '';
+    // a narrow card (four cards side by side): the day goes above its events, so the titles keep the width
+    const grouped = el.clientWidth > 0 && el.clientWidth < 330;
     const rows = (n, end) => {
       let last = '';
       const html = events.slice(0, n).map((e) => {
         const l = label(e), show = l !== last; last = l;
-        return `<div class="v5-row"><span class="v5-row-day">${show ? l : ''}</span><span class="v5-row-time">${e.allDay ? 'todo' : fmtTime(e.start)}</span><span class="v5-row-title"><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i><span>${esc(e.title)}</span></span></div>`;
+        const time = `<span class="v5-row-time">${e.allDay ? 'todo' : fmtTime(e.start)}</span>`;
+        const title = `<span class="v5-row-title"><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i><span>${esc(e.title)}</span></span>`;
+        return grouped
+          ? `${show ? `<p class="v5-agenda-day">${l}</p>` : ''}<div class="v5-row g">${time}${title}</div>`
+          : `<div class="v5-row"><span class="v5-row-day">${show ? l : ''}</span>${time}${title}</div>`;
       }).join('');
       const more = events.length - n;
-      return `${head('calendar-event', 'Agenda')}${html}${more > 0 ? `<p class="v5-more">y ${more} más</p>` : ''}${end}`;
+      return `${corner('calendar-event')}${html}${more > 0 ? `<p class="v5-more">y ${more} más</p>` : ''}${end}`;
     };
     for (let n = Math.min(events.length, 8); n >= 1; n--) {
       for (const end of tail ? [tail, ''] : ['']) { el.innerHTML = rows(n, end); if (fits(el)) return; }
@@ -365,7 +373,7 @@ export function createV5(ctx) {
     const list = (key, name, items, n) => `<p class="v5-sub">${name}${items.length ? ` · ${items.length}` : ''}</p>`
       + (items.length ? `<ul data-list="${key}">${items.slice(0, n).map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>${items.length > n ? `<p class="v5-more">y ${items.length - n} más</p>` : ''}`
         : '<p class="v5-empty">Nada apuntado.</p>');
-    const paint = (c, p, end = '') => { el.innerHTML = head('shopping-cart', 'Listas') + list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p) + end; return fits(el); };
+    const paint = (c, p, end = '') => { el.innerHTML = corner('shopping-cart') + list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p) + end; return fits(el); };
     if (merge === 'agenda' && paint(data.compra.length, Math.min(data.pared.length, 3), '<p class="v5-none-line">Agenda: nada en los próximos días</p>')) return;
     for (let c = data.compra.length; c >= 0; c--) {
       for (let p = Math.min(data.pared.length, 3); p >= 0; p--) if (paint(c, p)) return;
@@ -389,19 +397,16 @@ export function createV5(ctx) {
     el.classList.remove('c1', 'c2', 'c3');
     if (!s) { el.innerHTML = ''; return; }
     const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);
-    // underneath: the three days' lights in a column, and the sailboat moving with tomorrow's sea and sky
-    el.innerHTML = `${head('sailboat', `Mar · ${s.which.toLowerCase()}`, `lvl-${s.level}`)}
-      <p class="v5-verdict lvl-${s.level}">${esc(s.words)}</p>
-      <p class="v5-detail">${detail.join(' · ')}</p>
+    // no verdict in words: the boat's tile and the day are in its colour (green, amber, red); then gusts and waves,
+    // and underneath the three days' lights and the sailboat, big, moving with tomorrow's sea and sky
+    el.innerHTML = `<h3 class="v5-sea-h"><span class="v5-tile lvl-${s.level}">${ti('sailboat')}</span><span class="v5-sea-day lvl-${s.level}">${esc(s.which)}</span></h3>
+      <p class="v5-detail v5-sea-wind">${detail.map((d) => `<span>${d}</span>`).join('<i class="sep"> · </i>')}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
       <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky, new Date(), { lights: !!xmas(t) })}</div>`;
-    // the verdict on one line ("Buen día para salir" is the longest): smaller letters rather than losing what is below
-    const v = el.querySelector('.v5-verdict');
-    if (v.clientWidth > 0) {
-      v.style.whiteSpace = 'nowrap';
-      let size = parseFloat(getComputedStyle(v).fontSize);
-      while (v.scrollWidth > v.clientWidth + 1 && size > 17) { size -= 1; v.style.fontSize = `${size}px`; }
-      if (v.scrollWidth > v.clientWidth + 1) v.style.whiteSpace = '';
+    // gusts and waves on two lines rather than broken at the dot
+    const wind = el.querySelector('.v5-sea-wind');
+    if (wind && wind.clientWidth > 0 && wind.getClientRects().length && wind.getBoundingClientRect().height > parseFloat(getComputedStyle(wind).fontSize) * 1.8) {
+      wind.querySelector('.sep')?.replaceWith(document.createElement('br'));
     }
     // a short card (a shorter screen, or Safari's bars): tighter first, so the days and the boat stay —
     // c1 smaller days and boat, c2 the days in a row beside a small boat, c3 smaller heading and lines
@@ -416,8 +421,7 @@ export function createV5(ctx) {
     const days = weekRow(state.forecast, t, 7).filter((d) => d.label !== 'Hoy').slice(0, 6);
     el.hidden = !days.length;
     el.classList.remove('no-min', 'no-p');
-    el.innerHTML = `<h3><span class="v5-tile">${icon('partly')}</span><span>Próximos días</span></h3>
-      <div class="v5-wdays">${days.map((d) => {
+    el.innerHTML = `<div class="v5-wdays">${days.map((d) => {
         const wet = d.prob != null && d.prob >= 50;
         return `<div class="v5-wday${wet ? ' wet' : ''}"><span class="v5-wday-name">${d.label}</span><span class="v5-wx ${wet ? 'wet' : kindTone(d.kind)}">${icon(d.kind)}</span><b>${d.max}°</b><span class="v5-min">${d.min}°</span><span class="v5-wday-p">${d.prob != null ? `${d.prob}%` : ''}</span></div>`;
       }).join('')}</div>`;
@@ -657,6 +661,7 @@ export function createV5(ctx) {
     const html = {
       event: () => eventDetail(t), power: () => powerDetail(t), agenda: () => agendaDetail(t),
       lists: () => listsDetail(), sea: () => seaDetail(t), week: () => weekDetail(t),
+      hours: () => hoursDetail(t), music: () => musicDetail(),
     }[detail.kind]?.() ?? '';
     body.innerHTML = html;
     body.className = `v5-open-body is-${detail.kind}`;
@@ -882,8 +887,79 @@ export function createV5(ctx) {
         <p>${ti('sun')}<span>UV ${d.uvMax != null ? Math.round(d.uvMax) : '–'}</span></p>
         <p class="is-sun">${ti('sunrise')}<span>${d.sunrise ? fmtTime(d.sunrise) : '–'}</span></p><p class="is-sun">${ti('sunset-2')}<span>${d.sunset ? fmtTime(d.sunset) : '–'}</span></p></div>`;
     }).join('');
-    return `${dhead(icon('partly'), 'Próximos días', 'Lluvia, viento, UV, amanecer y atardecer')}<div class="v5-wds">${cols}</div>`;
+    return `${dhead(icon('partly'), 'Próximos días', 'Lluvia, viento, UV, amanecer y atardecer', weatherTabs('week'))}<div class="v5-wds">${cols}</div>`;
   }
+
+  // the weather opens by hours (a tap on the hours) or by days (a tap on the days); the tabs switch between them
+  const weatherTabs = (on) => `<div class="v5-tabs"><button type="button" data-wview="hours" class="${on === 'hours' ? 'on' : ''}">Por horas</button><button type="button" data-wview="week" class="${on === 'week' ? 'on' : ''}">7 días</button></div>`;
+
+  /* the next 24 hours, every two: sky, temperature, chance of rain, rain, UV */
+  function hoursDetail(t) {
+    const from = new Date(t); from.setMinutes(0, 0, 0);
+    const hours = (state.forecast?.hourly ?? []).filter((h) => h.time >= from).filter((_, i) => i % 2 === 0).slice(0, 12);
+    if (!hours.length) return dhead(icon('partly'), 'Tiempo', 'Sin previsión ahora mismo.');
+    const cols = hours.map((h, i) => {
+      const kind = weatherKind(h.code, h.isDay !== false);
+      const wet = (h.prob ?? 0) >= 50 || (h.precip ?? 0) >= 0.3;
+      const newDay = i > 0 && h.time.getHours() < 2 && !sameDay(h.time, hours[i - 1].time);
+      const label = i === 0 ? 'Ahora' : String(h.time.getHours()).padStart(2, '0');
+      return `<div class="v5-wd${wet ? ' wet' : ''}"><span class="v5-wd-name">${label}${newDay ? ` <small>${WEEKDAY[h.time.getDay()]}</small>` : ''}</span>
+        <span class="v5-wx ${wet ? 'wet' : kindTone(kind)}">${icon(kind)}</span><p class="v5-wd-t"><b>${h.temp}°</b></p>
+        <p>${ti('droplet')}<span>${h.prob ?? 0}%</span></p>
+        <p>${ti('umbrella')}<span>${(h.precip ?? 0) >= 0.1 ? `${comma(Math.round(h.precip * 10) / 10)} mm` : '–'}</span></p>
+        <p>${ti('sun')}<span>${h.uv != null && h.isDay !== false ? `UV ${Math.round(h.uv)}` : '–'}</span></p></div>`;
+    }).join('');
+    return `${dhead(icon('partly'), 'Tiempo por horas', 'Las próximas 24 horas', weatherTabs('hours'))}<div class="v5-wds" style="grid-template-columns:repeat(${hours.length}, minmax(0, 1fr))">${cols}</div>`;
+  }
+
+  /* the music: big cover, where it plays from, how far the song has gone, the controls and what comes next */
+  let musicExtra = null, musicAt = 0;
+  async function loadMusicExtra(force = false) {
+    if (!v2?.musicDetails || (!force && Date.now() - musicAt < 20000)) return;
+    musicAt = Date.now();
+    try { musicExtra = await v2.musicDetails(); } catch (e) { console.warn('Vistazo music', e); }
+    if (detail.kind === 'music' && !$('v5Detail').hidden) renderDetail();
+  }
+  const mmss = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+  const FROM = { playlist: 'De la lista', album: 'Del disco', artist: 'De', show: 'Del pódcast' };
+  function musicDetail() {
+    const song = v2?.songNow?.();
+    if (!song) return dhead(ti('music'), 'Música', 'No suena nada ahora mismo.');
+    const x = musicExtra;
+    const p = v2.progressAt(song, Date.now());
+    const art = x?.artBig || song.art;
+    const from = x?.from ? `${FROM[x.from.type] ?? 'De'}${x.from.name ? ` ${esc(x.from.name)}` : ''}` : '';
+    const album = [x?.album, x?.year].filter(Boolean).map(esc).join(' · ');
+    const next = (x?.next ?? []).slice(0, 5);
+    return `<div class="v5-mu${next.length ? '' : ' alone'}">
+      <i class="v5-mu-art"${art ? ` style="background-image:url('${esc(art)}')"` : ''}></i>
+      <div class="v5-mu-main">
+        ${from ? `<p class="v5-mu-from">${ti('playlist')}<span>${from}</span></p>` : ''}
+        <h2>${esc(song.title)}</h2>
+        ${song.artist ? `<p class="v5-mu-artist">${esc(song.artist)}</p>` : ''}
+        ${album ? `<p class="v5-mu-album">${album}</p>` : ''}
+        <div class="v5-mu-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
+        <p class="v5-mu-times"><span class="v5-mu-pos">${mmss(p * song.duration)}</span><span>${mmss(song.duration)}</span></p>
+        <div class="v5-mu-btns">
+          <button type="button" data-mact="prev" aria-label="Anterior">${BTN.prev}</button>
+          <button type="button" data-mact="toggle" class="main" aria-label="${song.playing ? 'Pausar' : 'Reproducir'}">${song.playing ? BTN.pause : BTN.play}</button>
+          <button type="button" data-mact="next" aria-label="Siguiente">${BTN.next}</button>
+        </div>
+        ${x?.device ? `<p class="v5-mu-dev">${ti('device-speaker')}<span>En ${esc(x.device)}</span></p>` : ''}
+      </div>
+      ${next.length ? `<aside class="v5-mu-next"><p class="v5-label">A continuación</p><ol>${next.map((n) => `<li><i${n.art ? ` style="background-image:url('${esc(n.art)}')"` : ''}></i><span><b>${esc(n.title)}</b><small>${esc(n.artist)}</small></span></li>`).join('')}</ol></aside>` : ''}
+    </div>`;
+  }
+  // while the music panel is open the bar and the time move every second
+  setInterval(() => {
+    if (detail.kind !== 'music' || $('v5Detail').hidden) return;
+    const song = v2?.songNow?.();
+    const bar = root.querySelector('.v5-mu-bar i'), pos = root.querySelector('.v5-mu-pos');
+    if (!song || !bar) return;
+    const p = v2.progressAt(song, Date.now());
+    bar.style.width = `${(p * 100).toFixed(1)}%`;
+    pos.textContent = mmss(p * song.duration);
+  }, 1000);
 
   function onDetailTap(e) {
     restartTimer();
@@ -901,6 +977,14 @@ export function createV5(ctx) {
     if (act === 'apuntar') { listen(); return; }
     const tab = e.target.closest('[data-day]');
     if (tab) { detail.day = tab.dataset.day; renderDetail(); return; }
+    const wv = e.target.closest('[data-wview]');
+    if (wv) { detail.kind = wv.dataset.wview; renderDetail(); return; }
+    const mb = e.target.closest('[data-mact]');
+    if (mb) {
+      v2?.musicAction(mb.dataset.mact);
+      setTimeout(() => { renderDetail(); loadMusicExtra(true); }, 900); // Spotify has moved on: the song, then what comes next
+      return;
+    }
     if (e.target.closest('li[data-id]')) onListTap(e);
   }
 
@@ -917,6 +1001,8 @@ export function createV5(ctx) {
     if (e.target.closest('#v5Lists')) return ['lists', $('v5Lists')];
     if (e.target.closest('#v5Sea')) return ['sea', $('v5Sea')];
     if (e.target.closest('#v5Week')) return ['week', $('v5Week')];
+    if (e.target.closest('#v5Hours')) return ['hours', $('v5Hours')];
+    if (e.target.closest('#v5Music')) { loadMusicExtra(true); return ['music', $('v5Music')]; } // not its buttons: they play
     return null;
   }
 

@@ -184,3 +184,14 @@ test('airIsSerious: the air card only when something is really bad', async () =>
   assert.equal(airIsSerious({ european_aqi: 30, grass_pollen: 120 }, fc(4), now), true); // very high pollen
   assert.equal(airIsSerious(null, null, now), false);
 });
+
+test('parseDetails: big cover, album and year, device, the playlist and what comes next', async () => {
+  const { parseDetails } = await import('../js/spotify.js');
+  const item = { name: 'Tema', artists: [{ name: 'A' }], album: { name: 'Disco', release_date: '2021-05-07', images: [{ url: 'big', width: 640 }, { url: 'small', width: 64 }] } };
+  const d = parseDetails({ device: { name: 'Salón' }, context: { type: 'playlist', uri: 'spotify:playlist:x' }, item },
+    { queue: [{ name: 'Otra', artists: [{ name: 'B' }, { name: 'C' }], album: { images: [{ url: 'q', width: 64 }] } }] }, 'Para la tarde');
+  assert.deepEqual([d.artBig, d.album, d.year, d.device, d.from.name, d.next.length, d.next[0].artist, d.next[0].art],
+    ['big', 'Disco', '2021', 'Salón', 'Para la tarde', 1, 'B, C', 'q']);
+  assert.equal(parseDetails({ context: { type: 'album' }, item }, null).from.name, 'Disco'); // an album plays: its name
+  assert.deepEqual(parseDetails(null, null).next, []);
+});

@@ -386,5 +386,6 @@ export function createV2(ctx) {
   /** The song worth showing now (playing, or paused a few minutes ago), or null. */
   const songNow = () => (v.songDemo ? v.song : showStrip(v.song, Date.now(), v.pausedAt) ? v.song : null);
 
-  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, nextInfo, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify };
+  const musicDetails = () => (v.songDemo ? Promise.resolve(null) : spotify.details());
+  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, nextInfo, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify, musicDetails };
 }

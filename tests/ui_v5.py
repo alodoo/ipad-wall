@@ -19,6 +19,9 @@ PROBLEMS = PROBLEMS_V3.replace("s.startsWith('#v3')", "s.startsWith('#v5')")
 REGIONS = ['.v5-head', '#v5Action', '.v5-hours', '#v5Day', '#v5Power', '#v5Music', '#v5Agenda', '#v5Lists', '#v5Sea', '#v5Week']
 
 
+SP_LOGS = []  # each page's calls to Spotify
+
+
 def main():
     srv = serve()
     base = f'http://127.0.0.1:{srv.server_address[1]}/'
@@ -60,6 +63,7 @@ def main():
                 both['included'][0]['attributes']['values'] += [{**v, 'value': 60 if v['datetime'][11:13] in ('02', '03', '04') else 140} for v in nxt]
                 page.route('https://apidatos.ree.es/**', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(both), headers={'access-control-allow-origin': '*'}))
             log, sp_log = [], []
+            SP_LOGS.append(sp_log)
             handler = new_script(log, when)
             if empty_agenda:
                 handler.cal['eventos'].clear()
@@ -348,7 +352,8 @@ def main():
           return [Math.round(Math.min(a.top, b.top)), Math.round(b.bottom), Math.round(b.left), Math.round(b.right)]; })()""")
         r['opened'] = {}
         for name, sel in (('event', '.v5-stop[data-i="0"] .v5-stop-dot'), ('next', '#v5Next .v5-next-title'), ('power', '#v5Power .v5-price'),
-                          ('agenda', '#v5Agenda h3'), ('lists', '#v5Lists h3'), ('sea', '#v5Sea h3'), ('week', '#v5Week h3')):
+                          ('agenda', '#v5Agenda .v5-corner'), ('lists', '#v5Lists .v5-corner'), ('sea', '#v5Sea h3'), ('week', '#v5Week'),
+                          ('hours', '#v5Hours .v5-hour:nth-child(3)'), ('music', '#v5Music .v5-song')):
             page.click(sel)
             page.wait_for_timeout(500)
             page.screenshot(path=str(OUT / f'v5-open-{name}.png'))
@@ -356,6 +361,20 @@ def main():
               return { shown: !d.hidden, fills: [Math.round(q.top), Math.round(q.bottom), Math.round(q.left), Math.round(q.right)].every((v, i) => Math.abs(v - zone[i]) <= 2),
                 text: d.innerText.replace(/\\s+/g, ' ').slice(0, 800) }; }""", zone)
             r['opened'][name]['problems'] = page.evaluate(PROBLEMS, ['#v5Detail'])
+            if name == 'hours':  # by hours, then the tab to the days
+                r['opened'][name]['cols'] = page.evaluate("document.querySelectorAll('#v5Detail .v5-wd').length")
+                page.click('#v5Detail [data-wview="week"]')
+                page.wait_for_timeout(300)
+                r['opened'][name]['tab_week'] = page.evaluate("document.querySelector('#v5Detail h2').textContent")
+            if name == 'music':  # the big cover, where it plays from, what comes next; its play button works
+                page.wait_for_timeout(1200)
+                page.screenshot(path=str(OUT / 'v5-open-music.png'))
+                r['opened'][name]['text'] = page.evaluate("document.getElementById('v5Detail').innerText.replace(/\\s+/g, ' ')")
+                r['opened'][name]['next'] = page.evaluate("document.querySelectorAll('#v5Detail .v5-mu-next li').length")
+                r['opened'][name]['problems'] = page.evaluate(PROBLEMS, ['#v5Detail'])
+                page.click('#v5Detail [data-mact="toggle"]')
+                page.wait_for_timeout(1500)
+                r['opened'][name]['paused'] = any(m == 'PUT' and pth.endswith('/pause') for m, pth, _ in SP_LOGS[-1])
             if name == 'lists':  # ticking inside the opened card
                 page.locator('#v5Detail li').first.click()
                 page.wait_for_timeout(1500)
@@ -404,7 +423,7 @@ def main():
         r['morning']['light'] and r['morning']['sun'] == ['08:01', '17:52'] and r['evening']['sun'] == ['08:01', '17:52'],
         r['evening']['dark'] and r['evening']['day'] == 'Mañana' and r['evening']['pills'] == ['Mañana: Cumple Ana'],
         all(r[k]['lists'] == ['Leche', 'Pan', 'Llamar al fontanero'] for k in ('morning', 'afternoon', 'evening')),
-        r['empty-both']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'] and 'Agenda y listas' in r['empty-both']['cardText'][0],
+        r['empty-both']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'] and 'ni en Compra o Pared' in r['empty-both']['cardText'][0],
         r['empty-agenda']['cards'] == ['v5Lists', 'v5Sea', 'v5Week'],
         r['empty-lists']['cards'] == ['v5Agenda', 'v5Sea', 'v5Week'],
         'Aviso' in (r['warning']['action'] or ''),
@@ -428,7 +447,10 @@ def main():
         r['xmas']['february']['pill'] is None and r['xmas']['february']['flight'] is None and r['xmas']['february']['lights'] == 0,
         r['sea_open']['hours'] == 11 and r['sea_open']['skies'] == 11 and r['sea_open']['legend'][:3] == ['hora', 'tiempo', 'viento'],
         all(s['boat'] and s['lights'] == 3 and 'Rachas' in s['text'] for s in r['short'].values()) and r['short_problems'] == [],
-        r['nightcalm']['cardText'][1].startswith('Mar · mañana Buen día para salir Rachas 8 kn') and r['nightcalm']['boat'],
+        r['nightcalm']['cardText'][1].startswith('Mañana Rachas 8 kn') and r['nightcalm']['boat'],
+        r['opened']['hours']['cols'] == 12 and r['opened']['hours']['tab_week'] == 'Próximos días' and 'Tiempo por horas' in r['opened']['hours']['text'],
+        all(s in r['opened']['music']['text'] for s in ('De la lista Para la tarde', 'Luz de tarde', 'Los Ejemplos', 'Días de sol · 2021', 'En Salón', 'A continuación'))
+          and r['opened']['music']['next'] == 4 and r['opened']['music']['paused'],
         not r['afternoon']['action'] or 'avadora' not in r['afternoon']['action'],
         r['late']['power']['cur'] == 11 and r['late']['power']['none'] == 0 and r['late']['power']['axis'] == ['12 h', 'ahora', '11 h']
           and r['late']['power']['cheap'] == 'Más barata mañana 2–4 h',

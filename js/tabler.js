@@ -54,6 +54,9 @@ const P = {
   'star': '<path d="M12 17.75l-6.172 3.245l1.179 -6.873l-5 -4.867l6.9 -1l3.086 -6.253l3.086 6.253l6.9 1l-5 4.867l1.179 6.873l-6.158 -3.245"/>',
   'sparkles': '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6"/>',
   'christmas-tree': '<path d="M12 3l4 4l-2 1l4 4l-3 1l4 4h-14l4 -4l-3 -1l4 -4l-2 -1l4 -4"/> <path d="M14 17v3a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1v-3"/>',
+  'music': '<path d="M3 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/> <path d="M13 17a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/> <path d="M9 17v-13h10v13"/> <path d="M9 8h10"/>',
+  'device-speaker': '<path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14"/> <path d="M9 14a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/> <path d="M12 7l0 .01"/>',
+  'playlist': '<path d="M11 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/> <path d="M17 17v-13h4"/> <path d="M13 5h-10"/> <path d="M3 9l10 0"/> <path d="M9 13h-6"/>',
 };
 
 /** The icon as inline SVG (stroke in currentColor), or '' if it is not in this set. */

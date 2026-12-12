@@ -1496,3 +1496,85 @@ body.is-v5 .v5.dark {
 .v5-pill.v5-xmas.in-next { margin-top: 8px; width: max-content; max-width: 100%; }
 .v5-sunmark.fest { color: var(--red); }
 @media (prefers-reduced-motion: reduce) { .v5-flight, .v5-snow, .v5-fireworks { display: none !important; } }
+
+/* ---------- the cards without titles (12 Dec 2026): only their icon, small, in the corner; everything bigger ---------- */
+.v5-card { position: relative; }
+.v5-corner { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 8px; }
+.v5-corner svg { width: 18px; height: 18px; }
+#v5Agenda > .v5-row:first-of-type, #v5Agenda > .v5-empty, #v5Lists > .v5-sub:first-of-type { margin-right: 34px; }
+.v5-row { grid-template-columns: 84px 66px minmax(0, 1fr); font-size: 23px; line-height: 1.42; }
+.v5-row-day { font-size: 18px; }
+.v5-sub { font-size: 17px; margin: 2px 0 1px !important; }
+.v5-lists li { font-size: 24px; line-height: 1.36; gap: 12px; }
+.v5-lists li i { width: 21px; height: 21px; }
+.v5-empty { font-size: 20px; }
+.v5-more, .v5-none-line { font-size: 17px; }
+/* the sea: its tile and the day in the sea's colour, gusts and waves big, the boat big */
+.v5-card h3.v5-sea-h { margin-bottom: 4px; }
+.v5-sea-day { font-size: 22px; font-weight: 700; }
+.v5-sea-day.lvl-verde { color: var(--good-ink); }
+.v5-sea-day.lvl-ambar { color: var(--soon-ink); }
+.v5-sea-day.lvl-rojo { color: var(--now-ink); }
+#v5Sea .v5-detail { font-size: 21px; color: var(--ink); font-weight: 500; margin-top: 2px !important; }
+#v5Sea .v5-detail.v5-warn { font-size: 17px; color: var(--now-ink); }
+#v5Sea .v5-lights { font-size: 18px; }
+#v5Sea .v5-lights i { width: 13px; height: 13px; }
+#v5Sea .boat-art { flex: 0 1 150px; width: 150px; min-width: 80px; height: auto; aspect-ratio: 120 / 72; } /* big, smaller in a narrow card */
+.v5-cards.roomy #v5Sea .v5-detail { font-size: 23px; }
+.v5-cards #v5Sea.c1 .v5-lights { font-size: 16px; }
+.v5-cards #v5Sea.c1 .boat-art { flex-basis: 112px; width: 112px; min-width: 70px; }
+.v5-cards #v5Sea.c2 .v5-lights { font-size: 15px; }
+.v5-cards #v5Sea.c2 .boat-art { flex: 0 1 72px; width: 72px; min-width: 0; } /* never over the days */
+.v5-cards #v5Sea.c2 .v5-lights { gap: 6px; flex: none; }
+.v5-cards #v5Sea.c3 .v5-detail { font-size: 17px; }
+.v5-cards #v5Sea.c3 .v5-sea-day { font-size: 18px; }
+/* the week: no title, the days fill the card */
+.v5-wdays { margin-top: 0; height: 100%; }
+.v5-wday { justify-content: center; gap: 2px; }
+.v5-wday-name { font-size: 19px; }
+.v5-wday .v5-wx svg { width: 38px; height: 38px; }
+.v5-wday b { font-size: 27px; }
+.v5-wday .v5-min { font-size: 19px; }
+.v5-wday-p { font-size: 15px; min-height: 17px; }
+.v5-cards.roomy .v5-wday b { font-size: 29px; }
+
+/* a tap on the hours opens the weather by hours; tabs to the days */
+#v5Hours { cursor: pointer; }
+.v5-open-body.is-hours .v5-wd p { font-size: 14px; }
+.v5-open-body.is-hours .v5-wd-name small { display: block; text-align: center; }
+
+/* a tap on the music (not its buttons): the big cover, the song, how far it has gone, the controls, what comes next */
+#v5Music { cursor: pointer; }
+.v5-mu { flex: 1; min-height: 0; display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 0.9fr); gap: 26px; align-items: center; }
+.v5-mu.alone { grid-template-columns: auto minmax(0, 1fr); }
+.v5-mu-art { align-self: stretch; aspect-ratio: 1; max-height: 100%; border-radius: 14px; background: var(--tile) center / cover no-repeat;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+.v5-mu-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.v5-mu-main h2 { margin: 0; font-size: 34px; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.v5-mu-artist { font-size: 22px; font-weight: 600; color: var(--ink); }
+.v5-mu-album, .v5-mu-from, .v5-mu-dev { font-size: 16px; color: var(--soft); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.v5-mu-from span, .v5-mu-dev span { overflow: hidden; text-overflow: ellipsis; }
+.v5-mu-from svg, .v5-mu-dev svg { width: 18px; height: 18px; flex: none; }
+.v5-mu-bar { margin-top: 12px; height: 6px; border-radius: 3px; background: var(--tile); overflow: hidden; }
+.v5-mu-bar i { display: block; height: 100%; border-radius: 3px; background: var(--ink); transition: width 0.9s linear; }
+.v5-mu-times { display: flex; justify-content: space-between; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; margin-top: 4px !important; }
+.v5-mu-btns { display: flex; align-items: center; gap: 18px; margin-top: 6px; }
+.v5-mu-btns button { width: 52px; height: 52px; border: 0; border-radius: 50%; background: transparent; padding: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.v5-mu-btns button svg { width: 30px; height: 30px; fill: var(--ink); }
+.v5-mu-btns button.main { width: 64px; height: 64px; background: var(--ink); }
+.v5-mu-btns button.main svg { fill: var(--bg); width: 32px; height: 32px; }
+.v5-mu-next { min-width: 0; align-self: stretch; overflow: hidden; }
+.v5-mu-next ol { margin: 6px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.v5-mu-next li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.v5-mu-next li i { width: 40px; height: 40px; flex: none; border-radius: 6px; background: var(--tile) center / cover no-repeat; }
+.v5-mu-next li span { min-width: 0; display: flex; flex-direction: column; }
+.v5-mu-next li b, .v5-mu-next li small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.v5-mu-next li b { font-size: 17px; font-weight: 600; }
+.v5-mu-next li small { font-size: 14px; color: var(--soft); }
+.v5-mu-next .v5-label { margin-right: 52px !important; }
+/* the agenda in a narrow card: the day above its events */
+.v5-row.g { grid-template-columns: 66px minmax(0, 1fr); }
+.v5-agenda-day { font-size: 16px; font-weight: 600; color: var(--soft); margin: 2px 0 0 !important; line-height: 1.3; }
+#v5Agenda > .v5-agenda-day:first-of-type { margin-right: 34px; margin-top: 0 !important; }
+.v5-sea-wind span { white-space: nowrap; }
+.v5-sea-wind i.sep { font-style: normal; }

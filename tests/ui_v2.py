@@ -115,6 +115,19 @@ def spotify_api(log, title='Luz de tarde'):
                          'album': {'images': [{'url': 'https://i.scdn.co/image/big', 'width': 640},
                                               {'url': 'https://i.scdn.co/image/mid', 'width': 300},
                                               {'url': 'https://i.scdn.co/image/small', 'width': 64}]}}}))
+        item = {'name': title, 'duration_ms': 200000, 'artists': [{'name': 'Los Ejemplos'}],
+                'album': {'name': 'Días de sol', 'release_date': '2021-05-07',
+                          'images': [{'url': 'https://i.scdn.co/image/big', 'width': 640}, {'url': 'https://i.scdn.co/image/small', 'width': 64}]}}
+        if req.method == 'GET' and path.endswith('/me/player'):  # the music panel: device, where it plays from
+            return route.fulfill(status=200, content_type='application/json', headers=cors, body=json.dumps({
+                'is_playing': state['playing'], 'progress_ms': 60000, 'device': {'name': 'Salón'}, 'shuffle_state': False,
+                'context': {'type': 'playlist', 'uri': 'spotify:playlist:abc123'}, 'item': item}))
+        if req.method == 'GET' and path.endswith('/me/player/queue'):
+            nxt = [('Camino al mar', 'Otra Banda'), ('Verano', 'Los Ejemplos'), ('Noche clara', 'La Prueba'), ('Volver', 'Otra Banda')]
+            return route.fulfill(status=200, content_type='application/json', headers=cors, body=json.dumps({
+                'currently_playing': item, 'queue': [{'name': n, 'artists': [{'name': a}], 'album': {'images': [{'url': 'https://i.scdn.co/image/small', 'width': 64}]}} for n, a in nxt]}))
+        if req.method == 'GET' and '/playlists/' in path:
+            return route.fulfill(status=200, content_type='application/json', headers=cors, body=json.dumps({'name': 'Para la tarde'}))
         if path.endswith('/pause'):
             state['playing'] = False
         if path.endswith('/play'):
