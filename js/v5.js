@@ -345,17 +345,14 @@ export function createV5(ctx) {
       return sameDay(d, tomorrow) ? 'Mañana' : WEEKDAY[d.getDay()];
     };
     const tail = merge === 'lists' ? '<p class="v5-none-line">Compra y Pared: nada apuntado</p>' : '';
-    // a narrow card (four cards side by side): the day goes above its events, so the titles keep the width
-    const grouped = el.clientWidth > 0 && el.clientWidth < 330;
+    // one line per event: the day (only on its first event), the time and the title — as many as fit
     const rows = (n, end) => {
       let last = '';
       const html = events.slice(0, n).map((e) => {
         const l = label(e), show = l !== last; last = l;
         const time = `<span class="v5-row-time">${e.allDay ? 'todo' : fmtTime(e.start)}</span>`;
         const title = `<span class="v5-row-title"><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i><span>${esc(e.title)}</span></span>`;
-        return grouped
-          ? `${show ? `<p class="v5-agenda-day">${l}</p>` : ''}<div class="v5-row g">${time}${title}</div>`
-          : `<div class="v5-row"><span class="v5-row-day">${show ? l : ''}</span>${time}${title}</div>`;
+        return `<div class="v5-row"><span class="v5-row-day">${show ? l : ''}</span>${time}${title}</div>`;
       }).join('');
       const more = events.length - n;
       return `${corner('calendar-event')}${html}${more > 0 ? `<p class="v5-more">y ${more} más</p>` : ''}${end}`;
@@ -373,7 +370,11 @@ export function createV5(ctx) {
     const list = (key, name, items, n) => `<p class="v5-sub">${name}${items.length ? ` · ${items.length}` : ''}</p>`
       + (items.length ? `<ul data-list="${key}">${items.slice(0, n).map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>${items.length > n ? `<p class="v5-more">y ${items.length - n} más</p>` : ''}`
         : '<p class="v5-empty">Nada apuntado.</p>');
-    const paint = (c, p, end = '') => { el.innerHTML = corner('shopping-cart') + list('compra', 'Compra', data.compra, c) + list('pared', 'Pared', data.pared, p) + end; return fits(el); };
+    const paint = (c, p, end = '') => {
+      el.innerHTML = corner('shopping-cart') + (data.compra.length ? list('compra', 'Compra', data.compra, c) : '')
+        + (data.pared.length ? list('pared', 'Pared', data.pared, p) : '') + end;
+      return fits(el);
+    };
     if (merge === 'agenda' && paint(data.compra.length, Math.min(data.pared.length, 3), '<p class="v5-none-line">Agenda: nada en los próximos días</p>')) return;
     for (let c = data.compra.length; c >= 0; c--) {
       for (let p = Math.min(data.pared.length, 3); p >= 0; p--) if (paint(c, p)) return;
@@ -396,21 +397,13 @@ export function createV5(ctx) {
     el.hidden = !s;
     el.classList.remove('c1', 'c2', 'c3');
     if (!s) { el.innerHTML = ''; return; }
-    const detail = [`Rachas ${s.gust} kn ${s.dir}`, s.wave != null ? `olas ${comma(s.wave)} m` : null].filter(Boolean);
-    // no verdict in words: the boat's tile and the day are in its colour (green, amber, red); then gusts and waves,
-    // and underneath the three days' lights and the sailboat, big, moving with tomorrow's sea and sky
+    // no verdict in words: the boat's tile and the day are in its colour (green, amber, red); gusts and waves on one
+    // line; underneath, the three days' lights and the sailboat, as big as the card allows, moving with tomorrow's sea
     el.innerHTML = `<h3 class="v5-sea-h"><span class="v5-tile lvl-${s.level}">${ti('sailboat')}</span><span class="v5-sea-day lvl-${s.level}">${esc(s.which)}</span></h3>
-      <p class="v5-detail v5-sea-wind">${detail.map((d) => `<span>${d}</span>`).join('<i class="sep"> · </i>')}</p>
+      <p class="v5-sea-wind"><span>${ti('wind')}${s.gust} kn ${s.dir}</span>${s.wave != null ? `<span>${ti('ripple')}${comma(s.wave)} m</span>` : ''}</p>
       ${s.coastal ? `<p class="v5-detail v5-warn">${esc(warningText(s.coastal, t))}</p>` : ''}
-      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky, new Date(), { lights: !!xmas(t) })}</div>`;
-    // gusts and waves on two lines rather than broken at the dot
-    const wind = el.querySelector('.v5-sea-wind');
-    if (wind && wind.clientWidth > 0 && wind.getClientRects().length && wind.getBoundingClientRect().height > parseFloat(getComputedStyle(wind).fontSize) * 1.8) {
-      wind.querySelector('.sep')?.replaceWith(document.createElement('br'));
-    }
-    // a short card (a shorter screen, or Safari's bars): tighter first, so the days and the boat stay —
-    // c1 smaller days and boat, c2 the days in a row beside a small boat, c3 smaller heading and lines
-    for (const c of ['c1', 'c2', 'c3']) if (!fits(el)) el.classList.add(c);
+      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d) => `<span><i class="lvl-${d.level}"></i><b class="long">${d.label}</b><b class="short">${d.short ?? d.label}</b></span>`).join('')}</p>${boatArt(s.level, s.sky, new Date(), { lights: !!xmas(t), tight: true })}</div>`;
+    // the boat takes whatever height is left (it grows with the card); only if even the lines do not fit, less goes
     for (const sel of ['.v5-warn', '.v5-detail', '.v5-lights']) if (!fits(el)) el.querySelector(sel)?.remove(); // least useful first
     if (!fits(el)) el.querySelector('.v5-sea-foot')?.remove();
   }
@@ -436,7 +429,7 @@ export function createV5(ctx) {
 
   // an empty agenda and empty lists share one card; the sea and the forecast get the room
   const WIDTHS = {
-    '': [['v5Agenda', '1.25fr'], ['v5Lists', '0.95fr'], ['v5Sea', '1fr'], ['v5Week', '1.3fr']],
+    '': [['v5Agenda', '1.45fr'], ['v5Lists', '0.9fr'], ['v5Sea', '0.95fr'], ['v5Week', '1.3fr']],
     both: [['v5Agenda', '0.8fr'], ['v5Sea', '1.05fr'], ['v5Week', '1.5fr']],
     agenda: [['v5Lists', '1fr'], ['v5Sea', '1fr'], ['v5Week', '1.5fr']],
     lists: [['v5Agenda', '1.3fr'], ['v5Sea', '1fr'], ['v5Week', '1.45fr']],

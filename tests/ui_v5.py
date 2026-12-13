@@ -31,7 +31,7 @@ def main():
         browser = p.chromium.launch()
 
         def open_page(when, layout='?layout=v5', warnings=False, viewport=(1080, 810), path='app.html', music=True,
-                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False, calm=False):
+                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False, calm=False, setup=None):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -69,6 +69,8 @@ def main():
                 handler.cal['eventos'].clear()
             if empty_lists:
                 handler.lists['compra'].clear(); handler.lists['pared'].clear()
+            if setup:  # a test's own events or lists
+                setup(handler)
             for i, ev in enumerate(handler.cal['eventos']):  # the newer script sends ids: events can be changed from the wall
                 ev['id'] = f'ev{i}@google.com'
 
@@ -143,6 +145,25 @@ def main():
             SEA_JS = """() => { const el = document.getElementById('v5Sea'); const c = document.getElementById('v5Cards');
               return { cardH: el.clientHeight, cardW: el.clientWidth, rowH: c.clientHeight, text: el.innerText.replace(/\\s+/g, ' '),
                 boat: !!el.querySelector('.boat-art'), lights: el.querySelectorAll('.v5-lights span').length }; }"""
+            if os.environ.get('SEA_PROBE') == 'photo':  # Alex's wall on Sunday 13 Dec at 10:36 (his screen: cards ~160 px)
+                when = dt.datetime(2026, 12, 13, 10, 36, tzinfo=TZ)
+                def mine(h):
+                    d0 = when.replace(hour=0, minute=0)
+                    ev = lambda day, hh, mm, title, color: {'titulo': title, 'inicio': (d0 + dt.timedelta(days=day, hours=hh, minutes=mm)).isoformat(),
+                        'fin': (d0 + dt.timedelta(days=day, hours=hh + 1, minutes=mm)).isoformat(), 'todoElDia': False, 'color': color}
+                    h.cal['eventos'][:] = [ev(1, 18, 30, 'Gym', '#E67C73'), ev(2, 20, 0, 'Correr con Luna', '#F6BF26'), ev(3, 18, 30, 'Gym', '#E67C73'),
+                                           ev(4, 20, 0, 'Correr con Luna', '#F6BF26'), ev(5, 18, 30, 'Gym', '#E67C73')]
+                    h.lists['compra'][:] = [{'id': 'c1', 'titulo': 'Leche (pack)'}, {'id': 'c2', 'titulo': 'Pan'}, {'id': 'c3', 'titulo': 'Huevos'}]
+                    h.lists['pared'].clear()
+                for vp in [(1080, 760), (1080, 810)]:
+                    ctx, page = open_page(when, viewport=vp, setup=mine, calm=True)
+                    page.wait_for_timeout(800)
+                    page.screenshot(path=str(OUT / f'v5-photo-{vp[1]}.png'))
+                    print('photo', vp, page.evaluate("""() => ({ agenda: document.querySelectorAll('#v5Agenda .v5-row').length, more: document.querySelector('#v5Agenda .v5-more')?.textContent ?? '',
+                      compra: document.querySelectorAll('#v5Lists li').length, lists: document.getElementById('v5Lists').innerText.replace(/\\s+/g, ' '),
+                      boat: Math.round(document.querySelector('#v5Sea .boat-art')?.getBoundingClientRect().height ?? 0), cards: document.getElementById('v5Cards').clientHeight })"""))
+                    ctx.close()
+                return
             if os.environ.get('SEA_PROBE') == 'date':
                 for when, vp in [(dt.datetime(2027, 1, 1, 0, 1, tzinfo=TZ), (1080, 810)), (dt.datetime(2026, 12, 9, 20, 10, tzinfo=TZ), (1080, 810)),
                                  (dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), (1080, 740)), (dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), (1080, 810))]:
@@ -232,7 +253,7 @@ def main():
         # the sea card tightens, and keeps the gusts, the three days and the boat
         SEA_JS = """() => { const el = document.getElementById('v5Sea');
           return { h: el.clientHeight, text: el.innerText.replace(/\\s+/g, ' '), boat: !!el.querySelector('.boat-art'),
-            lights: el.querySelectorAll('.v5-lights span').length, cls: el.className }; }"""
+            lights: el.querySelectorAll('.v5-lights span').length, cls: el.className, boatH: Math.round(el.querySelector('.boat-art')?.getBoundingClientRect().height ?? 0), agenda: document.querySelectorAll('#v5Agenda .v5-row').length, compra: document.querySelectorAll('#v5Lists li').length }; }"""
         r['short'] = {}
         # the sea opened on a short screen: the weather of each hour too, and nothing spills out
         ctx, page = open_page(dt.datetime(2026, 12, 10, 18, 13, tzinfo=TZ), viewport=(1080, 740), empty_lists=True)
@@ -417,8 +438,8 @@ def main():
         r['morning']['hours'][0] == 'Ahora' and len(r['morning']['hours']) == 8 and any(h.endswith('*') for h in r['morning']['hours']),
         r['morning']['icons'] >= 2 and r['morning']['day'] == 'Hoy' and r['morning']['bars'] == 24,
         r['morning']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and r['morning']['music'],  # the sea card every day
-        r['friday']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and 'Rachas' in r['friday']['cardText'][2],
-        all('Rachas' in r[k]['cardText'][-2] for k in ('empty-both', 'empty-agenda', 'empty-lists', 'afternoon')),  # with its detail
+        r['friday']['cards'] == ['v5Agenda', 'v5Lists', 'v5Sea', 'v5Week'] and ' kn ' in r['friday']['cardText'][2],
+        all(' kn ' in r[k]['cardText'][-2] for k in ('empty-both', 'empty-agenda', 'empty-lists', 'afternoon')),  # with its wind
         len(r['morning']['wdays']) == 6 and r['morning']['wdays'][0] == 'Jue' and len(r['afternoon']['wdays']) == 6,
         r['morning']['light'] and r['morning']['sun'] == ['08:01', '17:52'] and r['evening']['sun'] == ['08:01', '17:52'],
         r['evening']['dark'] and r['evening']['day'] == 'Mañana' and r['evening']['pills'] == ['Mañana: Cumple Ana'],
@@ -446,8 +467,8 @@ def main():
         r['xmas']['reyes']['full'] == '3 días para Reyes' and r['xmas']['reyes_tap']['flight'] == 'v5-flight reyes',
         r['xmas']['february']['pill'] is None and r['xmas']['february']['flight'] is None and r['xmas']['february']['lights'] == 0,
         r['sea_open']['hours'] == 11 and r['sea_open']['skies'] == 11 and r['sea_open']['legend'][:3] == ['hora', 'tiempo', 'viento'],
-        all(s['boat'] and s['lights'] == 3 and 'Rachas' in s['text'] for s in r['short'].values()) and r['short_problems'] == [],
-        r['nightcalm']['cardText'][1].startswith('Mañana Rachas 8 kn') and r['nightcalm']['boat'],
+        all(s['boat'] and s['lights'] == 3 and ' kn ' in s['text'] and s['boatH'] >= 45 for s in r['short'].values()) and r['short_problems'] == [],
+        r['nightcalm']['cardText'][1].startswith('Mañana 8 kn') and r['nightcalm']['boat'],
         r['opened']['hours']['cols'] == 12 and r['opened']['hours']['tab_week'] == 'Próximos días' and 'Tiempo por horas' in r['opened']['hours']['text'],
         all(s in r['opened']['music']['text'] for s in ('De la lista Para la tarde', 'Luz de tarde', 'Los Ejemplos', 'Días de sol · 2021', 'En Salón', 'A continuación'))
           and r['opened']['music']['next'] == 4 and r['opened']['music']['paused'],

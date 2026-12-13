@@ -97,7 +97,7 @@ function boatSky(kind, at) {
   }
 }
 
-export function boatArt(level, sky = null, now = new Date(), { lights = false } = {}) {
+export function boatArt(level, sky = null, now = new Date(), { lights = false, tight = false } = {}) {
   const s = SEA[level] ?? SEA.verde;
   const W = 120;
   const at = clockDelay(now);
@@ -105,7 +105,8 @@ export function boatArt(level, sky = null, now = new Date(), { lights = false } 
     .map(([y, len], i) => `<path class="gust" d="M0 ${y}h${len}"${at(-(i * s.every) / s.gusts)}/>`)
     .join('');
   const main = level === 'rojo' ? 'M59 27V46H48Z' : 'M59 15V46H44Z'; // reefed when it blows
-  return `<svg class="boat-art ${level}${sky ? ` sky-${sky}` : ''}" viewBox="0 0 ${W} 72" aria-hidden="true">
+  // tight: framed closer round the boat (the sky and the waves still in), so a small card shows a bigger boat
+  return `<svg class="boat-art ${level}${sky ? ` sky-${sky}` : ''}" viewBox="${tight ? '14 4 98 62' : `0 0 ${W} 72`}" aria-hidden="true">
     ${sky ? `<g class="sky">${boatSky(sky, at)}</g>` : ''}
     ${gusts ? `<g class="wind">${gusts}</g>` : ''}
     ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"${at()}/>` : ''}
