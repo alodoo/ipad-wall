@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "test": "TZ=Europe/Madrid node --test tests/*.test.js",
-    "stamp": "node tools/stamp.mjs"
+    "stamp": "node tools/stamp.mjs",
+    "tv": "node tools/build-tv.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postcss": "^8.5.35"
   }
 }

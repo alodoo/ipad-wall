@@ -31,6 +31,11 @@ Tiene un botón **Apuntar** para decir recordatorios, compra o notas
 **Versión de prueba** › Vistazo, o con
 `app.html?layout=v5`. Checks: `tests/ui_v5.py` y `tests/vistazo.test.js`. Iconos de Tabler (MIT) en `js/tabler.js`.
 
+**En la tele** (prueba, desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo
+2020, su motor es un Chrome 69). Se abre en `…/tv/`. Se genera desde el mismo código con `npm install` y
+`npm run tv` (no edites `tv/` a mano; vuelve a generarlo antes de cada push si cambias la pared). Abajo a la
+derecha sale una línea de prueba con lo que tarda en arrancar, la fluidez (fps) y los errores.
+
 ## Cómo funciona
 
 - Web estática (HTML, CSS y JavaScript sin dependencias), publicada con GitHub Pages.
