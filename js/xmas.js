@@ -56,12 +56,8 @@ export function holdToday(t) {
   return new Date(at.getTime() + f.hour * 3600000);
 }
 
-/** A flight starts at this minute: at :15 and :45 (on Nochebuena every 10 minutes, at :05, :15, …). */
-export function flightMinute(t) {
-  if (!season(t)) return false;
-  const nochebuena = t.getMonth() === 11 && t.getDate() === 24;
-  return nochebuena ? t.getMinutes() % 10 === 5 : t.getMinutes() % 30 === 15;
-}
+/** The sleigh (or the Kings) crosses again this long after the last flight has gone. */
+export const FLIGHT_GAP = 30000;
 
 /** New Year's Eve: the wall stays awake from 23:00 to 00:30 for the countdown and the fireworks. */
 export function staysAwake(t) {

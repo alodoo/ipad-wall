@@ -5363,11 +5363,7 @@ void main() {
     at.setHours(0, 0, 0, 0);
     return new Date(at.getTime() + f.hour * 36e5);
   }
-  function flightMinute(t) {
-    if (!season(t)) return false;
-    const nochebuena = t.getMonth() === 11 && t.getDate() === 24;
-    return nochebuena ? t.getMinutes() % 10 === 5 : t.getMinutes() % 30 === 15;
-  }
+  var FLIGHT_GAP = 3e4;
   function staysAwake(t) {
     const m = t.getMonth(), d2 = t.getDate(), h = t.getHours();
     return m === 11 && d2 === 31 && h >= 23 || m === 0 && d2 === 1 && h === 0 && t.getMinutes() < 30;
@@ -5504,19 +5500,35 @@ void main() {
     snow.setAttribute("aria-hidden", "true");
     root.append(snow);
     (_a2 = document.fonts) == null ? void 0 : _a2.ready.then(() => render());
-    let lastFlight = "";
+    let flightTimer = 0;
     function fly(kind) {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("resting")) return;
-      if (root.querySelector(".v5-flight")) return;
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("resting")) return false;
+      if (root.querySelector(".v5-flight")) return false;
       const el = document.createElement("div");
       el.className = `v5-flight ${kind}`;
       el.innerHTML = kind === "santa" ? sleighArt() : camelsArt();
       root.append(el);
+      let gone = false;
+      const done = () => {
+        if (gone) return;
+        gone = true;
+        el.remove();
+        clearTimeout(flightTimer);
+        flightTimer = setTimeout(flights, FLIGHT_GAP);
+      };
       el.addEventListener("animationend", (e) => {
-        if (e.target === el) el.remove();
+        if (e.target === el) done();
       });
-      setTimeout(() => el.remove(), 4e4);
+      setTimeout(done, 4e4);
+      return true;
     }
+    function flights() {
+      clearTimeout(flightTimer);
+      const s = xmas(now2());
+      if (s && $2("v5Detail").hidden && fly(s.kind)) return;
+      flightTimer = setTimeout(flights, FLIGHT_GAP);
+    }
+    flightTimer = setTimeout(flights, 1e3);
     function fitXmasSign() {
       const sign = root.querySelector(".v5-xmas");
       if (!sign || document.fonts && document.fonts.status !== "loaded") return;
@@ -5550,11 +5562,6 @@ void main() {
           root.append(el);
         }
       } else fw == null ? void 0 : fw.remove();
-      const key = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()} ${t.getHours()}:${t.getMinutes()}`;
-      if (s && flightMinute(t) && key !== lastFlight && $2("v5Detail").hidden) {
-        lastFlight = key;
-        fly(s.kind);
-      }
     }
     function renderHead(t) {
       var _a3, _b2, _c, _d;

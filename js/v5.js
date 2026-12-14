@@ -16,7 +16,7 @@ import { ti } from './tabler.js';
 import { eventIcon, tint, dayLine, hourCols, actionEnd, eventWhen, agendaDays, priceDays, seaHours, dayName, priceWindow } from './vistazo.js';
 import { understand, whenText, save as saveSaid, undo as undoSaid } from './voice.js';
 import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
-import { season, countdown, flightMinute, fireworksNow, festMark, holdToday, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
+import { season, countdown, FLIGHT_GAP, fireworksNow, festMark, holdToday, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -58,18 +58,29 @@ export function createV5(ctx) {
   const snow = document.createElement('div'); snow.className = 'v5-snow'; snow.setAttribute('aria-hidden', 'true');
   root.append(snow);
   document.fonts?.ready.then(() => render()); // the Christmas sign is fitted with the real fonts
-  let lastFlight = '';
-  /** Papá Noel's sleigh (until Christmas Day) or the Kings on their camels (after) across the sky, once. */
+  let flightTimer = 0;
+  /** Papá Noel's sleigh (until Christmas Day) or the Kings on their camels (after) across the sky; true if it set off. */
   function fly(kind) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('resting')) return;
-    if (root.querySelector('.v5-flight')) return; // one at a time
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || root.classList.contains('resting')) return false;
+    if (root.querySelector('.v5-flight')) return false; // one at a time
     const el = document.createElement('div');
     el.className = `v5-flight ${kind}`;
     el.innerHTML = kind === 'santa' ? sleighArt() : camelsArt();
     root.append(el);
-    el.addEventListener('animationend', (e) => { if (e.target === el) el.remove(); });
-    setTimeout(() => el.remove(), 40000);
+    let gone = false;
+    const done = () => { if (gone) return; gone = true; el.remove(); clearTimeout(flightTimer); flightTimer = setTimeout(flights, FLIGHT_GAP); };
+    el.addEventListener('animationend', (e) => { if (e.target === el) done(); });
+    setTimeout(done, 40000);
+    return true;
   }
+  /** All season long: a flight, then FLIGHT_GAP of sky, then another (not on the night screen nor over an open panel). */
+  function flights() {
+    clearTimeout(flightTimer);
+    const s = xmas(now());
+    if (s && $('v5Detail').hidden && fly(s.kind)) return; // the next one is set when this one has gone
+    flightTimer = setTimeout(flights, FLIGHT_GAP);
+  }
+  flightTimer = setTimeout(flights, 1000);
   // the sign must not make the header taller (that height would come off the cards); fitted before the cards are drawn. By the date if the line stays
   // one line (full text, else the short one); else under the next event if that column has room; else not at all.
   function fitXmasSign() {
@@ -100,8 +111,6 @@ export function createV5(ctx) {
     if (s && fireworksNow(t)) {
       if (!fw) { const el = document.createElement('div'); el.className = 'v5-fireworks'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = fireworksHtml(); root.append(el); }
     } else fw?.remove();
-    const key = `${t.getFullYear()}-${t.getMonth()}-${t.getDate()} ${t.getHours()}:${t.getMinutes()}`;
-    if (s && flightMinute(t) && key !== lastFlight && $('v5Detail').hidden) { lastFlight = key; fly(s.kind); }
   }
 
   /* ---------- top: time, next event, weather now ---------- */

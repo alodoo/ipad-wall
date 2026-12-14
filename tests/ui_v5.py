@@ -4,7 +4,7 @@ Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers python3 tests/ui_v5.py [out-dir]
 """
 import datetime as dt
 import json
-import os
+import os, time
 import sys
 from urllib.parse import parse_qs
 
@@ -141,6 +141,16 @@ def main():
                 sun: [...document.querySelectorAll('.v5-sunmark')].filter((e) => vis(e)).map((e) => e.textContent.trim()), light: !!q('.v5-rail-light'),
               }; }""")
 
+        if os.environ.get('FLIGHT_PROBE'):  # the sleigh all evening: a pass, 30 s of sky, another pass (takes ~50 s)
+            ctx, page = open_page(dt.datetime(2026, 12, 14, 20, 30, tzinfo=TZ))
+            seen, t0 = [], time.time()
+            while time.time() - t0 < 52:
+                on = page.evaluate("() => !!document.querySelector('.v5-flight')")
+                if not seen or seen[-1][1] != on: seen.append((round(time.time() - t0, 1), on))
+                page.wait_for_timeout(500)
+            print('flights', seen)
+            ctx.close(); return
+
         if os.environ.get('SEA_PROBE'):  # quick look at the sea card on different screens
             SEA_JS = """() => { const el = document.getElementById('v5Sea'); const c = document.getElementById('v5Cards');
               return { cardH: el.clientHeight, cardW: el.clientWidth, rowH: c.clientHeight, text: el.innerText.replace(/\\s+/g, ' '),
@@ -221,7 +231,7 @@ def main():
         r['portrait_problems'] = page.evaluate(PROBLEMS, REGIONS)
         ctx.close()
 
-        # Christmas: the sign by the date, snow at night, lights on the boat, a flight at :15 (and on a tap),
+        # Christmas: the sign by the date, snow at night, lights on the boat, a flight a second after starting (and on a tap),
         # the star on Nochebuena, awake for the campanadas, fireworks at 00:00, the Kings in January, nothing in February
         XM_JS = """() => ({ pill: document.querySelector('.v5-xmas')?.textContent.trim() ?? null, full: document.querySelector('.v5-xmas')?.title ?? null,
           snow: getComputedStyle(document.querySelector('.v5-snow')).display, flakes: document.querySelectorAll('.v5-snow i').length,
@@ -234,7 +244,7 @@ def main():
                            ('newyear', dt.datetime(2027, 1, 1, 0, 1, tzinfo=TZ)), ('reyes', dt.datetime(2027, 1, 3, 11, 0, tzinfo=TZ)),
                            ('february', dt.datetime(2027, 2, 3, 19, 15, tzinfo=TZ))]:
             ctx, page = open_page(when, empty_lists=True)
-            page.wait_for_timeout(600)
+            page.wait_for_timeout(1500)  # the first flight sets off a second after the wall starts
             r['xmas'][name] = page.evaluate(XM_JS)
             if name in ('night', 'flight', 'newyear'):
                 page.screenshot(path=str(OUT / f'v5-xmas-{name}.png'))
@@ -459,7 +469,7 @@ def main():
         r['afternoon']['grey'] == ['var(--tile)'],  # the dentist, finished, in grey
         r['afternoon']['power']['cur'] == 11 and r['afternoon']['power']['none'] == 3 and r['afternoon']['power']['axis'] == ['3 h', 'ahora', '2 h'],
         r['xmas']['night']['full'] == '12 días para Nochebuena' and r['xmas']['night']['pill'] in ('12 días para Nochebuena', '12 días') and r['xmas']['night']['snow'] == 'block' and r['xmas']['night']['flakes'] == 28,
-        r['xmas']['night']['lights'] == 12 and r['xmas']['night']['flight'] is None,
+        r['xmas']['night']['lights'] == 12,
         r['xmas']['flight']['flight'] == 'v5-flight santa',
         r['xmas']['nochebuena']['full'] == 'Hoy es Nochebuena' and r['xmas']['nochebuena']['fest'] == ['Nochebuena'] and r['xmas']['nochebuena']['snow'] == 'none',
         r['xmas']['campanadas']['full'] == 'Campanadas en 20 min' and not r['xmas']['campanadas']['resting'] and r['xmas']['campanadas']['fest'] == ['Campanadas'],

@@ -1,7 +1,7 @@
 // Navidad en la pared: fechas, cuenta atrás, vuelos y dibujos
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { season, countdown, flightMinute, staysAwake, fireworksNow, festMark, sleighArt, camelsArt, snowHtml, fireworksHtml } from '../js/xmas.js';
+import { season, countdown, FLIGHT_GAP, staysAwake, fireworksNow, festMark, sleighArt, camelsArt, snowHtml, fireworksHtml } from '../js/xmas.js';
 import { boatArt } from '../js/cards.js';
 
 const at = (y, m, d, h = 12, min = 0) => new Date(y, m - 1, d, h, min);
@@ -37,12 +37,8 @@ test('the sign by the date counts down to Nochebuena, Nochevieja and Reyes', () 
   assert.equal(countdown(at(2026, 11, 30)), null);
 });
 
-test('flights at :15 and :45, every 10 minutes on Nochebuena; awake and fireworks at New Year', () => {
-  assert.equal(flightMinute(at(2026, 12, 12, 19, 15)), true);
-  assert.equal(flightMinute(at(2026, 12, 12, 19, 45)), true);
-  assert.equal(flightMinute(at(2026, 12, 12, 19, 25)), false);
-  assert.equal(flightMinute(at(2026, 12, 24, 19, 25)), true);
-  assert.equal(flightMinute(at(2027, 3, 1, 19, 15)), false);
+test('a flight, then 30 s of sky; awake and fireworks at New Year', () => {
+  assert.equal(FLIGHT_GAP, 30000);
   assert.equal(staysAwake(at(2026, 12, 31, 22, 59)), false);
   assert.equal(staysAwake(at(2026, 12, 31, 23, 0)), true);
   assert.equal(staysAwake(at(2027, 1, 1, 0, 29)), true);
