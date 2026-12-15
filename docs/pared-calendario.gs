@@ -2,6 +2,7 @@
 // Devuelve tus próximos eventos de Google Calendar en JSON para la pantalla de la pared.
 // Con ?avisos=<zona> devuelve los avisos de AEMET (vía MeteoAlarm) de esa zona.
 // Con ?radar=<código> devuelve la última imagen del radar regional de AEMET (p. ej. "va", Valencia).
+// Con ?estacion=<código> devuelve la temperatura que mide ahora una estación de Meteoclimatic (gratis, sin clave).
 //   La clave de AEMET OpenData va en Configuración del proyecto › Propiedades del script › AEMET_KEY.
 // Pared nueva (prueba):
 //   ?tareas=1                         listas "Compra" y "Pared" de Google Tasks (servicio avanzado Tasks API)
@@ -35,6 +36,7 @@ function doGet(e) {
   if (p.cambia) return json(intenta(() => cambia(p.cambia, p.inicio, p)));
   if (p.viaje) return json(intenta(() => viaje(p.desde)));
   if (p.radar) return json(radar(p.radar));
+  if (p.estacion) return json(intenta(() => estacion(p.estacion)));
   return json(p.avisos ? avisos(p.avisos) : eventos());
 }
 
@@ -229,6 +231,57 @@ function radar(codigo) {
   };
   cache.put(clave, JSON.stringify(resultado), 300); // 5 minutos; AEMET publica cada 10
   return resultado;
+}
+
+/* ---------- Temperatura medida (Meteoclimatic) ---------- */
+
+// La temperatura grande de la pared sale de un termómetro de verdad cerca de casa: una estación de Meteoclimatic
+// (red de estaciones de aficionados, gratis y sin clave; p. ej. ESPVA4600000046021B, Valencia - Caravaca).
+// El navegador no puede leer su feed (CORS); el script sí. Se guarda 4 minutos.
+function estacion(codigo) {
+  if (!/^[A-Z]{5}\d{13}[A-Z]$/.test(codigo)) return { error: 'estacion-desconocida' };
+  const cache = CacheService.getScriptCache();
+  const clave = 'estacion:' + codigo;
+  const guardado = cache.get(clave);
+  if (guardado) return JSON.parse(guardado);
+
+  const res = UrlFetchApp.fetch('https://www.meteoclimatic.net/feed/xml/' + codigo, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return { error: 'meteoclimatic-' + res.getResponseCode() };
+  const xml = res.getContentText();
+  const dentro = (etiqueta, txt) => {
+    const m = new RegExp('<' + etiqueta + '\\b[^>]*>([\\s\\S]*?)</' + etiqueta + '>', 'i').exec(txt || '');
+    return m ? m[1].replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '').trim() : '';
+  };
+  const temperatura = parseFloat(dentro('now', dentro('temperature', xml)).replace(',', '.'));
+  const fecha = dentro('pubDate', xml);
+  const medido = fechaEstacion(fecha);
+  const resultado = {
+    estacion: codigo,
+    nombre: dentro('location', xml),
+    temperatura: isFinite(temperatura) ? temperatura : null,
+    medido: medido ? medido.toISOString() : null,
+    fecha: fecha,
+    actualizado: new Date().toISOString(),
+  };
+  cache.put(clave, JSON.stringify(resultado), 240);
+  return resultado;
+}
+
+// "Tue, 15 Dec 2026 10:33:00 +0000" (o "15-12-2026 10:33 UTC", como en su web).
+function fechaEstacion(txt) {
+  const d = new Date(txt);
+  if (txt && !isNaN(d.getTime())) return d;
+  const m = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})\D+(\d{1,2}):(\d{2})/.exec(txt || '');
+  return m ? new Date(Date.UTC(+m[3], +m[2] - 1, +m[1], +m[4], +m[5])) : null;
+}
+
+// Para probar desde el editor (Ejecutar › probarEstacion): enseña el feed y lo que devolvería la pared.
+function probarEstacion() {
+  const codigo = 'ESPVA4600000046021B';
+  const res = UrlFetchApp.fetch('https://www.meteoclimatic.net/feed/xml/' + codigo, { muteHttpExceptions: true });
+  Logger.log(res.getResponseCode() + ' ' + res.getContentText().slice(0, 1500));
+  CacheService.getScriptCache().remove('estacion:' + codigo);
+  Logger.log(JSON.stringify(estacion(codigo)));
 }
 
 /* ---------- Listas "Compra" y "Pared" (Google Tasks) ---------- */

@@ -22,6 +22,7 @@ import { createV5 } from './v5.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 import { xmasOn, staysAwake, XMAS_KEY } from './xmas.js';
+import { STATION_EVERY, nearStation, fetchStation, loadCachedStation, withStation } from './station.js';
 
 const $ = (id) => document.getElementById(id);
 const WEATHER_EVERY = 15 * 60000;
@@ -72,6 +73,7 @@ const state = {
   radar: { frames: loadFrames(), summary: null, error: null, at: 0, stop: null, force: false },
   agenda: { events: [], at: null, error: false },
   warnings: { json: null, error: null },
+  station: loadCachedStation(), // the thermometer near home (Meteoclimatic), for the big temperature
   cards: [],
   cardIndex: 0,
   cardTimer: null,
@@ -107,6 +109,7 @@ function applyAmbient() {
   document.body.classList.toggle('twilight', scene.name === 'atardecer' || scene.name === 'amanecer');
 }
 window.wallDebug = {
+  station: () => ({ station: state.station, measured: !!state.forecast?.current?.measured, model: state.forecast?.current?.model ?? null }),
   strike: () => ambient.strike(),
   lastBolt: () => ambient.lastBolt(),
   cards: () => state.cards.map((c) => c.id),
@@ -159,7 +162,7 @@ function renderWeather() {
     }
     return;
   }
-  const c = f.current;
+  const c = withStation(f.current, nearStation(state.settings.place) ? state.station : null, t);
   $('temp').textContent = `${c.temp}°`;
   $('cond').textContent = weatherText(c.code);
   $('nowIcon').innerHTML = icon(weatherKind(c.code, c.isDay));
@@ -345,6 +348,19 @@ async function refreshWarnings() {
   }
   renderWarnings();
   buildCards();
+}
+
+/** The temperature measured near home, every 5 minutes (through the Google script); the model's stays if it fails. */
+async function refreshStation() {
+  const url = state.settings.calendarUrl;
+  if (!url || !nearStation(state.settings.place)) return;
+  try {
+    const s = await fetchStation(url);
+    if (s) state.station = s;
+  } catch (e) {
+    console.warn('Station unavailable', e);
+  }
+  if (state.forecast) { renderWeather(); buildCards(); }
 }
 
 /* ---------- agenda ---------- */
@@ -1123,6 +1139,7 @@ function start() {
   document.addEventListener('pointerdown', () => { if (Date.now() - agendaTriedAt > AGENDA_ON_TOUCH) safe(refreshAgenda); }, true);
   setInterval(() => safe(refreshRadar), RADAR_EVERY);
   setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
+  setInterval(() => safe(refreshStation), STATION_EVERY);
   setInterval(() => { if (state.forecast) safe(renderWeather); safe(renderAgenda); }, 60000); // rain sentence and agenda move with time
   setInterval(checkVersion, 5 * 60000);
   setTimeout(checkVersion, 15000);
@@ -1142,7 +1159,7 @@ function start() {
     state.radar.summary = radarSummary(state.radar.frames, state.settings.place);
   });
   for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
-    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshRadar, setupPhotos, keepAwake,
+    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshStation, refreshRadar, setupPhotos, keepAwake,
     () => v2?.start()]) safe(step);
   window.wallStarted = true;
   markReadyWhenShown();

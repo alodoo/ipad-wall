@@ -31,7 +31,7 @@ def main():
         browser = p.chromium.launch()
 
         def open_page(when, layout='?layout=v5', warnings=False, viewport=(1080, 810), path='app.html', music=True,
-                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False, calm=False, setup=None):
+                      empty_agenda=False, empty_lists=False, code=2, rain_in_min=None, speech=None, cards=None, calls=None, prices_tomorrow=False, calm=False, setup=None, station=None):
             ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=2,
                                       timezone_id='Europe/Madrid', locale='es-ES', has_touch=True)
             page = ctx.new_page()
@@ -94,6 +94,8 @@ def main():
                         if calls is not None:
                             calls.append(url.split('?', 1)[1])
                         return route.fulfill(status=200, content_type='application/json', body=json.dumps(body), headers={'access-control-allow-origin': '*'})
+                if station is not None and 'estacion=' in url:  # the thermometer near home (Meteoclimatic, through the script)
+                    return route.fulfill(status=200, content_type='application/json', body=json.dumps(station), headers={'access-control-allow-origin': '*'})
                 if not warnings and 'avisos=' in route.request.url:
                     return route.fulfill(status=200, content_type='application/json', body=json.dumps({'avisos': []}),
                                          headers={'access-control-allow-origin': '*'})
@@ -434,6 +436,16 @@ def main():
         page.wait_for_timeout(4000)
         r['try_off'] = page.frames[-1].evaluate("document.getElementById('v5').hidden && getComputedStyle(document.getElementById('v3')).display !== 'none'")
         ctx.close()
+        # the big temperature: the station's while its reading is under 30 minutes old, the model's otherwise
+        r['station'] = {}
+        for name, mins in (('fresh', 8), ('stale', 50)):
+            st = {'estacion': 'ESPVA4600000046021B', 'nombre': 'Valencia - Caravaca', 'temperatura': 31.4,
+                  'medido': (moments['morning'] - dt.timedelta(minutes=mins)).astimezone(dt.timezone.utc).isoformat()}
+            ctx, page = open_page(moments['morning'], station=st)
+            page.wait_for_timeout(1500)
+            r['station'][name] = page.evaluate("() => ({ big: document.querySelector('#v5Now b')?.textContent ?? null, dbg: window.wallDebug.station() })")
+            ctx.close()
+
         browser.close()
     srv.shutdown()
 
@@ -442,6 +454,8 @@ def main():
     print('errors:', errors)
 
     checks = [
+        r['station']['fresh']['big'] == '31°' and r['station']['fresh']['dbg']['measured'] is True,
+        r['station']['stale']['big'] != '31°' and r['station']['stale']['dbg']['measured'] is False and r['station']['stale']['big'] == f"{r['station']['stale']['dbg']['model']['temp']}°",
         r['morning']['shown'] and not r['morning']['v3'] and not r['morning']['dark'],
         r['morning']['clock'] == '09:48' and r['morning']['clockSize'] >= 120 and r['morning']['temp'] >= 80,
         'Sal' in (r['morning']['action'] or '') and 'tone-soon' in r['morning']['actionCls'],

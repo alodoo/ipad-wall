@@ -6837,6 +6837,59 @@ void main() {
   }
   var isScriptUrl = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(\?.*)?$/.test(String(u).trim());
 
+  // js/station.js
+  var STATION = { code: "ESPVA4600000046021B", name: "Valencia - Caravaca", lat: 39.4667, lon: -0.35 };
+  var STATION_EVERY = 5 * 6e4;
+  var STATION_MAX_AGE = 30 * 6e4;
+  var NEAR_KM = 15;
+  var KEY6 = "ipad-wall:estacion";
+  function nearStation(place, st = STATION) {
+    if (!place || place.lat == null || place.lon == null) return false;
+    const rad = Math.PI / 180;
+    const dLat = (place.lat - st.lat) * rad, dLon = (place.lon - st.lon) * rad;
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(st.lat * rad) * Math.cos(place.lat * rad) * Math.sin(dLon / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(a)) <= NEAR_KM;
+  }
+  function parseStation(json) {
+    if (!json || json.temperatura == null || json.temperatura === "" || !json.medido) return null;
+    const temp = Number(json.temperatura);
+    const at = new Date(json.medido);
+    if (!Number.isFinite(temp) || temp < -30 || temp > 55 || Number.isNaN(at.getTime())) return null;
+    return { temp, at, name: json.nombre || "" };
+  }
+  function freshStation(s, now2) {
+    if (!(s == null ? void 0 : s.at)) return null;
+    const age = now2.getTime() - new Date(s.at).getTime();
+    return age <= STATION_MAX_AGE && age >= -5 * 6e4 ? s : null;
+  }
+  function withStation(current, s, now2) {
+    var _a2;
+    if (!current) return current;
+    const model = (_a2 = current.model) != null ? _a2 : { temp: current.temp, feels: current.feels };
+    const f = model.temp == null ? null : freshStation(s, now2);
+    const temp = f ? Math.round(f.temp) : model.temp;
+    const feels = model.feels == null ? model.feels : model.feels + (temp - model.temp);
+    return Object.assign(current, { model, temp, feels, measured: !!f });
+  }
+  async function fetchStation(scriptUrl, code = STATION.code) {
+    const res = await fetch(`${scriptUrl}${scriptUrl.includes("?") ? "&" : "?"}estacion=${encodeURIComponent(code)}`, { cache: "no-store", redirect: "follow" });
+    if (!res.ok) throw new Error(`Estaci\xF3n ${res.status}`);
+    const s = parseStation(await res.json());
+    if (s) try {
+      localStorage.setItem(KEY6, JSON.stringify(s));
+    } catch {
+    }
+    return s;
+  }
+  function loadCachedStation() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY6) || "null");
+      return s ? { ...s, at: new Date(s.at) } : null;
+    } catch {
+      return null;
+    }
+  }
+
   // js/app.js
   var $ = (id) => document.getElementById(id);
   var WEATHER_EVERY = 15 * 6e4;
@@ -6886,6 +6939,8 @@ void main() {
     radar: { frames: loadFrames(), summary: null, error: null, at: 0, stop: null, force: false },
     agenda: { events: [], at: null, error: false },
     warnings: { json: null, error: null },
+    station: loadCachedStation(),
+    // the thermometer near home (Meteoclimatic), for the big temperature
     cards: [],
     cardIndex: 0,
     cardTimer: null,
@@ -6925,6 +6980,10 @@ void main() {
     document.body.classList.toggle("twilight", scene.name === "atardecer" || scene.name === "amanecer");
   }
   window.wallDebug = {
+    station: () => {
+      var _a2, _b2, _c, _d, _e;
+      return { station: state.station, measured: !!((_b2 = (_a2 = state.forecast) == null ? void 0 : _a2.current) == null ? void 0 : _b2.measured), model: (_e = (_d = (_c = state.forecast) == null ? void 0 : _c.current) == null ? void 0 : _d.model) != null ? _e : null };
+    },
     strike: () => ambient.strike(),
     lastBolt: () => ambient.lastBolt(),
     cards: () => state.cards.map((c) => c.id),
@@ -6983,7 +7042,7 @@ void main() {
       }
       return;
     }
-    const c = f.current;
+    const c = withStation(f.current, nearStation(state.settings.place) ? state.station : null, t);
     $("temp").textContent = `${c.temp}\xB0`;
     $("cond").textContent = weatherText(c.code);
     $("nowIcon").innerHTML = icon(weatherKind(c.code, c.isDay));
@@ -7183,6 +7242,20 @@ void main() {
     }
     renderWarnings();
     buildCards();
+  }
+  async function refreshStation() {
+    const url = state.settings.calendarUrl;
+    if (!url || !nearStation(state.settings.place)) return;
+    try {
+      const s = await fetchStation(url);
+      if (s) state.station = s;
+    } catch (e) {
+      console.warn("Station unavailable", e);
+    }
+    if (state.forecast) {
+      renderWeather();
+      buildCards();
+    }
   }
   function agendaHtml(t, max) {
     const v = agendaView(v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events, t, max);
@@ -7973,6 +8046,7 @@ void main() {
     }, true);
     setInterval(() => safe(refreshRadar), RADAR_EVERY);
     setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
+    setInterval(() => safe(refreshStation), STATION_EVERY);
     setInterval(() => {
       if (state.forecast) safe(renderWeather);
       safe(renderAgenda);
@@ -8007,6 +8081,7 @@ void main() {
       refreshExtras,
       refreshAgenda,
       refreshWarnings,
+      refreshStation,
       refreshRadar,
       setupPhotos,
       keepAwake,
