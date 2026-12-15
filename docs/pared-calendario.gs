@@ -247,13 +247,14 @@ function estacion(codigo) {
 
   const res = UrlFetchApp.fetch('https://www.meteoclimatic.net/feed/xml/' + codigo, { muteHttpExceptions: true });
   if (res.getResponseCode() !== 200) return { error: 'meteoclimatic-' + res.getResponseCode() };
-  const xml = res.getContentText();
+  let xml;
+  try { xml = res.getContentText('ISO-8859-15'); } catch (err) { xml = res.getContentText(); } // el feed viene en ISO-8859-15
   const dentro = (etiqueta, txt) => {
     const m = new RegExp('<' + etiqueta + '\\b[^>]*>([\\s\\S]*?)</' + etiqueta + '>', 'i').exec(txt || '');
     return m ? m[1].replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, '').trim() : '';
   };
   const temperatura = parseFloat(dentro('now', dentro('temperature', xml)).replace(',', '.'));
-  const fecha = dentro('pubDate', xml);
+  const fecha = dentro('pubDate', dentro('station', xml)); // la de la estación (la primera es la del feed, la hora de la consulta)
   const medido = fechaEstacion(fecha);
   const resultado = {
     estacion: codigo,
