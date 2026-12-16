@@ -35,7 +35,8 @@ try { localStorage.setItem('ipad-wall:prueba', 'v5'); } catch (e) { /* private m
 function viewport() {
   const w = window.innerWidth, h = window.innerHeight;
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-  return { w, h, min: Math.min(w, h), max: Math.max(w, h), rem };
+  const k = window.__tvScale || 1; // the size chosen in tv/index.html: every px of the wall times this
+  return { w, h, min: Math.min(w, h), max: Math.max(w, h), rem, k };
 }
 function setMath() {
   const V = viewport();

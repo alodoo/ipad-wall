@@ -38,7 +38,16 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="icon" href="icons/icon-192.png">
-    <link rel="stylesheet" href="tv/app.css?v=2a3b218-mxoldl78">
+    <script>
+  // size for the TV: ?t=130|140|150 in the address, remembered on this TV (the wall's own reloads drop the address)
+  (function () {
+    var sizes = ["130","140","150"], t = '140', m = /[?&]t=(\d+)/.exec(location.search);
+    try { if (m && sizes.indexOf(m[1]) >= 0) localStorage.setItem('ipad-wall:tv-size', m[1]); t = localStorage.getItem('ipad-wall:tv-size') || t; } catch (e) {}
+    if (sizes.indexOf(t) < 0) t = '140';
+    window.__tvScale = t / 100;
+    document.write('<link rel="stylesheet" href="tv/app-' + t + '.css?v=2a3b218-mxoldl78">');
+  })();
+  </script>
 </head>
 <body>
   <div class="bg" aria-hidden="true">

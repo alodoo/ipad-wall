@@ -34,7 +34,8 @@ Tiene un botón **Apuntar** para decir recordatorios, compra o notas
 **En la tele** (prueba, desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo
 2020, su motor es un Chrome 69). Se abre en `…/tv/`. Se genera desde el mismo código con `npm install` y
 `npm run tv` (no edites `tv/` a mano; vuelve a generarlo antes de cada push si cambias la pared). Abajo a la
-derecha sale una línea de prueba con lo que tarda en arrancar, la fluidez (fps) y los errores.
+derecha sale una línea de prueba con lo que tarda en arrancar, la fluidez (fps) y los errores. Todo va más grande
+que en el iPad (×1,4); con `?t=130`, `?t=140` o `?t=150` en la dirección se elige otro tamaño y la tele lo recuerda.
 
 ## Cómo funciona
 

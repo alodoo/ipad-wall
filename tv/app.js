@@ -2,46 +2,46 @@
 (() => {
   // node_modules/.tv-build/math.gen.js
   var MATH = [
-    ["--tv0", (V) => Math.min(56, Math.max(28, 5.2 * V.min / 100)), "px"],
-    ["--tv1", (V) => Math.min(40, Math.max(24, 4.4 * V.h / 100)), "px"],
-    ["--tv2", (V) => Math.min(30, Math.max(18, 3.4 * V.h / 100)), "px"],
-    ["--tv3", (V) => Math.min(420, Math.max(330, 37 * V.w / 100)), "px"],
-    ["--tv4", (V) => Math.min(20, Math.max(10, 1.9 * V.h / 100)), "px"],
-    ["--tv5", (V) => Math.min(14, Math.max(8, 1.5 * V.h / 100)), "px"],
-    ["--tv6", (V) => Math.min(26, Math.max(20, 3 * V.h / 100)), "px"],
+    ["--tv0", (V) => Math.min(56 * V.k, Math.max(28 * V.k, 5.2 * V.min / 100)), "px"],
+    ["--tv1", (V) => Math.min(40 * V.k, Math.max(24 * V.k, 4.4 * V.h / 100)), "px"],
+    ["--tv2", (V) => Math.min(30 * V.k, Math.max(18 * V.k, 3.4 * V.h / 100)), "px"],
+    ["--tv3", (V) => Math.min(420 * V.k, Math.max(330 * V.k, 37 * V.w / 100)), "px"],
+    ["--tv4", (V) => Math.min(20 * V.k, Math.max(10 * V.k, 1.9 * V.h / 100)), "px"],
+    ["--tv5", (V) => Math.min(14 * V.k, Math.max(8 * V.k, 1.5 * V.h / 100)), "px"],
+    ["--tv6", (V) => Math.min(26 * V.k, Math.max(20 * V.k, 3 * V.h / 100)), "px"],
     ["--tv7", (V) => Math.min(27 * V.h / 100, 20.5 * V.w / 100), "px"],
     ["--tv8", (V) => Math.min(3.2 * V.h / 100, 2.6 * V.w / 100), "px"],
     ["--tv9", (V) => Math.min(10.5 * V.h / 100, 9 * V.w / 100), "px"],
-    ["--tv10", (V) => Math.min(34, Math.max(24, 4 * V.h / 100)), "px"],
-    ["--tv11", (V) => Math.min(28, Math.max(21, 3.3 * V.h / 100)), "px"],
-    ["--tv12", (V) => Math.min(21, Math.max(17, 2.5 * V.h / 100)), "px"],
-    ["--tv13", (V) => Math.min(22, Math.max(18, 2.7 * V.h / 100)), "px"],
-    ["--tv14", (V) => Math.min(19, Math.max(16, 2.3 * V.h / 100)), "px"],
-    ["--tv15", (V) => Math.min(20, Math.max(17, 2.5 * V.h / 100)), "px"],
-    ["--tv16", (V) => Math.min(32, Math.max(26, 4 * V.h / 100)), "px"],
-    ["--tv17", (V) => Math.min(18, Math.max(15, 2.2 * V.h / 100)), "px"],
-    ["--tv18", (V) => Math.min(24, Math.max(19, 2.9 * V.h / 100)), "px"],
-    ["--tv19", (V) => Math.min(44, Math.max(20, 4 * V.w / 100)), "px"],
-    ["--tv20", (V) => Math.min(19, Math.max(16, 2.4 * V.h / 100)), "px"],
-    ["--tv21", (V) => Math.min(58, Math.max(44, 7.2 * V.h / 100)), "px"],
-    ["--tv22", (V) => Math.min(50, Math.max(36, 6 * V.h / 100)), "px"],
-    ["--tv23", (V) => Math.min(33, Math.max(24, 4 * V.h / 100)), "px"],
+    ["--tv10", (V) => Math.min(34 * V.k, Math.max(24 * V.k, 4 * V.h / 100)), "px"],
+    ["--tv11", (V) => Math.min(28 * V.k, Math.max(21 * V.k, 3.3 * V.h / 100)), "px"],
+    ["--tv12", (V) => Math.min(21 * V.k, Math.max(17 * V.k, 2.5 * V.h / 100)), "px"],
+    ["--tv13", (V) => Math.min(22 * V.k, Math.max(18 * V.k, 2.7 * V.h / 100)), "px"],
+    ["--tv14", (V) => Math.min(19 * V.k, Math.max(16 * V.k, 2.3 * V.h / 100)), "px"],
+    ["--tv15", (V) => Math.min(20 * V.k, Math.max(17 * V.k, 2.5 * V.h / 100)), "px"],
+    ["--tv16", (V) => Math.min(32 * V.k, Math.max(26 * V.k, 4 * V.h / 100)), "px"],
+    ["--tv17", (V) => Math.min(18 * V.k, Math.max(15 * V.k, 2.2 * V.h / 100)), "px"],
+    ["--tv18", (V) => Math.min(24 * V.k, Math.max(19 * V.k, 2.9 * V.h / 100)), "px"],
+    ["--tv19", (V) => Math.min(44 * V.k, Math.max(20 * V.k, 4 * V.w / 100)), "px"],
+    ["--tv20", (V) => Math.min(19 * V.k, Math.max(16 * V.k, 2.4 * V.h / 100)), "px"],
+    ["--tv21", (V) => Math.min(58 * V.k, Math.max(44 * V.k, 7.2 * V.h / 100)), "px"],
+    ["--tv22", (V) => Math.min(50 * V.k, Math.max(36 * V.k, 6 * V.h / 100)), "px"],
+    ["--tv23", (V) => Math.min(33 * V.k, Math.max(24 * V.k, 4 * V.h / 100)), "px"],
     ["--tv24", (V) => Math.min(74 * V.h / 100, 50 * V.w / 100), "px"],
-    ["--tv25", (V) => Math.min(28, Math.max(16, 3 * V.h / 100)), "px"],
-    ["--tv26", (V) => Math.min(38, Math.max(18, 3.6 * V.h / 100)), "px"],
+    ["--tv25", (V) => Math.min(28 * V.k, Math.max(16 * V.k, 3 * V.h / 100)), "px"],
+    ["--tv26", (V) => Math.min(38 * V.k, Math.max(18 * V.k, 3.6 * V.h / 100)), "px"],
     ["--tv27", (V) => Math.min(84 * V.w / 100, 52 * V.h / 100), "px"],
-    ["--tv28", (V) => Math.min(480), "px"],
+    ["--tv28", (V) => Math.min(480 * V.k), "px"],
     ["--tv29", (V) => Math.min(16.5 * V.h / 100, 13.5 * V.w / 100), "px"],
-    ["--tv30", (V) => Math.min(440, Math.max(330, 38 * V.w / 100)), "px"],
-    ["--tv31", (V) => Math.min(20, Math.max(17, 2.4 * V.h / 100)), "px"],
-    ["--tv32", (V) => Math.min(18, Math.max(15, 2.1 * V.h / 100)), "px"],
-    ["--tv33", (V) => Math.min(34, Math.max(26, 4.2 * V.h / 100)), "px"],
-    ["--tv34", (V) => Math.min(21, Math.max(18, 2.6 * V.h / 100)), "px"],
-    ["--tv35", (V) => Math.min(22, Math.max(18, 2.6 * V.h / 100)), "px"],
-    ["--tv36", (V) => Math.min(18, Math.max(17, 2.4 * V.h / 100)), "px"],
-    ["--tv37", (V) => Math.min(21, Math.max(19, 2.8 * V.h / 100)), "px"],
-    ["--tv38", (V) => Math.min(12, Math.max(8, 1.4 * V.h / 100)), "px"],
-    ["--tv39", (V) => Math.min(16, Math.max(14, 1.9 * V.h / 100)), "px"]
+    ["--tv30", (V) => Math.min(440 * V.k, Math.max(330 * V.k, 38 * V.w / 100)), "px"],
+    ["--tv31", (V) => Math.min(20 * V.k, Math.max(17 * V.k, 2.4 * V.h / 100)), "px"],
+    ["--tv32", (V) => Math.min(18 * V.k, Math.max(15 * V.k, 2.1 * V.h / 100)), "px"],
+    ["--tv33", (V) => Math.min(34 * V.k, Math.max(26 * V.k, 4.2 * V.h / 100)), "px"],
+    ["--tv34", (V) => Math.min(21 * V.k, Math.max(18 * V.k, 2.6 * V.h / 100)), "px"],
+    ["--tv35", (V) => Math.min(22 * V.k, Math.max(18 * V.k, 2.6 * V.h / 100)), "px"],
+    ["--tv36", (V) => Math.min(18 * V.k, Math.max(17 * V.k, 2.4 * V.h / 100)), "px"],
+    ["--tv37", (V) => Math.min(21 * V.k, Math.max(19 * V.k, 2.8 * V.h / 100)), "px"],
+    ["--tv38", (V) => Math.min(12 * V.k, Math.max(8 * V.k, 1.4 * V.h / 100)), "px"],
+    ["--tv39", (V) => Math.min(16 * V.k, Math.max(14 * V.k, 1.9 * V.h / 100)), "px"]
   ];
   var AUTO_MARGINS = [".settings", ".v5-action .v5-action-end", ".v5-form-foot"];
   var ASPECTS = [["#v5Sea .boat-art", 1.6666666666666667], [".v5-mu-art", 1]];
@@ -76,7 +76,8 @@
   function viewport() {
     const w = window.innerWidth, h = window.innerHeight;
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    return { w, h, min: Math.min(w, h), max: Math.max(w, h), rem };
+    const k = window.__tvScale || 1;
+    return { w, h, min: Math.min(w, h), max: Math.max(w, h), rem, k };
   }
   function setMath() {
     const V = viewport();
@@ -5649,7 +5650,7 @@ void main() {
       el.innerHTML = `${ti((_a3 = ACTION_ICON[action.icon]) != null ? _a3 : "alert-triangle", "v5-action-icon")}<span class="v5-action-text">${esc3(action.text)}</span>${right}`;
       const text = el.querySelector(".v5-action-text");
       el.classList.remove("wrap");
-      for (let size = 30; size >= 24; size -= 2) {
+      for (let size = 30 * window.__tvScale; size >= 24 * window.__tvScale; size -= 2 * window.__tvScale) {
         text.style.fontSize = `${size}px`;
         if (text.scrollWidth <= text.clientWidth + 1) return;
       }

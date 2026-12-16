@@ -10,6 +10,13 @@ import * as esbuild from 'esbuild';
 import postcss from 'postcss';
 
 const OUT = 'tv';
+// The wall is drawn for the iPad (1080×810). The TV is 1920×1080 seen from the sofa, so every size in px is made
+// this much bigger: the same as drawing it on a 1280×720 screen and blowing that up to fill the 55".
+// Sizes to choose from on the TV with ?t=130, 140 or 150 in the address (remembered); 140 unless chosen.
+const SIZES = [130, 140, 150];
+const DEFAULT_SIZE = 140;
+let SCALE = 1;
+const scalePx = (v) => v.replace(/(-?(?:\d+\.?\d*|\.\d+))px\b/g, (m, n) => `${Math.round(parseFloat(n) * SCALE * 100) / 100}px`);
 const TMP = join('node_modules', '.tv-build');
 mkdirSync(OUT, { recursive: true });
 rmSync(TMP, { recursive: true, force: true });
@@ -71,7 +78,7 @@ function compile(expr) {
     if (t.t === 'num') {
       const u = t.u;
       if (u === '') return { js: String(t.n), unitless: true };
-      if (u === 'px') return { js: String(t.n), unitless: false };
+      if (u === 'px') return { js: `(${t.n}*V.k)`, unitless: false }; // sizes: scaled on the TV
       if (u === 'vw') return { js: `(${t.n}*V.w/100)`, unitless: false };
       if (u === 'vh') return { js: `(${t.n}*V.h/100)`, unitless: false };
       if (u === 'vmin') return { js: `(${t.n}*V.min/100)`, unitless: false };
@@ -156,8 +163,11 @@ const gapsToVars = {
   },
   Declaration(decl) {
     if (decl.__tv) return;
+    decl.__tv = true; // postcss visits a changed declaration again: scale it once
     let value = decl.value;
+    // clamp()/min()/max() first, unscaled (the runtime scales their px), then every other px
     if (/(^|[^a-zA-Z0-9_-])(clamp|min|max)\(/.test(value)) value = lowerMath(value);
+    value = scalePx(value);
     const prop = decl.prop.toLowerCase();
     if (prop.startsWith('margin') && /\bauto\b/.test(value) && decl.parent?.type === 'rule') {
       for (const sel of postcss.list.comma(decl.parent.selector)) autoMargins.add(sel);
@@ -194,10 +204,15 @@ const gapsToVars = {
 };
 
 const cssIn = readFileSync('css/app.css', 'utf8');
-const cssOut = await postcss([gapsToVars]).process(cssIn, { from: 'css/app.css', to: `${OUT}/app.css` });
-// custom properties inherit: reset the gap ones on every element so only the element that declares a gap has one
-const css = `/* built by tools/build-tv.mjs from css/app.css — do not edit */\n*{--tvgap-r:initial;--tvgap-c:initial}\n${cssOut.css}`;
-writeFileSync(join(OUT, 'app.css'), css);
+for (const size of SIZES) {
+  SCALE = size / 100;
+  math.length = 0; seen.clear(); autoMargins.clear(); aspects.length = 0; // the same for every size but the px
+  const cssOut = await postcss([gapsToVars]).process(cssIn, { from: 'css/app.css', to: `${OUT}/app-${size}.css` });
+  // custom properties inherit: reset the gap ones on every element so only the element that declares a gap has one
+  const css = `/* built by tools/build-tv.mjs from css/app.css, sizes ×${SCALE} — do not edit */\n*{--tvgap-r:initial;--tvgap-c:initial}\n${cssOut.css}`;
+  writeFileSync(join(OUT, `app-${size}.css`), css);
+}
+rmSync(join(OUT, 'app.css'), { force: true });
 
 /* ---------- JS ---------- */
 writeFileSync(join(TMP, 'math.gen.js'), `export const MATH = [\n${math.map(([n, js, u]) => `  [${JSON.stringify(n)}, (V) => ${js}, ${JSON.stringify(u)}],`).join('\n')}\n];\n`
@@ -214,6 +229,22 @@ const result = await esbuild.build({
   legalComments: 'none',
   banner: { js: '/* built by tools/build-tv.mjs from js/ — do not edit */' },
   logLevel: 'warning',
+  plugins: [{
+    name: 'tv-sizes',
+    setup(b) {
+      // font sizes Vistazo sets from code, scaled like the CSS
+      const swaps = [['v5.js', 'for (let size = 30; size >= 24; size -= 2) {', 'for (let size = 30 * window.__tvScale; size >= 24 * window.__tvScale; size -= 2 * window.__tvScale) {']];
+      b.onLoad({ filter: /[\\/]js[\\/]v5\.js$/ }, (args) => {
+        let code = readFileSync(args.path, 'utf8');
+        for (const [file, from, to] of swaps) {
+          if (!args.path.endsWith(file)) continue;
+          if (!code.includes(from)) console.warn(`tv: ${file} no longer has "${from}": check its size for the TV`);
+          code = code.replace(from, to);
+        }
+        return { contents: code, loader: 'js' };
+      });
+    },
+  }],
 });
 if (result.errors.length) process.exit(1);
 
@@ -222,11 +253,20 @@ const html = readFileSync('app.html', 'utf8');
 const version = (html.match(/<meta name="app-version" content="([^"]*)">/) || [])[1] || 'dev';
 let tv = html
   .replace('<head>', '<head>\n  <base href="../">')
-  .replace(/<!-- stamp -->[\s\S]*?<!-- \/stamp -->/, `<link rel="stylesheet" href="tv/app.css?v=${version}">`)
+  .replace(/<!-- stamp -->[\s\S]*?<!-- \/stamp -->/, `<script>
+  // size for the TV: ?t=${SIZES.join('|')} in the address, remembered on this TV (the wall's own reloads drop the address)
+  (function () {
+    var sizes = ${JSON.stringify(SIZES.map(String))}, t = '${DEFAULT_SIZE}', m = /[?&]t=(\\d+)/.exec(location.search);
+    try { if (m && sizes.indexOf(m[1]) >= 0) localStorage.setItem('ipad-wall:tv-size', m[1]); t = localStorage.getItem('ipad-wall:tv-size') || t; } catch (e) {}
+    if (sizes.indexOf(t) < 0) t = '${DEFAULT_SIZE}';
+    window.__tvScale = t / 100;
+    document.write('<link rel="stylesheet" href="tv/app-' + t + '.css?v=${version}">');
+  })();
+  </script>`)
   .replace(/<script type="module" src="js\/app\.js[^"]*"><\/script>/, `<script src="tv/app.js?v=${version}"></script>`)
   .replace(/<link rel="preload"[^>]*>\n?/, '');
 if (tv.includes('type="module"') || tv.includes('importmap')) throw new Error('module script left in tv/index.html');
 tv = tv.replace('<!doctype html>', '<!doctype html>\n<!-- built by tools/build-tv.mjs from app.html — do not edit -->');
 writeFileSync(join(OUT, 'index.html'), tv);
 rmSync(TMP, { recursive: true, force: true });
-console.log(`tv/ built for Chrome 69 · version ${version} · ${math.length} CSS math values`);
+console.log(`tv/ built for Chrome 69 · version ${version} · sizes ${SIZES.join(', ')} (default ${DEFAULT_SIZE}) · ${math.length} CSS math values`);
