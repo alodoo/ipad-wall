@@ -7434,7 +7434,8 @@ void main() {
   }
   function renderNight() {
     const t = now();
-    const { on, from, to, dim } = state.settings.night;
+    const { from, to, dim } = state.settings.night;
+    const on = state.settings.night.on && !window.__tvScale;
     const awake = Date.now() <= state.wakeUntil;
     const newYear = LAYOUT_V5 && xmasOn() && staysAwake(t);
     const dark = on && isNight(t, from, to) && !awake && !newYear;

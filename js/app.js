@@ -556,7 +556,9 @@ function unlockNight(kind) {
 
 function renderNight() {
   const t = now();
-  const { on, from, to, dim } = state.settings.night;
+  const { from, to, dim } = state.settings.night;
+  // On the TV (tv/ sets window.__tvScale) there is no night screen: the TV is switched off at night, not left on
+  const on = state.settings.night.on && !window.__tvScale;
   const awake = Date.now() <= state.wakeUntil;
   // New Year's Eve (with the Christmas decorations on): awake from 23:00 to 00:30 for the countdown and the fireworks
   const newYear = LAYOUT_V5 && xmasOn() && staysAwake(t);
