@@ -3,7 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { board, backdrop, inText, power, shortPlace, stretches, warnWhen } from '../js/board.js';
 import { tripFor, WALK_MAX_MIN } from '../js/travel.js';
-import { createLights, parseLights } from '../js/lights.js';
+import { createLights, parseLights, shortNames } from '../js/lights.js';
+import { keys, lights } from '../js/boarddraw.js';
+import { geometry } from '../js/boardlayout.js';
 
 const at = (day, h, m = 0) => new Date(2026, 11, day, h, m);
 const ev = (title, start, end, more = {}) => ({ title, start, end, allDay: false, place: '', color: '#33b679', ...more });
@@ -126,12 +128,36 @@ test('lights: what the script says, and the key that changes', () => {
   assert.equal(parseLights({ error: 'sin-casa' }), null);
   assert.equal(parseLights({ eventos: [] }), null); // the script as it was
   const list = parseLights({ luces: Array.from({ length: 7 }, (_, i) => ({ id: `light.l${i}`, nombre: `L${i}`, on: i === 0 })) });
-  assert.equal(list.length, 5);
+  assert.equal(list.length, 7); // as many as there are
   const key = (t, l = list, more = {}) => at0(t, { lights: { list: l, off: false }, ...more }).lights.action.label;
-  assert.equal(key(at(21, 16)), 'Apagar todo');
+  assert.equal(key(at(21, 16)), 'Apagar luces');
   assert.equal(key(at(21, 16), list.map((l) => ({ ...l, on: false }))), 'Me voy');
   assert.equal(key(at(21, 22, 30)), 'Buenas noches');
   assert.equal(key(at(21, 17, 35), list, { trip: trip() }), 'Me voy');
+});
+
+test('names: short, and never two the same', () => {
+  const n = (...l) => shortNames(l.map(([name, room]) => ({ name, room: room ?? null }))).map((x) => x.name);
+  assert.deepEqual(n(['Luz cocina', 'Cocina'], ['Techo habitación', 'Habitación'], ['Luces de navidad', 'Salón'], ['Tele', 'Salón'], ['mesita']), ['Cocina', 'Techo', 'Navidad', 'Tele', 'Mesita']);
+  assert.deepEqual(n(['Lámpara salón', 'Salón'], ['Lámpara habitación', 'Habitación']), ['Lámpara salón', 'Lámpara habitación']);
+  assert.deepEqual(n(['Luz', null], ['Luz del pasillo', null]), ['Luz', 'Pasillo']);
+});
+
+test('the TV and the plugs: the last key takes the TV when leaving or going to bed, never a plug', async () => {
+  const luces = [['light.a', 'luz', true], ['media_player.t', 'tele', true], ['switch.r', 'enchufe', true]].map(([id, tipo, on]) => ({ id, nombre: id.slice(-1), tipo, on }));
+  const x = at0(at(21, 22, 30), { lights: { list: parseLights({ luces }), off: false } }).lights;
+  assert.deepEqual([x.name, x.lit, x.action.id], ['Casa', 1, 'casa']);
+  assert.equal(at0(at(21, 16), { lights: { list: parseLights({ luces }), off: false } }).lights.action.id, 'todas');
+  const on = async (id) => { const l = createLights({ scriptUrl: () => 'https://x/exec', fetchJson: async (u) => (u.includes('luces=') ? { luces } : { ok: true }) }); await l.refresh(); await l.tap(id); return l.data().list.filter((y) => y.on).map((y) => y.kind); };
+  assert.deepEqual([await on('todas'), await on('casa')], [['tv', 'plug'], ['plug']]);
+});
+
+test('the round keys: as big as they fit, and what does not fit is counted', () => {
+  const g = geometry(1920, 1080), pad = geometry(1080, 810);
+  assert.deepEqual([keys(6, g, 508, 396).cols, keys(8, g, 508, 396).cols, keys(8, pad, 394, 300).cols], [3, 4, 4]);
+  assert.equal(keys(30, g, 508, 220), null);
+  const many = { lights: { list: Array.from({ length: 30 }, (_, i) => ({ id: `l${i}`, name: `L${i}`, kind: 'light', on: false })), lit: 0, name: 'Luces', action: { id: 'casa', label: 'Me voy', short: 'Me voy', icon: 'door-exit' } } };
+  for (const h of [230, 300, 430]) { const html = lights(many, g, 508, h), shown = (html.match(/data-light="l/g) || []).length; assert.ok(html.includes(`y ${30 - shown} más`), `${h}: ${shown}`); }
 });
 
 test('a light shows at once, stays while Home Assistant catches up, and goes back if it says no', async () => {

@@ -71,7 +71,7 @@ def main():
                 'leave': wall(at(21, 17, 35), page, 'leave'), 'quiet': wall(at(21, 16, 20), page, 'quiet', script=dict(lit=())), 'walk': wall(at(22, 19, 10), page, 'walk'),
                 'night': wall(at(22, 22, 15), page, 'night'), 'sunday': wall(at(27, 11, 40), page, 'sunday', script=dict(compra=0, notas=0, lit=()), song=True),
                 'rain': wall(at(22, 10, 20), page, 'rain', weather=WET, script=dict(warnings=RAIN)), 'nolights': wall(at(21, 16, 20), page, 'nolights', script=dict(lights=False)),
-                'long': wall(at(21, 12, 10), page, 'long', script=dict(compra=11, notas=4)), 'old': wall(at(21, 17, 35), page, 'old', script=dict(old=True)),
+                'long': wall(at(21, 12, 10), page, 'long', script=dict(compra=11, notas=4)), 'house7': wall(at(21, 17, 35), page, 'house7', script=dict(house=7)), 'house30': wall(at(21, 16, 20), page, 'house30', script=dict(house=29)), 'old': wall(at(21, 17, 35), page, 'old', script=dict(old=True)),
                 'redwind': wall(at(21, 16, 20), page, 'redwind', script=dict(warnings=[warning(3, 1, at(21, 14), at(21, 23))])),
                 'short': wall(at(21, 17, 35), page, 'short', viewport=(1920, 960) if page == 'tv' else (1080, 740), script=dict(warnings=[warning(2, 10, at(22, 6), at(22, 12))])),
             }
@@ -135,20 +135,37 @@ def main():
         ctx.close()
 
         ctx, pg, s, r = wall(at(21, 16, 20), 'tv', close=False)
-        check('five lights and a key that changes', r['lights'] == ['Salón*', 'Lámpara*', 'Cocina', 'Comedor', 'Dormitorio', 'Apagar todo'], r['lights'])
+        check('five lights and a key that changes', r['lights'] == ['Salón*', 'Lámpara*', 'Cocina', 'Comedor', 'Dormitorio', 'Apagar luces'], r['lights'])
         pg.click('[data-light="light.cocina"]')
         pg.wait_for_timeout(250)
         check('one touch switches one on', 'Cocina*' in pg.evaluate(LOOK)['lights'] and any('luz=light.cocina&pon=on' in q for q in s.log), s.log[-3:])
         pg.wait_for_timeout(600)
-        pg.click('[data-light="all"]')
+        pg.click('[data-light="todas"]')
         pg.wait_for_timeout(900)
         lit = pg.evaluate(LOOK)['lights']
-        check('"Apagar todo" switches them all off', not any(x.endswith('*') for x in lit) and any('luz=todas&pon=off' in q for q in s.log) and lit[-1] == 'Me voy', lit)
+        check('"Apagar luces" switches them all off', not any(x.endswith('*') for x in lit) and any('luz=todas&pon=off' in q for q in s.log) and lit[-1] == 'Me voy', lit)
         s.lights_fail = True
         pg.click('[data-light="light.salon"]')
         pg.wait_for_timeout(1200)
         check('if the house does not answer, the light goes back', 'Salón' in pg.evaluate(LOOK)['lights'], pg.evaluate(LOOK)['lights'])
         ctx.close()
+
+        # his house: two lights in the bedroom, four elsewhere, the TV and two plugs
+        ctx, pg, s, r = wall(at(21, 16, 20), close=False, script=dict(house=9, lit=(0, 3, 6)))
+        check('everything in the house by itself, with short names', not r['bad'] and {'Mesita*', 'Techo', 'Cocina', 'Salón*', 'Lámpara', 'Navidad', 'Tele*', 'Subwoofer', 'Radiador', 'Apagar'} == set(r['lights']), [r['lights'], r['bad']])
+        pg.click('[data-light="media_player.salon_tele"]')
+        pg.wait_for_timeout(500)
+        check('one touch switches the TV off', 'Tele' in pg.evaluate(LOOK)['lights'] and any('luz=media_player.salon_tele&pon=off' in q for q in s.log), s.log[-3:])
+        pg.click('.lights h4')
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'v5-ipad-open-home.png'))
+        rooms = pg.evaluate("[...document.querySelectorAll('#v5Detail .v5-home section')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim())")
+        pg.click('#v5Detail [data-light="switch.radiador"]')
+        pg.wait_for_timeout(600)
+        check('the card opens room by room, and switches from there', [x.split(' ')[0] for x in rooms] == ['Habitación', 'Cocina', 'Salón'] and any('luz=switch.radiador&pon=on' in q for q in s.log), rooms)
+        ctx.close()
+        tv = wall(at(22, 22, 15), 'tv', shot='house', script=dict(house=9, lit=(0, 3, 6)))
+        check('on the TV itself, the TV is not one of them', not tv['bad'] and 'Tele*' not in tv['lights'] and 'Buenas noches' in tv['lights'], tv['lights'])
 
         # ---------- "Apuntar": spoken, understood, kept, undone; or typed ----------
         hear = lambda words: '''window.SpeechRecognition = class { start() { setTimeout(() => { const r = [{ 0: { transcript: %s }, isFinal: true, length: 1 }];

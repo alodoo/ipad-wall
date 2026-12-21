@@ -56,33 +56,44 @@ test('if the map cannot be drawn in blue, it is drawn as it comes; if not at all
   assert.deepEqual([none.mapa, none.min], [undefined, 12]);
 });
 
-const STATES = [{ entity_id: 'light.salon', state: 'on', attributes: { friendly_name: 'Luz salón' } }, { entity_id: 'light.cocina', state: 'off', attributes: { friendly_name: 'Cocina' } },
-  { entity_id: 'switch.enchufe', state: 'unavailable', attributes: {} }, { entity_id: 'lock.puerta', state: 'locked', attributes: {} }];
 const PROPS = { HA_URL: 'https://casa.example/', HA_TOKEN: 'secreta' };
-const house = (url) => (url.endsWith('/api/states') ? [200, STATES] : [200, []]);
+const T = (id, nombre, more = {}) => ({ id, nombre, estado: 'off', sala: null, aparato: id, clase: null, puede: 0, grupo: false, ...more });
+const HOUSE = [T('light.techo', 'Techo', { sala: 'Habitación', estado: 'on' }), T('light.salon', 'Luz salón', { sala: 'Salón' }), T('light.grupo', 'Habitación', { grupo: true }), T('light.salon_dnd', 'Enchufe DND'),
+  T('switch.navidad', 'Luces de navidad', { sala: 'Salón', clase: 'outlet' }), T('switch.subwoofer', 'Subwoofer', { sala: 'Salón', estado: 'unavailable' }), T('switch.techo_extra', 'Techo automático', { aparato: 'light.techo' }),
+  T('media_player.salon_tele', 'Tele', { sala: 'Salón', clase: 'tv', puede: 128 | 256 | 512, estado: 'playing' }), T('media_player.google_home', 'Altavoz', { clase: 'speaker', puede: 128 | 256 })];
+const house = (url, o) => (url.endsWith('/api/template') ? [200, HOUSE] : url.endsWith('/api/states') ? [200, HOUSE.map((x) => ({ entity_id: x.id, state: x.estado, attributes: { friendly_name: x.nombre, device_class: x.clase, supported_features: x.puede, is_hue_group: x.grupo } }))] : [200, []]);
+const plain = (x) => JSON.parse(JSON.stringify(x));
 
-test('lights: none until the house is connected', () => {
-  assert.deepEqual({ ...world().get({ luces: '1' }) }, { error: 'sin-casa' });
+test('the house: nothing until it is connected', () => {
+  assert.deepEqual(plain(world().get({ luces: '1' })), { error: 'sin-casa' });
 });
 
-test('lights: the ones chosen, with their names; otherwise the lights there are', () => {
+test('the house: lights, plugs and TVs by themselves, without what is only a setting', () => {
   const w = world({ props: PROPS, house }), got = w.get({ luces: '1' });
-  assert.deepEqual(JSON.parse(JSON.stringify(got.luces)), [{ id: 'light.salon', nombre: 'Luz salón', on: true, ok: true }, { id: 'light.cocina', nombre: 'Cocina', on: false, ok: true }]);
+  assert.deepEqual(plain(got.luces).map((l) => [l.tipo, l.sala, l.nombre, l.on, l.ok]), [['luz', 'Habitación', 'Techo', true, true], ['luz', 'Salón', 'Luces de navidad', false, true], ['luz', 'Salón', 'Luz salón', false, true],
+    ['tele', 'Salón', 'Tele', true, true], ['enchufe', 'Salón', 'Subwoofer', false, false]]);
   assert.ok(!JSON.stringify(got).includes('secreta') && !JSON.stringify(got).includes('casa.example')); // nothing of the house's address or key goes out
   w.get({ luces: '1' });
   assert.equal(w.asked.length, 1);
-  const chosen = world({ props: { ...PROPS, HA_LUCES: 'light.salon=Salón, switch.enchufe=Lámpara, lock.puerta=Puerta' }, house }).get({ luces: '1' }).luces;
-  assert.deepEqual(JSON.parse(JSON.stringify(chosen)), [{ id: 'light.salon', nombre: 'Salón', on: true, ok: true }, { id: 'switch.enchufe', nombre: 'Lámpara', on: false, ok: false }]);
 });
 
-test('lights: one, or all; never anything that is not in the list', () => {
-  const w = world({ props: PROPS, house });
-  assert.equal(w.get({ luz: 'light.cocina', pon: 'on' }).ok, true);
-  assert.deepEqual(w.asked.at(-1).slice(0, 3), ['post', 'https://casa.example/api/services/homeassistant/turn_on', { entity_id: ['light.cocina'] }]);
-  assert.equal(w.get({ luz: 'todas', pon: 'off' }).ok, true);
-  assert.deepEqual(w.asked.at(-1)[2], { entity_id: ['light.salon', 'light.cocina'] });
-  const n = w.asked.filter((a) => a[0] === 'post').length;
-  assert.deepEqual([w.get({ luz: 'lock.puerta', pon: 'off' }).error, w.get({ luz: 'light.cocina', pon: 'x' }).error], ['luz-desconocida', 'pon-on-u-off']);
-  assert.equal(w.asked.filter((a) => a[0] === 'post').length, n);
+test('the house: without permission for templates, still everything (without rooms); and chosen by hand if wanted', () => {
+  const simple = world({ props: PROPS, house: (u, o) => (u.endsWith('/template') ? [403, ''] : house(u, o)) }).get({ luces: '1' }).luces;
+  assert.ok(plain(simple).some((l) => l.id === 'media_player.salon_tele' && l.tipo === 'tele') && simple.every((l) => l.sala === null));
+  const chosen = world({ props: { ...PROPS, HA_LUCES: 'light.salon=Sofá, switch.subwoofer, lock.puerta=Puerta' }, house }).get({ luces: '1' }).luces;
+  assert.deepEqual(plain(chosen).map((l) => [l.id, l.nombre]), [['light.salon', 'Sofá'], ['switch.subwoofer', 'Subwoofer']]);
+});
+
+test('the house: one, the lights, or the lights and the TV; never anything that is not in the list', () => {
+  const w = world({ props: PROPS, house }), last = () => plain(w.asked.at(-1)[2]).entity_id;
+  assert.equal(w.get({ luz: 'light.salon', pon: 'on' }).ok, true);
+  assert.deepEqual(w.asked.at(-1).slice(0, 2), ['post', 'https://casa.example/api/services/homeassistant/turn_on']);
+  w.get({ luz: 'todas', pon: 'off' });
+  assert.deepEqual(last(), ['light.techo', 'switch.navidad', 'light.salon']);
+  w.get({ luz: 'casa', pon: 'off' });
+  assert.deepEqual(last(), ['light.techo', 'switch.navidad', 'light.salon', 'media_player.salon_tele']);
+  const n = w.asked.filter((a) => a[1].includes('/services/')).length;
+  assert.deepEqual([w.get({ luz: 'lock.puerta', pon: 'off' }).error, w.get({ luz: 'light.salon', pon: 'x' }).error], ['luz-desconocida', 'pon-on-u-off']);
+  assert.equal(w.asked.filter((a) => a[1].includes('/services/')).length, n);
   assert.equal(world({ props: PROPS, house: () => [401, ''] }).get({ luces: '1' }).error, 'casa-401');
 });

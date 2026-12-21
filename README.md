@@ -31,7 +31,7 @@ y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajust
 `app.html?layout=v5`.
 
 - `js/board.js` decide qué se cuenta (sin dibujar), `js/boardlayout.js` mide y coloca, `js/boarddraw.js` escribe cada tarjeta,
-  `js/lights.js` lleva las luces y `css/board.css` el aspecto. El diseño, en `docs/superpowers/specs/2026-12-21-vistazo-dinamico-design.md`.
+  `js/lights.js` lleva las luces, los enchufes y la tele (Home Assistant) y `css/board.css` el aspecto. El diseño, en `docs/superpowers/specs/2026-12-21-vistazo-dinamico-design.md`.
 - Pruebas: `tests/board.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
 - El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 

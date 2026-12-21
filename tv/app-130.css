@@ -1244,6 +1244,18 @@ body.is-v5 .v5.dark {
 .v5-lists-big li { font-size: 28.6px; line-height: 1.5; break-inside: avoid; }
 .v5-lists-big li i { width: 28.6px; height: 28.6px; }
 
+/* the house, room by room */
+.v5-home { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; align-content: flex-start; --tvgap-r: 15.6px; --tvgap-c: 57.2px; overflow: auto; margin-top: 10.4px; }
+.v5-home.off { opacity: 0.45; }
+.v5-home h4 { margin: 0 0 7.8px 7.8px; font-size: 23.4px; font-weight: 700; color: var(--soft); }
+.v5-home section > div { display: flex; flex-wrap: wrap; --tvgap-r: 7.8px; --tvgap-c: 7.8px; }
+.v5-key { width: 150.8px; display: flex; flex-direction: column; align-items: center; --tvgap-r: 7.8px; --tvgap-c: 7.8px; padding: 5.2px 2.6px 7.8px; border: 0; background: none; color: var(--ink); font: 600 22.1px 'Archivo', system-ui, sans-serif; font-stretch: 90%; line-height: 1.15; text-align: center; cursor: pointer; }
+.v5-key i { width: 96.2px; height: 96.2px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.09); box-shadow: inset 0 0 0 1.95px rgba(255, 255, 255, 0.16); transition: background-color 0.2s; }
+.v5-key i svg { width: 49.4px; height: 49.4px; }
+.v5-key.on i { background: linear-gradient(155deg, #ffe9b5, #ffc75e); color: #3f2b00; box-shadow: 0 0 26px rgba(255, 196, 94, 0.35); }
+.v5-key.on.is-tv i, .v5-key.on.is-plug i { background: linear-gradient(155deg, #d5e6ff, #8fbdff); color: #0d2749; box-shadow: none; }
+.v5-key.gone { opacity: 0.4; }
+
 /* the sea, hour by hour */
 .v5-sea-big { flex: 1; min-height: 0; display: flex; --tvgap-r: 28.6px; --tvgap-c: 28.6px; }
 /* one table: the legend and the hours share seven rows (subgrid), sized to what they hold and spread over the height */

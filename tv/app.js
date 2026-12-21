@@ -3660,7 +3660,7 @@ void main() {
     return `${Math.max(100, Math.round(m / 100) * 100)} m`;
   }
   function createV2(ctx2) {
-    const { $: $2, state: state2, now: now2, icon: icon2, weatherKind: weatherKind2, weatherText: weatherText2, escapeHtml: esc5 } = ctx2;
+    const { $: $2, state: state2, now: now2, icon: icon2, weatherKind: weatherKind2, weatherText: weatherText2, escapeHtml: esc6 } = ctx2;
     const v = {
       tasks: null,
       tasksDemo: false,
@@ -3682,7 +3682,7 @@ void main() {
     const spotify = createSpotify(scriptUrl);
     function renderWeather2(f, t) {
       if (!f) return;
-      $2("nowTemp").innerHTML = `${Math.round(f.current.temp)}\xB0<small>${esc5(weatherText2(f.current.code))}</small>`;
+      $2("nowTemp").innerHTML = `${Math.round(f.current.temp)}\xB0<small>${esc6(weatherText2(f.current.code))}</small>`;
       const names = ["Hoy", "Ma\xF1ana"];
       $2("days3").innerHTML = f.daily.slice(0, 3).map((d2, i) => {
         var _a2;
@@ -3703,7 +3703,7 @@ void main() {
       const shown = shownInNext(t);
       return shown.length ? events.filter((e) => !shown.includes(e)) : events;
     }
-    const dot4 = (color, cls = "ag-dot") => `<i class="${cls}"${color ? ` style="background:${esc5(color)}"` : ""}></i>`;
+    const dot4 = (color, cls = "ag-dot") => `<i class="${cls}"${color ? ` style="background:${esc6(color)}"` : ""}></i>`;
     function nextInfo(t = now2()) {
       const ev = nextEvent(t);
       if (!ev) return null;
@@ -3738,12 +3738,12 @@ void main() {
         return;
       }
       const { ev, go, demo, after } = info;
-      const place = info.place ? esc5(info.place) : "";
+      const place = info.place ? esc6(info.place) : "";
       el.innerHTML = `<p class="next-label">Pr\xF3ximo \xB7 ${dayWord2(ev, t).toLowerCase()}</p>
-      <p class="next-main">${dot4(ev.color, "next-dot")}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc5(ev.title)}</span></p>
+      <p class="next-main">${dot4(ev.color, "next-dot")}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc6(ev.title)}</span></p>
       ${place ? `<p class="next-when">${place}</p>` : ""}
-      ${go ? `<p class="next-go go-${go.state}">${go.state === "place" ? "" : CAR}<span>${esc5(go.text)}</span>${demo ? demoTag : ""}</p>` : ""}
-      ${after ? `<p class="next-after"><span class="next-after-label">Despu\xE9s</span>${dot4(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc5(after.title)}</span></p>` : ""}`;
+      ${go ? `<p class="next-go go-${go.state}">${go.state === "place" ? "" : CAR}<span>${esc6(go.text)}</span>${demo ? demoTag : ""}</p>` : ""}
+      ${after ? `<p class="next-after"><span class="next-after-label">Despu\xE9s</span>${dot4(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc6(after.title)}</span></p>` : ""}`;
     }
     async function refreshTrip() {
       var _a2;
@@ -3768,7 +3768,7 @@ void main() {
         const hint = key === "compra" ? "Vac\xEDa. Dile a Siri: \xABApunta en la compra\xBB." : "Sin notas. Dile a Siri: \xABApunta en la pared\xBB.";
         return `${head2}<p class="list-empty">${hint}</p>`;
       }
-      return `${head2}<ul>${shown.map((i) => `<li data-id="${esc5(i.id)}"><i></i><span>${esc5(i.title)}</span></li>`).join("")}</ul>${more ? `<p class="list-more">y ${more} m\xE1s</p>` : ""}`;
+      return `${head2}<ul>${shown.map((i) => `<li data-id="${esc6(i.id)}"><i></i><span>${esc6(i.title)}</span></li>`).join("")}</ul>${more ? `<p class="list-more">y ${more} m\xE1s</p>` : ""}`;
     }
     function renderLists() {
       var _a2, _b2;
@@ -3873,7 +3873,7 @@ void main() {
       const visible = v.songDemo ? !!song : showStrip(song, t, v.pausedAt);
       strip2.hidden = !visible;
       if (!visible) return;
-      $2("musicTitle").innerHTML = `${esc5(song.title)}${v.songDemo ? demoTag : ""}`;
+      $2("musicTitle").innerHTML = `${esc6(song.title)}${v.songDemo ? demoTag : ""}`;
       $2("musicArtist").textContent = song.artist;
       $2("musicArt").style.backgroundImage = song.art ? `url("${song.art}")` : "";
       $2("musicToggle").innerHTML = song.playing ? BTN.pause : BTN.play;
@@ -3883,8 +3883,8 @@ void main() {
     function nightMusicHtml() {
       const s = v.song;
       if (!s || !s.playing) return "";
-      const artist = s.artist ? ` \xB7 ${esc5(s.artist)}` : "";
-      return `<span class="nl-music">${NOTE}<span><b>${esc5(s.title)}</b>${artist}</span></span>`;
+      const artist = s.artist ? ` \xB7 ${esc6(s.artist)}` : "";
+      return `<span class="nl-music">${NOTE}<span><b>${esc6(s.title)}</b>${artist}</span></span>`;
     }
     let pollTimer = 0, nightKey = "";
     async function pollSpotify() {
@@ -3953,12 +3953,12 @@ void main() {
     function renderSunLine(t = now2()) {
       const rise = $2("rise"), set = $2("set");
       const m = moonPhase(t);
-      rise.innerHTML = `<span>${esc5(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} \xB7 ${Math.round(m.illumination * 100)} %</span>`;
+      rise.innerHTML = `<span>${esc6(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} \xB7 ${Math.round(m.illumination * 100)} %</span>`;
       const s = state2.forecast ? sunsetFor(state2.forecast, t) : null;
       if (!s) return;
       const dots = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
       const vis = visibilityText(s.visibility);
-      set.innerHTML = `<span>${esc5(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
+      set.innerHTML = `<span>${esc6(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
     }
     function status() {
       var _a2;
@@ -5511,7 +5511,7 @@ void main() {
   var hour = (d2) => d2.getHours() === 23 && d2.getMinutes() >= 55 ? "24" : d2.getMinutes() ? fmtTime(d2) : String(d2.getHours());
   function warnWhen(w, t) {
     const word = (d2) => sameDay7(d2, t) ? "hoy" : sameDay7(d2, dayAfter(t, 1)) ? "ma\xF1ana" : `el ${WEEK2[d2.getDay()].toLowerCase()}`;
-    const cap4 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const cap5 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const at = (d2) => {
       const h = hour(d2);
       return h === "24" || h === "0" ? "medianoche" : `las ${h}${h.includes(":") ? "" : " h"}`;
@@ -5520,7 +5520,7 @@ void main() {
     if (w.from <= t) return sameDay7(end, t) ? `Hoy hasta ${at(end)}` : `Hasta ${word(end)} a ${at(end)}`;
     if (!sameDay7(w.from, end)) return `Desde ${word(w.from)} a ${at(w.from)}`;
     const a = hour(w.from), b = hour(end);
-    return `${cap4(word(w.from))} de ${a} a ${b}${b.includes(":") || a.includes(":") ? "" : " h"}`;
+    return `${cap5(word(w.from))} de ${a} a ${b}${b.includes(":") || a.includes(":") ? "" : " h"}`;
   }
   var warnView = (w, t) => {
     var _a2;
@@ -5606,7 +5606,7 @@ void main() {
     };
   }
   function board(x) {
-    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const { t, forecast: f = null, xmas = false } = x;
     const h = hoursIn(t, t);
     const daily = (n) => {
@@ -5672,8 +5672,11 @@ void main() {
       if (list.length) groups.push({ name: i === 1 ? "Ma\xF1ana" : `${WEEK2[d2.getDay()]} ${d2.getDate()}`, list: list.map(row) });
     }
     const lists2 = x.lists && (x.lists.compra.length || x.lists.pared.length) ? { compra: x.lists.compra, notas: x.lists.pared } : null;
-    const lit = ((_d = (_c = x.lights) == null ? void 0 : _c.list) != null ? _d : []).filter((l) => l.on).length;
-    const action = (hero2 == null ? void 0 : hero2.kind) === "leave" ? ["Me voy", "door-exit"] : h >= 22 || h < 5 ? ["Buenas noches", "moon"] : lit ? ["Apagar todo", "power"] : ["Me voy", "door-exit"];
+    const lit = ((_d = (_c = x.lights) == null ? void 0 : _c.list) != null ? _d : []).filter((l) => {
+      var _a3;
+      return l.on && ((_a3 = l.kind) != null ? _a3 : "light") === "light";
+    }).length;
+    const action = (hero2 == null ? void 0 : hero2.kind) === "leave" ? ["Me voy", "door-exit", "casa"] : h >= 22 || h < 5 ? ["Buenas noches", "moon", "casa", "A dormir"] : lit ? ["Apagar luces", "power", "todas", "Apagar"] : ["Me voy", "door-exit", "casa"];
     const pills = events.filter((e) => e.allDay && e.day === ymd4(t)).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
     const sign = xmas ? countdown(t) : null;
     if (sign) pills.push({ text: sign.text, short: sign.short, icon: sign.icon, color: "#ff8a80", xmas: true });
@@ -5697,7 +5700,10 @@ void main() {
       warn: strip2 ? warnView(strip2, t) : null,
       sea: x.boat ? sea(x.boat, t, (_g = x.warnings) != null ? _g : [], f) : null,
       power: ((_h = x.prices) == null ? void 0 : _h.length) ? power(x.prices, t) : null,
-      lights: ((_j = (_i = x.lights) == null ? void 0 : _i.list) == null ? void 0 : _j.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1] } } : null
+      lights: ((_j = (_i = x.lights) == null ? void 0 : _i.list) == null ? void 0 : _j.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: (_k = action[3]) != null ? _k : action[0] }, name: x.lights.list.some((l) => {
+        var _a3;
+        return ((_a3 = l.kind) != null ? _a3 : "light") !== "light";
+      }) ? "Casa" : "Luces" } : null
     };
   }
 
@@ -5708,6 +5714,9 @@ void main() {
     walk: S('<path d="M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 21l3 -4"/><path d="M16 21l-2 -4l-3 -3l1 -6"/><path d="M6 12l2 -3l4 -1l3 3l3 1"/>'),
     on: S(`<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/>${BULB}`),
     off: S(BULB),
+    tv: S('<path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>'),
+    plug: S('<path d="M9.785 6l8.215 8.215l-2.054 2.054a5.81 5.81 0 1 1 -8.215 -8.215l2.054 -2.054z"/><path d="M4 20l3.5 -3.5"/><path d="M15 4l-3.5 3.5"/><path d="M20 9l-3.5 3.5"/>'),
+    dots: S('<path d="M5 12v.01"/><path d="M12 12v.01"/><path d="M19 12v.01"/>'),
     power: S('<path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/>'),
     moon: S('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454"/>'),
     "door-exit": S('<path d="M13 12v.01"/><path d="M3 21h18"/><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5"/><path d="M14 7h7m-3 -3l3 3l-3 3"/>'),
@@ -5872,11 +5881,37 @@ void main() {
     };
     return col("compra", "Compra", "shopping-cart", m.lists.compra) + col("pared", "Notas", "notes", m.lists.notas);
   }
+  function keys(n, g, w, h, long) {
+    const head2 = h >= g.lightsHead ? 82 : 20, least = 44;
+    let best = null;
+    for (let cols = n <= 4 ? n : 3; cols <= Math.min(n, 5); cols++) {
+      const rows = Math.ceil(n / cols), cell = (w - 40) / cols, two = long && cols > 3;
+      if (cell < 74) break;
+      const c = Math.floor(Math.min(g.roundMax, cell - 18, (h - head2) / rows - (two ? 48 : 31)));
+      if (c >= least && (!best || c > best.c)) best = { cols, rows, c, two, tight: cols > 3 };
+    }
+    return best;
+  }
+  function keysHeight(n, g) {
+    const [a, b, c] = g.size.lights, rows = n <= 6 ? 2 : n <= 8 ? 2 : 3;
+    return rows === 2 ? n > 6 ? [a + 24, b + 10, c] : [a, b, c] : [a + 60, b + 70, c + 60];
+  }
+  var houseIcon = S('<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>');
+  var ICON = { light: ["off", "on"], tv: ["tv", "tv"], plug: ["plug", "plug"] };
+  var switchKey = (l, cls = "rd") => {
+    var _a2, _b2;
+    return `<button type="button" class="${cls} is-${(_a2 = l.kind) != null ? _a2 : "light"}${l.on ? " on" : ""}${l.ok === false ? " gone" : ""}" data-light="${esc3(l.id)}" aria-pressed="${!!l.on}"><i>${ti2(ICON[(_b2 = l.kind) != null ? _b2 : "light"][l.on ? 1 : 0])}</i><span>${esc3(l.name)}</span></button>`;
+  };
   function lights(m, g, w, h) {
-    const x = m.lights, cells = x.list.length + 1, cols = cells > 4 ? 3 : Math.min(cells, 4), rows = Math.ceil(cells / cols), head2 = h >= g.lightsHead;
-    const c = Math.max(40, Math.min(g.roundMax, (w - 40) / cols - 18, Math.floor((h - (head2 ? 90 : 24)) / rows - (head2 ? 33 : 31))));
-    const cell = (cls, attrs, ic, label) => `<button type="button" class="rd${cls}" ${attrs}><i>${ti2(ic)}</i><span>${esc3(label)}</span></button>`;
-    return `${head2 ? `<h4>Luces<span>${x.off ? "sin conexi\xF3n" : x.lit ? `${x.lit} encendida${x.lit > 1 ? "s" : ""}` : "apagadas"}</span></h4>` : ""}<div class="rounds${x.off ? " off" : ""}" style="--c:${Math.floor(c)}px;grid-template-columns:repeat(${cols}, 1fr)">${x.list.map((l) => cell(`${l.on ? " on" : ""}${l.ok === false ? " gone" : ""}`, `data-light="${esc3(l.id)}" aria-pressed="${!!l.on}"`, l.on ? "on" : "off", l.name)).join("")}${cell(" act", 'data-light="all"', x.action.icon, x.action.label)}</div>`;
+    const x = m.lights, long = x.list.some((l) => l.name.length > 10);
+    let n = x.list.length, k = keys(n + 1, g, w, h, long);
+    while (!k && n > 2) {
+      n--;
+      k = keys(n + 2, g, w, h, long);
+    }
+    k = k != null ? k : { cols: 3, c: 40, two: false, tight: false };
+    const rest = x.list.length - n, head2 = h >= g.lightsHead, lit = x.lit ? `${x.lit} ${x.name === "Casa" ? x.lit > 1 ? "luces encendidas" : "luz encendida" : x.lit > 1 ? "encendidas" : "encendida"}` : x.name === "Casa" ? "luces apagadas" : "apagadas";
+    return `<div class="all" data-open="home">${head2 ? `<h4>${x.name}<span>${x.off ? "sin conexi\xF3n" : lit}</span></h4>` : ""}<div class="rounds${x.off ? " off" : ""}${k.tight ? " tight" : ""}${k.two ? " two" : ""}" style="--c:${k.c}px;grid-template-columns:repeat(${k.cols}, minmax(0,1fr))">${x.list.slice(0, n).map((l) => switchKey(l)).join("")}${rest ? `<button type="button" class="rd" data-open="home"><i>${ti2("dots")}</i><span>y ${rest} m\xE1s</span></button>` : ""}<button type="button" class="rd act" data-light="${x.action.id}"><i>${ti2(x.action.icon)}</i><span>${esc3(k.tight ? x.action.short : x.action.label)}</span></button></div></div>`;
   }
   function music(m, w, h) {
     const c = Math.round(h >= 168 ? h - 44 : Math.min(h - 36, 112)), s = m.music;
@@ -6019,6 +6054,7 @@ void main() {
     /** Some cards sharing one column: { parts, hs, L, h, ok }. `fill`: up to the last pixel. */
     column(m, w, room, parts, fill) {
       const { GAP, LMIN, LMAX } = this.g, size = { ...this.g.size };
+      if (m.lights) size.lights = keysHeight(m.lights.list.length + 1, this.g);
       parts = parts.slice();
       let L = null, ok = true;
       const bar = (n) => GAP * (n - 1);
@@ -6047,8 +6083,8 @@ void main() {
         if (!open.length) break;
         const tot = sum(open.map((p) => Math.abs(size[p][lim] - hs[p])));
         for (const p of open) {
-          const cap4 = size[p][lim] - hs[p];
-          hs[p] += Math.sign(diff) * Math.min(Math.abs(cap4), Math.abs(diff) * Math.abs(cap4) / tot);
+          const cap5 = size[p][lim] - hs[p];
+          hs[p] += Math.sign(diff) * Math.min(Math.abs(cap5), Math.abs(diff) * Math.abs(cap5) / tot);
         }
       }
       if (slack() < -1) ok = false;
@@ -6093,8 +6129,8 @@ void main() {
       const calm = !m.hero && !m.line;
       for (const at of order) {
         const p = plan(at), two = p.parts.length > 0;
-        const cap4 = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
-        let a = this.agenda(m, two ? g.AW : ZW, cap4, calm ? 6 : 9), r2 = null;
+        const cap5 = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
+        let a = this.agenda(m, two ? g.AW : ZW, cap5, calm ? 6 : 9), r2 = null;
         if (two && a) {
           const rw = ZW - g.AW - GAP;
           if (calm) {
@@ -6289,12 +6325,27 @@ void main() {
   // js/lights.js
   var LIGHTS_EVERY = 2e4;
   var EVERY_DARK = 5 * 6e4;
-  var EVERY_NONE = 30 * 6e4;
-  var HOLD = 8e3;
-  var MAX = 5;
+  var EVERY_NONE = 5 * 6e4;
+  var HOLD = { tv: 6e4, light: 8e3, plug: 8e3 };
+  var KIND = { luz: "light", tele: "tv", enchufe: "plug" };
+  var cap3 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  var esc4 = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function shortNames(list) {
+    const short2 = list.map((l) => {
+      var _a2;
+      let n = l.name;
+      if (l.room) n = n.replace(new RegExp(`(^|\\s)(de(l| la)?\\s+)?${esc4(l.room)}(?=\\s|$)`, "i"), " ").trim();
+      n = n.replace(/^(luz|luces)\s+(de\s+(la|los|las)\s+|del\s+|de\s+)?(?=\S{3})/i, "").trim();
+      return !n || /^(luz|luces|light)$/i.test(n) ? cap3((_a2 = l.room) != null ? _a2 : l.name) : cap3(n);
+    });
+    return list.map((l, i) => ({ ...l, name: short2.filter((x) => x.toLowerCase() === short2[i].toLowerCase()).length > 1 ? cap3(l.name) : short2[i] }));
+  }
   function parseLights(json) {
     if (!Array.isArray(json == null ? void 0 : json.luces)) return null;
-    return json.luces.filter((l) => l && l.id).slice(0, MAX).map((l) => ({ id: String(l.id), name: String(l.nombre || l.id).trim(), on: !!l.on, ok: l.ok !== false }));
+    return shortNames(json.luces.filter((l) => l && l.id).map((l) => {
+      var _a2;
+      return { id: String(l.id), name: String(l.nombre || l.id).trim(), room: l.sala || null, kind: (_a2 = KIND[l.tipo]) != null ? _a2 : "light", on: !!l.on, ok: l.ok !== false };
+    }));
   }
   function createLights({ scriptUrl, isDark = () => false, changed: changed2 = () => {
   }, fetchJson = async (u) => (await fetch(u, { cache: "no-store" })).json(), clock: clock2 = () => Date.now() }) {
@@ -6323,14 +6374,14 @@ void main() {
     async function tap(id) {
       var _a2;
       if (!s.list || s.off) return;
-      const now2 = mine(), ids = id === "all" ? now2.filter((l) => l.on).map((l) => l.id) : [id], one = now2.find((l) => l.id === id);
-      if (id !== "all" && (!one || !one.ok)) return;
-      const on = id === "all" ? false : !one.on;
-      for (const i of ids) s.held.set(i, { on, until: clock2() + HOLD });
+      const now2 = mine(), many = id === "todas" || id === "casa", one = now2.find((l) => l.id === id);
+      if (!many && (!one || !one.ok)) return;
+      const them = many ? now2.filter((l) => l.on && (l.kind === "light" || id === "casa" && l.kind === "tv")) : [one], on = many ? false : !one.on, ids = them.map((l) => l.id);
+      for (const l of them) s.held.set(l.id, { on, until: clock2() + HOLD[l.kind] });
       changed2();
       let ok = false;
       try {
-        ok = ((_a2 = await fetchJson(`${scriptUrl()}?luz=${encodeURIComponent(id === "all" ? "todas" : id)}&pon=${on ? "on" : "off"}`)) == null ? void 0 : _a2.ok) === true;
+        ok = ((_a2 = await fetchJson(`${scriptUrl()}?luz=${encodeURIComponent(id)}&pon=${on ? "on" : "off"}`)) == null ? void 0 : _a2.ok) === true;
       } catch {
         ok = false;
       }
@@ -6346,7 +6397,7 @@ void main() {
   }
 
   // js/v5.js
-  var esc4 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var esc5 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var sameDay8 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   var comma4 = (n) => String(n).replace(".", ",");
   var euro4 = (v) => v.toFixed(2).replace(".", ",");
@@ -6437,6 +6488,12 @@ void main() {
     let events = [];
     let shown = { sig: "", clock: "" };
     const born = Date.now();
+    const house = () => {
+      const d2 = lights2.data();
+      if (!d2 || !TV) return d2;
+      const list = d2.list.filter((l) => l.kind !== "tv");
+      return list.length ? { ...d2, list } : null;
+    };
     function renderBoard(t) {
       var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
       const on5 = on(), url = scriptUrl();
@@ -6456,7 +6513,7 @@ void main() {
         prices: on5.prices ? priceSeries(state2.extras.prices) : null,
         boat: on5.boat ? state2.extras.boat : null,
         air: on5.air ? state2.extras.air : null,
-        lights: lights2.data(),
+        lights: house(),
         xmas: !!xmas(t)
       });
       const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4e3;
@@ -6586,7 +6643,7 @@ void main() {
       }
       showSheet(
         "typing",
-        `<p class="v5-sheet-lead">${esc4(note2)}</p><input class="v5-type" id="v5Type" type="text" enterkeyhint="done" autocomplete="off" placeholder="recu\xE9rdame sacar la basura a las nueve">`,
+        `<p class="v5-sheet-lead">${esc5(note2)}</p><input class="v5-type" id="v5Type" type="text" enterkeyhint="done" autocomplete="off" placeholder="recu\xE9rdame sacar la basura a las nueve">`,
         btn("save", "Guardar", "primary") + btn("close", "Cancelar")
       );
       const input = $2("v5Type");
@@ -6607,12 +6664,12 @@ void main() {
         sheet.busy = false;
         showSheet(
           "error",
-          `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">No s\xE9 qu\xE9 apuntar. Di tambi\xE9n qu\xE9: \xABcompra ajo y cebolla\xBB.</p>`,
+          `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc5(said)}\xBB</p><p class="v5-sheet-got">No s\xE9 qu\xE9 apuntar. Di tambi\xE9n qu\xE9: \xABcompra ajo y cebolla\xBB.</p>`,
           btn("again", "Otra vez", "primary") + btn("close", "Cerrar")
         );
         return;
       }
-      showSheet("busy", `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">Guardando\u2026</p>`, "");
+      showSheet("busy", `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc5(said)}\xBB</p><p class="v5-sheet-got">Guardando\u2026</p>`, "");
       let r2 = { ok: false };
       try {
         r2 = await save(scriptUrl(), it);
@@ -6629,10 +6686,10 @@ void main() {
         return;
       }
       sheet.undo = r2.undo;
-      const got = it.kind === "recordatorio" ? `Recordatorio <i>${esc4(whenText(it.when, now2()))} \xB7 ${esc4(it.title)}</i>` : it.kind === "compra" ? `En Compra <i>${esc4(it.items.join(", "))}</i>` : `En Pared <i>${esc4(it.title)}</i>`;
+      const got = it.kind === "recordatorio" ? `Recordatorio <i>${esc5(whenText(it.when, now2()))} \xB7 ${esc5(it.title)}</i>` : it.kind === "compra" ? `En Compra <i>${esc5(it.items.join(", "))}</i>` : `En Pared <i>${esc5(it.title)}</i>`;
       showSheet(
         "done",
-        `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">${got}</p>`,
+        `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc5(said)}\xBB</p><p class="v5-sheet-got">${got}</p>`,
         (r2.undo ? btn("undo", "Deshacer") : "") + btn("close", "Listo", "primary")
       );
       if (it.kind === "recordatorio") (_a3 = ctx2.refreshAgenda) == null ? void 0 : _a3.call(ctx2);
@@ -6676,9 +6733,9 @@ void main() {
       return { left: g.PAD * g.k, top, width: (g.W - 2 * g.PAD) * g.k, height: innerHeight > innerWidth ? Math.min(h, 640) : h };
     };
     const room = () => {
-      const z = zone(), u = TV || 1, el = $2("v5Detail"), body = $2("v5DetailBody"), cap4 = { week: 400, hours: 380 }[detail.kind];
-      if (cap4) return { ...z, height: Math.min(z.height, cap4 * u) };
-      if (detail.kind !== "event" && detail.kind !== "lists") return z;
+      const z = zone(), u = TV || 1, el = $2("v5Detail"), body = $2("v5DetailBody"), cap5 = { week: 400, hours: 380 }[detail.kind];
+      if (cap5) return { ...z, height: Math.min(z.height, cap5 * u) };
+      if (detail.kind !== "event" && detail.kind !== "lists" && detail.kind !== "home") return z;
       const css = el.style.cssText, hid = el.hidden;
       el.hidden = false;
       el.style.cssText = `left:0;top:0;width:${z.width}px;height:auto;visibility:hidden;transition:none`;
@@ -6750,7 +6807,8 @@ void main() {
         sea: () => seaDetail(t),
         week: () => weekDetail(t),
         hours: () => hoursDetail(t),
-        music: () => musicDetail()
+        music: () => musicDetail(),
+        home: () => homeDetail()
       })[detail.kind]) == null ? void 0 : _b2.call(_a3)) != null ? _c : "";
       body.innerHTML = html;
       body.className = `v5-open-body is-${detail.kind}`;
@@ -6767,15 +6825,15 @@ void main() {
         const ic = eventIcon(e.title);
         const w = eventWhen(e, t);
         const go = trip && trip.ev.start.getTime() === ((_a4 = e.start) == null ? void 0 : _a4.getTime()) && trip.ev.title === e.title ? (_b3 = trip.text) != null ? _b3 : "" : "";
-        const row = (icon2, text) => text ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc4(text)}</span></p>` : "";
+        const row = (icon2, text) => text ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc5(text)}</span></p>` : "";
         const more = canEdit(e) ? `<button class="v5-ev-more" data-act="evmore" data-i="${i}" aria-label="Editar o eliminar">${ti("dots")}</button>
         ${(ed == null ? void 0 : ed.mode) === "menu" && ed.i === i ? `<div class="v5-ev-menu"><button data-act="evedit" data-i="${i}">${ti("pencil")}Editar</button><button class="danger" data-act="evdel" data-i="${i}">${ti("trash")}Eliminar</button></div>` : ""}` : "";
         return `<article class="v5-ev${big ? " big" : ""}${more ? " has-more" : ""}">${more}
-        <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc4(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
-        <div class="v5-ev-text"><h3>${esc4(e.title)}</h3>
-          <p class="v5-ev-when">${esc4(w.day)} \xB7 ${esc4(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc4(w.rel)}</p>` : ""}
+        <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc5(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
+        <div class="v5-ev-text"><h3>${esc5(e.title)}</h3>
+          <p class="v5-ev-when">${esc5(w.day)} \xB7 ${esc5(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc5(w.rel)}</p>` : ""}
           ${row("map-pin", e.place)}${row((trip == null ? void 0 : trip.mode) === "walk" ? "run" : "car", go)}${row("calendar-event", e.calendar ? `Calendario ${e.calendar}` : "")}
-          ${e.notes ? `<p class="v5-ev-row notes">${ti("notes")}<span>${esc4(e.notes)}</span></p>` : ""}
+          ${e.notes ? `<p class="v5-ev-row notes">${ti("notes")}<span>${esc5(e.notes)}</span></p>` : ""}
         </div></article>`;
       };
       if (!list.length) return dhead(ti("calendar-event"), "Pr\xF3ximo", "Nada en el calendario en las pr\xF3ximas 24 horas.");
@@ -6783,29 +6841,29 @@ void main() {
     }
     function editView(e, ed, t) {
       var _a3, _b2, _c;
-      if (ed.mode === "done") return `<div class="v5-done">${ti("check")}<h2>${esc4(ed.msg)}</h2><p>${esc4((_a3 = ed.title) != null ? _a3 : "")}</p></div>`;
+      if (ed.mode === "done") return `<div class="v5-done">${ti("check")}<h2>${esc5(ed.msg)}</h2><p>${esc5((_a3 = ed.title) != null ? _a3 : "")}</p></div>`;
       if (!e) return dhead(ti("calendar-event"), "Evento", "Ya no est\xE1.");
       const c = tint(e.color, dark());
       const busy = ed.mode === "busy";
       const deleting = ed.mode === "delete" || busy && ed.back === "delete";
-      const msg = `<p class="v5-form-msg${ed.error ? " bad" : ""}">${esc4((_b2 = ed.msg) != null ? _b2 : "")}</p>`;
+      const msg = `<p class="v5-form-msg${ed.error ? " bad" : ""}">${esc5((_b2 = ed.msg) != null ? _b2 : "")}</p>`;
       const btns = (okAct, okText, cls) => `<div class="v5-form-btns">
       <button class="ghost" data-act="evcancel"${busy ? " disabled" : ""}>Cancelar</button>
       <button class="${cls}" data-act="${okAct}"${busy ? " disabled" : ""}>${okText}</button></div>`;
-      const dot4 = `<span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${eventIcon(e.title) ? ti(eventIcon(e.title)) : `<b>${esc4(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>`;
+      const dot4 = `<span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${eventIcon(e.title) ? ti(eventIcon(e.title)) : `<b>${esc5(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>`;
       if (deleting) {
         const w = eventWhen(e, t);
         return `${dhead(ti("trash"), "\xBFEliminar este evento?", e.recurring ? "Se repite: solo se quita este d\xEDa." : "Se borra de tu Google Calendar.", "", "danger")}
-        <div class="v5-ev big">${dot4}<div class="v5-ev-text"><h3>${esc4(e.title)}</h3><p class="v5-ev-when">${esc4(w.day)} \xB7 ${esc4(w.time)}</p></div></div>
+        <div class="v5-ev big">${dot4}<div class="v5-ev-text"><h3>${esc5(e.title)}</h3><p class="v5-ev-when">${esc5(w.day)} \xB7 ${esc5(w.time)}</p></div></div>
         <div class="v5-form-foot">${msg}${btns("evconfirm", busy ? "Eliminando\u2026" : "Eliminar", "danger")}</div>`;
       }
       const v = (_c = ed.values) != null ? _c : { title: e.title, day: dateValue(e.start), from: timeValue(e.start), to: timeValue(e.end) };
-      return `${dhead(ti("pencil"), "Editar evento", [e.calendar ? `Calendario ${esc4(e.calendar)}` : "", e.recurring ? "se repite: solo cambia este d\xEDa" : ""].filter(Boolean).join(" \xB7 "))}
+      return `${dhead(ti("pencil"), "Editar evento", [e.calendar ? `Calendario ${esc5(e.calendar)}` : "", e.recurring ? "se repite: solo cambia este d\xEDa" : ""].filter(Boolean).join(" \xB7 "))}
       <form class="v5-form${e.allDay ? " allday" : ""}" autocomplete="off">
-        <label><span>T\xEDtulo</span><input name="title" maxlength="120" value="${esc4(v.title)}"${busy ? " disabled" : ""}></label>
-        <label><span>D\xEDa</span><input type="date" name="day" value="${esc4(v.day)}"${busy ? " disabled" : ""}></label>
-        ${e.allDay ? "" : `<label><span>Empieza</span><input type="time" name="from" value="${esc4(v.from)}"${busy ? " disabled" : ""}></label>
-        <label><span>Acaba</span><input type="time" name="to" value="${esc4(v.to)}"${busy ? " disabled" : ""}></label>`}
+        <label><span>T\xEDtulo</span><input name="title" maxlength="120" value="${esc5(v.title)}"${busy ? " disabled" : ""}></label>
+        <label><span>D\xEDa</span><input type="date" name="day" value="${esc5(v.day)}"${busy ? " disabled" : ""}></label>
+        ${e.allDay ? "" : `<label><span>Empieza</span><input type="time" name="from" value="${esc5(v.from)}"${busy ? " disabled" : ""}></label>
+        <label><span>Acaba</span><input type="time" name="to" value="${esc5(v.to)}"${busy ? " disabled" : ""}></label>`}
       </form><div class="v5-form-foot">${msg}${btns("evsave", busy ? "Guardando\u2026" : "Guardar", "primary")}</div>`;
     }
     function formValues() {
@@ -6934,9 +6992,9 @@ void main() {
       const days2 = agendaDays((_a3 = state2.agenda.events) != null ? _a3 : [], t, 7);
       const tools = `<button type="button" class="v5-btn small" data-act="gcal">${ti("external-link")}<span>Google Calendar</span></button>`;
       if (!days2.length) return dhead(ti("calendar-event"), "Agenda", "Nada en los pr\xF3ximos 7 d\xEDas.", tools);
-      const groups = days2.map((g) => `<section class="v5-ag-day"><h4>${esc4(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
+      const groups = days2.map((g) => `<section class="v5-ag-day"><h4>${esc5(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
         <span class="v5-ag-time">${e.allDay ? "todo" : fmtTime(e.start)}</span><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i>
-        <span class="v5-ag-title">${esc4(e.title)}${e.place ? `<small>${esc4(e.place)}</small>` : ""}</span></p>`).join("")}</section>`).join("");
+        <span class="v5-ag-title">${esc5(e.title)}${e.place ? `<small>${esc5(e.place)}</small>` : ""}</span></p>`).join("")}</section>`).join("");
       return `${dhead(ti("calendar-event"), "Agenda", "Los pr\xF3ximos 7 d\xEDas", tools)}<div class="v5-ag">${groups}</div>`;
     }
     function listsDetail() {
@@ -6945,8 +7003,22 @@ void main() {
       const tools = `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti("microphone")}<span>Apuntar</span></button>`;
       if (!data) return dhead(ti("shopping-cart"), "Listas", "Las listas salen con el script de Google conectado.");
       const col = (key, name, items) => `<section class="v5-ls"><h4>${name}${items.length ? ` \xB7 ${items.length}` : ""}</h4>
-      ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc4(i.id)}"><i></i><span>${esc4(i.title)}</span></li>`).join("")}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
+      ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc5(i.id)}"><i></i><span>${esc5(i.title)}</span></li>`).join("")}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
       return `${dhead(ti("shopping-cart"), "Listas", "Toca una cosa para tacharla", tools)}<div class="v5-lists-big v5-lists">${col("compra", "Compra", data.compra)}${col("pared", "Pared", data.pared)}</div>`;
+    }
+    function homeDetail() {
+      var _a3;
+      const d2 = house();
+      if (!d2) return dhead(houseIcon, "Casa", "Sale con Home Assistant conectado.");
+      const rooms = /* @__PURE__ */ new Map();
+      for (const l of d2.list) {
+        const r2 = (_a3 = l.room) != null ? _a3 : "Otras";
+        if (!rooms.has(r2)) rooms.set(r2, []);
+        rooms.get(r2).push(l);
+      }
+      const lit = d2.list.filter((l) => l.on).length;
+      return `${dhead(houseIcon, "Casa", d2.off ? "Home Assistant no responde" : lit ? `${lit} ${lit > 1 ? "cosas encendidas" : "cosa encendida"}` : "Todo apagado")}
+      <div class="v5-home${d2.off ? " off" : ""}">${[...rooms].map(([r2, list]) => `<section><h4>${esc5(r2)}</h4><div>${list.map((l) => switchKey(l, "v5-key")).join("")}</div></section>`).join("")}</div>`;
     }
     function seaDetail(t) {
       const warns = parseWarnings(state2.warnings.json, t);
@@ -6971,12 +7043,12 @@ void main() {
         <b>${h.wind}</b><span class="v5-sh-g">${h.gust}</span><span class="v5-sh-w">${h.wave != null ? `${comma4(Math.round(h.wave * 10) / 10)} m` : ""}</span><i class="lvl-${lvl}"></i></div>`;
       }).join("");
       const facts = [s.best, s.sstDay != null ? `Agua a ${Math.round(s.sstDay)}\xB0` : null].filter(Boolean);
-      return `${dhead(ti("sailboat"), `Mar \xB7 ${esc4(dayName(day2, t).toLowerCase())} \xB7 ${esc4(marina2().short)}`, `<b class="lvl-${s.level}">${esc4(s.words)}</b>`, "", `lvl-${s.level}`)}
+      return `${dhead(ti("sailboat"), `Mar \xB7 ${esc5(dayName(day2, t).toLowerCase())} \xB7 ${esc5(marina2().short)}`, `<b class="lvl-${s.level}">${esc5(s.words)}</b>`, "", `lvl-${s.level}`)}
       <div class="v5-sea-big">
         <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>tiempo</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
         <aside class="v5-sea-side">${boatArt(s.level, s.sky, /* @__PURE__ */ new Date(), { lights: !!xmas(t) })}
-          ${facts.map((f) => `<p>${esc4(f)}</p>`).join("")}
-          ${s.coastal ? `<p class="v5-warn">${esc4(warningText(s.coastal, t))}</p>` : ""}
+          ${facts.map((f) => `<p>${esc5(f)}</p>`).join("")}
+          ${s.coastal ? `<p class="v5-warn">${esc5(warningText(s.coastal, t))}</p>` : ""}
           <p class="v5-lights">${s.days.map((d2) => `<span><i class="lvl-${d2.level}"></i>${d2.label}</span>`).join("")}</p>
         </aside></div>`;
     }
@@ -7045,15 +7117,15 @@ void main() {
       const x = musicExtra;
       const p = v22.progressAt(song, Date.now());
       const art = (x == null ? void 0 : x.artBig) || song.art;
-      const from = (x == null ? void 0 : x.from) ? `${(_b2 = FROM[x.from.type]) != null ? _b2 : "De"}${x.from.name ? ` ${esc4(x.from.name)}` : ""}` : "";
-      const album = [x == null ? void 0 : x.album, x == null ? void 0 : x.year].filter(Boolean).map(esc4).join(" \xB7 ");
+      const from = (x == null ? void 0 : x.from) ? `${(_b2 = FROM[x.from.type]) != null ? _b2 : "De"}${x.from.name ? ` ${esc5(x.from.name)}` : ""}` : "";
+      const album = [x == null ? void 0 : x.album, x == null ? void 0 : x.year].filter(Boolean).map(esc5).join(" \xB7 ");
       const next = ((_c = x == null ? void 0 : x.next) != null ? _c : []).slice(0, 5);
       return `<div class="v5-mu${next.length ? "" : " alone"}">
-      <i class="v5-mu-art"${art ? ` style="background-image:url('${esc4(art)}')"` : ""}></i>
+      <i class="v5-mu-art"${art ? ` style="background-image:url('${esc5(art)}')"` : ""}></i>
       <div class="v5-mu-main">
         ${from ? `<p class="v5-mu-from">${ti("playlist")}<span>${from}</span></p>` : ""}
-        <h2>${esc4(song.title)}</h2>
-        ${song.artist ? `<p class="v5-mu-artist">${esc4(song.artist)}</p>` : ""}
+        <h2>${esc5(song.title)}</h2>
+        ${song.artist ? `<p class="v5-mu-artist">${esc5(song.artist)}</p>` : ""}
         ${album ? `<p class="v5-mu-album">${album}</p>` : ""}
         <div class="v5-mu-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
         <p class="v5-mu-times"><span class="v5-mu-pos">${mmss(p * song.duration)}</span><span>${mmss(song.duration)}</span></p>
@@ -7062,9 +7134,9 @@ void main() {
           <button type="button" data-mact="toggle" class="main" aria-label="${song.playing ? "Pausar" : "Reproducir"}">${song.playing ? BTN3.pause : BTN3.play}</button>
           <button type="button" data-mact="next" aria-label="Siguiente">${BTN3.next}</button>
         </div>
-        ${(x == null ? void 0 : x.device) ? `<p class="v5-mu-dev">${ti("device-speaker")}<span>En ${esc4(x.device)}</span></p>` : ""}
+        ${(x == null ? void 0 : x.device) ? `<p class="v5-mu-dev">${ti("device-speaker")}<span>En ${esc5(x.device)}</span></p>` : ""}
       </div>
-      ${next.length ? `<aside class="v5-mu-next"><p class="v5-label">A continuaci\xF3n</p><ol>${next.map((n) => `<li><i${n.art ? ` style="background-image:url('${esc4(n.art)}')"` : ""}></i><span><b>${esc4(n.title)}</b><small>${esc4(n.artist)}</small></span></li>`).join("")}</ol></aside>` : ""}
+      ${next.length ? `<aside class="v5-mu-next"><p class="v5-label">A continuaci\xF3n</p><ol>${next.map((n) => `<li><i${n.art ? ` style="background-image:url('${esc5(n.art)}')"` : ""}></i><span><b>${esc5(n.title)}</b><small>${esc5(n.artist)}</small></span></li>`).join("")}</ol></aside>` : ""}
     </div>`;
     }
     setInterval(() => {
@@ -7084,6 +7156,11 @@ void main() {
       const act = el == null ? void 0 : el.dataset.act;
       if (act === "dclose") {
         closeDetail();
+        return;
+      }
+      const light = e.target.closest("[data-light]");
+      if (light) {
+        lights2.tap(light.dataset.light);
         return;
       }
       if (act === "evmore") {
@@ -7273,7 +7350,7 @@ void main() {
   var pad6 = (n) => String(n).padStart(2, "0");
   var ymd5 = (d2) => `${d2.getFullYear()}-${pad6(d2.getMonth() + 1)}-${pad6(d2.getDate())}`;
   var dayFmt3 = new Intl.DateTimeFormat("es-ES", { weekday: "long" });
-  var cap3 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  var cap4 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   var EVENT_COLORS = {
     1: "#7986CB",
     // Lavanda
@@ -7339,7 +7416,7 @@ void main() {
     if (day2 === today) return "Hoy";
     if (day2 === ymd5(t)) return "Ma\xF1ana";
     const [y, m, d2] = day2.split("-").map(Number);
-    return cap3(dayFmt3.format(new Date(y, m - 1, d2)));
+    return cap4(dayFmt3.format(new Date(y, m - 1, d2)));
   }
   function agendaView(events, now2, max = 4) {
     const today = ymd5(now2);

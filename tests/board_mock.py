@@ -47,6 +47,9 @@ def week():
 
 COMPRA = ['Leche', 'Pan', 'Tomates', 'Café', 'Huevos', 'Aceite', 'Yogures', 'Detergente', 'Pilas', 'Arroz', 'Plátanos']
 NOTAS = ['Llamar al fontanero', 'Regalo de Reyes', 'Renovar el seguro del barco', 'Cambiar la bombona']
+# what he has: two lights in the bedroom, four in the rest of the house, the TV, and two plugs (id, name, room, kind)
+HOUSE = [('light.mesita', 'Mesita', 'Habitación', 'luz'), ('light.techo', 'Techo habitación', 'Habitación', 'luz'), ('light.cocina', 'Luz cocina', 'Cocina', 'luz'), ('light.salon', 'Luz salón', 'Salón', 'luz'),
+         ('switch.lampara', 'Lámpara', 'Salón', 'luz'), ('switch.navidad', 'Luces de navidad', 'Salón', 'luz'), ('media_player.salon_tele', 'Tele', 'Salón', 'tele'), ('switch.subwoofer', 'Subwoofer', 'Salón', 'enchufe'), ('switch.radiador', 'Radiador', 'Habitación', 'enchufe')]
 LIGHTS = [('light.salon', 'Salón'), ('light.lampara', 'Lámpara'), ('light.cocina', 'Cocina'), ('light.comedor', 'Comedor'), ('light.dormitorio', 'Dormitorio')]
 
 
@@ -67,13 +70,15 @@ def map_image(w=640, h=374):
 class Script:
     """The Google script, as docs/pared-calendario.gs answers. `log` keeps every question."""
 
-    def __init__(self, when, events=None, compra=4, notas=2, lights=True, lit=(0, 1), map=True, walk=('Gimnasio',), warnings=(), trip=True, old=False):
+    def __init__(self, when, events=None, compra=4, notas=2, lights=True, lit=(0, 1), map=True, walk=('Gimnasio',), warnings=(), trip=True, old=False, house=0):
         self.when, self.log, self.old, self.trip, self.map, self.walk, self.warnings = when, [], old, trip, map, walk, list(warnings)
         self.events = week() if events is None else events
         for i, e in enumerate(self.events):
             e.setdefault('id', f'ev{i}@google.com')
         self.lists = {'compra': [{'id': f'c{i}', 'titulo': t} for i, t in enumerate(COMPRA[:compra])], 'pared': [{'id': f'p{i}', 'titulo': t} for i, t in enumerate(NOTAS[:notas])]}
         self.lights = [{'id': i, 'nombre': n, 'on': k in lit, 'ok': True} for k, (i, n) in enumerate(LIGHTS)] if lights else None
+        if house:  # so many things of his real house
+            self.lights = [{'id': i, 'nombre': n, 'sala': r, 'tipo': t, 'on': k in lit, 'ok': True} for k, (i, n, r, t) in enumerate((HOUSE + [(f'light.extra{j}', f'Extra {j}', 'Terraza', 'luz') for j in range(20)])[:house])]
         self.lights_fail = False
 
     def answer(self, q):
@@ -98,7 +103,8 @@ class Script:
             if self.lights_fail:
                 return {'error': 'sin-respuesta'}
             for l in self.lights:
-                if q['luz'] in ('todas', l['id']):
+                kind = l.get('tipo', 'luz')
+                if q['luz'] == l['id'] or (q['luz'] == 'todas' and kind == 'luz') or (q['luz'] == 'casa' and kind != 'enchufe'):
                     l['on'] = q['pon'] == 'on'
             return {'ok': True}
         if 'avisos' in q:

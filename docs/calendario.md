@@ -81,16 +81,22 @@ Assistant. Mientras no lo esté, la pared funciona igual, sin mapa y sin tarjeta
 1. **Script nuevo**: pega [`pared-calendario.gs`](pared-calendario.gs) en *Pared calendario*, guarda, y **Implementar ›
    Gestionar implementaciones** › lápiz › **Nueva versión** › **Implementar** (en las dos implementaciones, si hay dos).
    Para verlo antes: elige `probarViaje` y **Ejecutar**.
-2. **Luces**: Home Assistant tiene que verse desde fuera por una dirección `https://`. En **Configuración del proyecto ›
-   Propiedades del script** añade:
+2. **La casa** (luces, enchufes y tele): Home Assistant tiene que verse desde fuera por una dirección `https://`. En
+   **Configuración del proyecto › Propiedades del script** añade:
    - `HA_URL`: esa dirección, sin nada detrás.
    - `HA_TOKEN`: una clave de Home Assistant (tu perfil › **Seguridad** › **Tokens de larga duración** › **Crear token**).
-   - `HA_LUCES` (si quieres elegir cuáles y con qué nombre, hasta 5): `light.salon=Salón, switch.lampara=Lámpara, …`
 
-   Ejecuta `probarLuces` para ver qué encuentra. En la pared salen en menos de media hora, o al recargarla.
+   Sale todo solo, con el nombre y la habitación que tenga en Home Assistant, y lo que se añada después aparece en la
+   pared en menos de un minuto. Para que algo no salga, ocúltalo allí: la entidad › engranaje › quita **Visible**.
+   Un enchufe con una lámpara cuenta como luz si se llama «luz», «lámpara»…, o si en Home Assistant pones **Mostrar como ›
+   Luz**. La última tecla cambia: «Me voy» y «Buenas noches» apagan las luces y la tele; «Apagar luces», solo las luces.
+   Los enchufes que no son luces no los toca. Un toque en la tarjeta la abre por habitaciones.
+
+   Ejecuta `probarLuces` para ver qué sale y qué se ha quedado fuera. Si prefieres elegir a mano, añade la propiedad
+   `HA_LUCES`: `light.salon=Salón, switch.lampara=Lámpara, …`
 
 La dirección y la clave se quedan en tu script: ni la pared ni este repositorio las ven. El script solo enciende y apaga
-las luces de esa lista. Con la URL del script se pueden tocar: otra razón para no compartirla.
+lo que está en esa lista. Con la URL del script se puede tocar: otra razón para no compartirla.
 
 ## Apuntar hablando (Vistazo, prueba)
 

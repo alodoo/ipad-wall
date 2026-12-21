@@ -10,10 +10,10 @@
 //   ?hecho=<id>&lista=compra|pared    tacha
 //   ?viaje=1&desde=lat,lon            cuánto se tarda hasta el próximo evento con lugar (24 h): en coche con el tráfico
 //                                     de ahora y el mapa de la ruta, o andando si está a 10 minutos o menos
-//   ?luces=1                          las luces de casa (Home Assistant): [{ id, nombre, on, ok }]
-//   ?luz=<id>|todas&pon=on|off        enciende o apaga una, o todas
-//   Las luces necesitan HA_URL y HA_TOKEN en las propiedades del script (los pega el usuario). HA_LUCES, si se pone,
-//   dice cuáles y con qué nombre: light.salon=Salón, switch.lampara=Lámpara, …
+//   ?luces=1                          luces, enchufes y teles de casa (Home Assistant): [{ id, nombre, sala, tipo, on, ok }]
+//   ?luz=<id>|todas|casa&pon=on|off   enciende o apaga uno; todas = las luces; casa = las luces y la tele
+//   Necesitan HA_URL y HA_TOKEN en las propiedades del script (los pega el usuario). Sale todo solo; para elegir a mano:
+//   HA_LUCES = light.salon=Salón, switch.lampara=Lámpara, …
 //   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
 //   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
 //   ?borra=<id>&inicio=<ISO>          borra un evento (si se repite, solo ese día)
@@ -518,42 +518,69 @@ function casa(camino, cuerpo) {
   return JSON.parse(r.getContentText() || '[]');
 }
 
+// Todo lo que se puede encender: luces, enchufes y teles. Sale solo en cuanto se añade a Home Assistant, con su nombre y su
+// habitación. Lo que se oculta allí (la entidad › engranaje › Visible) no sale aquí.
+const PLANTILLA = `{% set ns = namespace(l=[]) %}
+{%- for s in states.light | list + states.switch | list + states.media_player | list if not is_hidden_entity(s.entity_id) -%}
+{%- set ns.l = ns.l + [{'id': s.entity_id, 'nombre': s.name, 'estado': s.state, 'sala': area_name(s.entity_id), 'aparato': device_id(s.entity_id),
+ 'clase': s.attributes.get('device_class'), 'puede': s.attributes.get('supported_features', 0) | int(0), 'grupo': s.attributes.get('is_hue_group', false)}] -%}
+{%- endfor %}{{ ns.l | to_json }}`;
+const NO_SON = /\bdnd\b|no molestar|do not disturb|indicador|indicator|segment[o]? \d|pre-?release|beta|bloqueo|child lock/i; // ajustes de los aparatos, no aparatos
+const LAMPARA = /\b(luz|luces|l[aá]mparas?|bombillas?|focos?|flexos?|leds?|guirnaldas?|navidad|[aá]rbol|apliques?|light|lamp)\b/i;
+
+function aparatosDeCasa() {
+  let todo;
+  try { todo = casa('template', { template: PLANTILLA }); } catch (err) { // sin permiso para plantillas: sin habitaciones ni ocultos
+    if (!/^casa-4(00|01|03|04)$/.test(err.message) || err.message === 'casa-401') throw err;
+    todo = casa('states').filter((x) => /^(light|switch|media_player)\./.test(x.entity_id)).map((x) => { const t = x.attributes || {}; return { id: x.entity_id, nombre: t.friendly_name, estado: x.state, clase: t.device_class, puede: t.supported_features || 0, grupo: t.is_hue_group }; });
+  }
+  const es = (x, tipo) => x.id.indexOf(tipo + '.') === 0;
+  const conLuz = {}; todo.forEach((x) => { if (x.aparato && (es(x, 'light') || es(x, 'media_player'))) conLuz[x.aparato] = true; });
+  return todo.filter((x) => {
+    if (x.grupo || NO_SON.test(x.nombre || '')) return false;
+    if (es(x, 'media_player')) return x.clase === 'tv' && (x.puede & 128) > 0 && (x.puede & 256) > 0; // las que se dejan encender y apagar
+    return es(x, 'light') || !(x.aparato && conLuz[x.aparato]); // el interruptor de algo que ya es una luz no se repite
+  }).map((x) => ({
+    id: x.id, nombre: String(x.nombre || x.id.split('.')[1].replace(/_/g, ' ')).trim(), sala: x.sala || null,
+    tipo: es(x, 'media_player') ? 'tele' : es(x, 'light') || LAMPARA.test(x.nombre || '') ? 'luz' : 'enchufe',
+    on: !/^(off|unavailable|unknown|standby)$/.test(x.estado), ok: x.estado !== 'unavailable',
+  }));
+}
+
 function luces() {
   const cache = CacheService.getScriptCache(), guardado = cache.get('luces');
   if (guardado) return JSON.parse(guardado);
+  const todo = aparatosDeCasa(), orden = { luz: 0, tele: 1, enchufe: 2 };
+  // HA_LUCES, si se quiere elegir a mano: "light.salon=Salón, switch.lampara=Lámpara"
   const elegidas = String(PropertiesService.getScriptProperties().getProperty('HA_LUCES') || '').split(',')
-    .map((x) => x.split('=').map((y) => y.trim())).filter((x) => /^(light|switch)\.[a-z0-9_]+$/.test(x[0]));
-  const estados = casa('states'), por = {};
-  estados.forEach((x) => { por[x.entity_id] = x; });
-  const nombre = (x) => (x && x.attributes && x.attributes.friendly_name) || '';
-  const ids = elegidas.length ? elegidas : estados.filter((x) => /^light\./.test(x.entity_id)).map((x) => [x.entity_id]);
-  const lista = ids.slice(0, 5).map((x) => {
-    const e = por[x[0]];
-    return { id: x[0], nombre: x[1] || nombre(e) || x[0].split('.')[1].replace(/_/g, ' '), on: !!e && e.state === 'on', ok: !!e && e.state !== 'unavailable' };
-  });
-  const resultado = { actualizado: new Date().toISOString(), luces: lista };
+    .map((x) => x.split('=').map((y) => y.trim())).filter((x) => /^(light|switch|media_player)\.[a-z0-9_]+$/.test(x[0]));
+  const lista = elegidas.length
+    ? elegidas.map((x) => { const e = todo.filter((y) => y.id === x[0])[0] || { id: x[0], nombre: x[0].split('.')[1].replace(/_/g, ' '), sala: null, tipo: 'luz', on: false, ok: false }; return Object.assign({}, e, x[1] ? { nombre: x[1] } : {}); })
+    : todo.sort((a, b) => orden[a.tipo] - orden[b.tipo] || (a.sala || 'zz').localeCompare(b.sala || 'zz') || a.nombre.localeCompare(b.nombre));
+  const resultado = { actualizado: new Date().toISOString(), luces: lista.slice(0, 40) };
   cache.put('luces', JSON.stringify(resultado), 12); // la tele y el iPad preguntan cada 20 segundos: se comparte la respuesta
   return resultado;
 }
 
-// Solo se pueden tocar las luces de la lista, nunca otra cosa de la casa.
+// Solo se puede tocar lo que está en la lista, nunca otra cosa de la casa. "todas": las luces. "casa": las luces y la tele.
 function luz(id, pon) {
   if (pon !== 'on' && pon !== 'off') return { error: 'pon-on-u-off' };
-  const lista = luces().luces, cuales = (id === 'todas' ? lista : lista.filter((l) => l.id === id)).map((l) => l.id);
+  const cuales = luces().luces.filter((l) => (id === 'todas' ? l.tipo === 'luz' : id === 'casa' ? l.tipo !== 'enchufe' : l.id === id)).map((l) => l.id);
   if (!cuales.length) return { error: 'luz-desconocida' };
   casa('services/homeassistant/turn_' + pon, { entity_id: cuales });
   CacheService.getScriptCache().remove('luces');
   return { ok: true, luces: cuales, pon: pon };
 }
 
-// Para probar desde el editor (Ejecutar › probarLuces): las que salen en la pared, y todo lo que se podría elegir en HA_LUCES.
+// Para probar desde el editor (Ejecutar › probarLuces): qué sale en la pared, y qué hay que se haya quedado fuera.
 function probarLuces() {
   CacheService.getScriptCache().remove('luces');
   const r = intenta(luces);
-  Logger.log('En la pared: ' + (r.error || r.luces.map((l) => l.nombre + (l.on ? ' (encendida)' : l.ok ? '' : ' (no responde)')).join(', ')));
-  if (r.error) return;
-  Logger.log('Se pueden elegir:\n' + casa('states').filter((x) => /^(light|switch)\./.test(x.entity_id))
-    .map((x) => x.entity_id + ' = ' + ((x.attributes && x.attributes.friendly_name) || '') + ' [' + x.state + ']').sort().join('\n'));
+  if (r.error) { Logger.log('Sin luces: ' + r.error); return; }
+  Logger.log('En la pared:\n' + r.luces.map((l) => [l.tipo, l.sala || '-', l.nombre, l.id, l.on ? 'encendida' : l.ok ? 'apagada' : 'no responde'].join(' | ')).join('\n'));
+  const dentro = r.luces.map((l) => l.id);
+  Logger.log('Fuera:\n' + casa('states').filter((x) => /^(light|switch|media_player)\./.test(x.entity_id) && dentro.indexOf(x.entity_id) < 0)
+    .map((x) => x.entity_id + ' | ' + ((x.attributes && x.attributes.friendly_name) || '') + ' | ' + x.state).join('\n'));
 }
 
 /* ---------- Spotify: permiso una vez, luego tokens de 1 hora para la pared ---------- */

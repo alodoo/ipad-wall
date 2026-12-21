@@ -8,6 +8,9 @@ const BULB = '<path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5
 const MORE = {
   walk: S('<path d="M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 21l3 -4"/><path d="M16 21l-2 -4l-3 -3l1 -6"/><path d="M6 12l2 -3l4 -1l3 3l3 1"/>'),
   on: S(`<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/>${BULB}`), off: S(BULB),
+  tv: S('<path d="M3 9a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z"/><path d="M16 3l-4 4l-4 -4"/>'),
+  plug: S('<path d="M9.785 6l8.215 8.215l-2.054 2.054a5.81 5.81 0 1 1 -8.215 -8.215l2.054 -2.054z"/><path d="M4 20l3.5 -3.5"/><path d="M15 4l-3.5 3.5"/><path d="M20 9l-3.5 3.5"/>'),
+  dots: S('<path d="M5 12v.01"/><path d="M12 12v.01"/><path d="M19 12v.01"/>'),
   power: S('<path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/>'),
   moon: S('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454"/>'),
   'door-exit': S('<path d="M13 12v.01"/><path d="M3 21h18"/><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5"/><path d="M14 7h7m-3 -3l3 3l-3 3"/>'),
@@ -165,12 +168,35 @@ export function lists(m, rows) {
   return col('compra', 'Compra', 'shopping-cart', m.lists.compra) + col('pared', 'Notas', 'notes', m.lists.notas);
 }
 
-/** Round, in one card: five lights and a sixth key that changes. The circles take the height there is. */
+/** How many round keys fit, in how many columns, and how big: as big as the height and the width leave. Null if not even small ones. */
+export function keys(n, g, w, h, long) {
+  const head = h >= g.lightsHead ? 82 : 20, least = 44;
+  let best = null;
+  for (let cols = n <= 4 ? n : 3; cols <= Math.min(n, 5); cols++) {
+    const rows = Math.ceil(n / cols), cell = (w - 40) / cols, two = long && cols > 3; // narrow cells: a long name goes in two lines
+    if (cell < 74) break;
+    const c = Math.floor(Math.min(g.roundMax, cell - 18, (h - head) / rows - (two ? 48 : 31)));
+    if (c >= least && (!best || c > best.c)) best = { cols, rows, c, two, tight: cols > 3 };
+  }
+  return best;
+}
+/** The height that so many keys want: the least, comfortable, the most. */
+export function keysHeight(n, g) {
+  const [a, b, c] = g.size.lights, rows = n <= 6 ? 2 : n <= 8 ? 2 : 3;
+  return rows === 2 ? (n > 6 ? [a + 24, b + 10, c] : [a, b, c]) : [a + 60, b + 70, c + 60];
+}
+export const houseIcon = S('<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/><path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6"/>');
+const ICON = { light: ['off', 'on'], tv: ['tv', 'tv'], plug: ['plug', 'plug'] };
+export const switchKey = (l, cls = 'rd') => `<button type="button" class="${cls} is-${l.kind ?? 'light'}${l.on ? ' on' : ''}${l.ok === false ? ' gone' : ''}" data-light="${esc(l.id)}" aria-pressed="${!!l.on}"><i>${ti(ICON[l.kind ?? 'light'][l.on ? 1 : 0])}</i><span>${esc(l.name)}</span></button>`;
+
+/** Round, in one card: what can be switched at home, and a last key that changes. What does not fit is behind "y N más". */
 export function lights(m, g, w, h) {
-  const x = m.lights, cells = x.list.length + 1, cols = cells > 4 ? 3 : Math.min(cells, 4), rows = Math.ceil(cells / cols), head = h >= g.lightsHead;
-  const c = Math.max(40, Math.min(g.roundMax, (w - 40) / cols - 18, Math.floor((h - (head ? 90 : 24)) / rows - (head ? 33 : 31))));
-  const cell = (cls, attrs, ic, label) => `<button type="button" class="rd${cls}" ${attrs}><i>${ti(ic)}</i><span>${esc(label)}</span></button>`;
-  return `${head ? `<h4>Luces<span>${x.off ? 'sin conexión' : x.lit ? `${x.lit} encendida${x.lit > 1 ? 's' : ''}` : 'apagadas'}</span></h4>` : ''}<div class="rounds${x.off ? ' off' : ''}" style="--c:${Math.floor(c)}px;grid-template-columns:repeat(${cols}, 1fr)">${x.list.map((l) => cell(`${l.on ? ' on' : ''}${l.ok === false ? ' gone' : ''}`, `data-light="${esc(l.id)}" aria-pressed="${!!l.on}"`, l.on ? 'on' : 'off', l.name)).join('')}${cell(' act', 'data-light="all"', x.action.icon, x.action.label)}</div>`;
+  const x = m.lights, long = x.list.some((l) => l.name.length > 10);
+  let n = x.list.length, k = keys(n + 1, g, w, h, long);
+  while (!k && n > 2) { n--; k = keys(n + 2, g, w, h, long); } // one more place, for "y N más"
+  k = k ?? { cols: 3, c: 40, two: false, tight: false };
+  const rest = x.list.length - n, head = h >= g.lightsHead, lit = x.lit ? `${x.lit} ${x.name === 'Casa' ? (x.lit > 1 ? 'luces encendidas' : 'luz encendida') : x.lit > 1 ? 'encendidas' : 'encendida'}` : x.name === 'Casa' ? 'luces apagadas' : 'apagadas';
+  return `<div class="all" data-open="home">${head ? `<h4>${x.name}<span>${x.off ? 'sin conexión' : lit}</span></h4>` : ''}<div class="rounds${x.off ? ' off' : ''}${k.tight ? ' tight' : ''}${k.two ? ' two' : ''}" style="--c:${k.c}px;grid-template-columns:repeat(${k.cols}, minmax(0,1fr))">${x.list.slice(0, n).map((l) => switchKey(l)).join('')}${rest ? `<button type="button" class="rd" data-open="home"><i>${ti('dots')}</i><span>y ${rest} más</span></button>` : ''}<button type="button" class="rd act" data-light="${x.action.id}"><i>${ti(x.action.icon)}</i><span>${esc(k.tight ? x.action.short : x.action.label)}</span></button></div></div>`;
 }
 
 export function music(m, w, h) {

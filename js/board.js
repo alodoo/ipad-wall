@@ -249,8 +249,9 @@ export function board(x) {
 
   // 4 · the column: lists with something in them, music while it plays, the price, the lights
   const lists = x.lists && (x.lists.compra.length || x.lists.pared.length) ? { compra: x.lists.compra, notas: x.lists.pared } : null;
-  const lit = (x.lights?.list ?? []).filter((l) => l.on).length;
-  const action = hero?.kind === 'leave' ? ['Me voy', 'door-exit'] : h >= 22 || h < 5 ? ['Buenas noches', 'moon'] : lit ? ['Apagar todo', 'power'] : ['Me voy', 'door-exit'];
+  const lit = (x.lights?.list ?? []).filter((l) => l.on && (l.kind ?? 'light') === 'light').length;
+  // the last key: leaving or going to bed switches off the lights and the TV; otherwise only the lights. A plug is never touched by it
+  const action = hero?.kind === 'leave' ? ['Me voy', 'door-exit', 'casa'] : h >= 22 || h < 5 ? ['Buenas noches', 'moon', 'casa', 'A dormir'] : lit ? ['Apagar luces', 'power', 'todas', 'Apagar'] : ['Me voy', 'door-exit', 'casa'];
 
   // by the date: what lasts all day, the Christmas sign, and a word when the data is old
   const pills = events.filter((e) => e.allDay && e.day === ymd(t)).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
@@ -266,6 +267,6 @@ export function board(x) {
     bg: backdrop(h, sun.rise, sun.set, { storm: 'storm', rain: 'rain', snow: 'cloud', cloud: 'cloud', fog: 'cloud' }[kind] ?? null),
     hero, line, today: rest.map(row), groups, calendar: x.calendar, lists, music: x.song ? { title: x.song.title, artist: x.song.artist, art: x.song.art ?? null, playing: !!x.song.playing } : null,
     weather: w, warn: strip ? warnView(strip, t) : null, sea: x.boat ? sea(x.boat, t, x.warnings ?? [], f) : null, power: x.prices?.length ? power(x.prices, t) : null,
-    lights: x.lights?.list?.length ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1] } } : null,
+    lights: x.lights?.list?.length ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: action[3] ?? action[0] }, name: x.lights.list.some((l) => (l.kind ?? 'light') !== 'light') ? 'Casa' : 'Luces' } : null,
   };
 }

@@ -121,10 +121,15 @@
 /* the lights: round, all in one card */
 .lights .in { display: flex; flex-direction: column; justify-content: center; padding: 12px 20px; }
 .lights h4 { font-size: 30px; font-weight: 650; line-height: 36px; margin: 8px 6px 8px; } .lights h4 span { font-weight: 400; font-size: 25px; color: var(--soft); margin-left: 12px; }
+.lights .all { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
 .rounds { flex: 1; display: grid; grid-auto-rows: 1fr; }
 .stage .rd { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; font-size: 24px; font-weight: 600; line-height: 26px; color: rgba(255,255,255,.86); white-space: nowrap; } .rd span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .rd i { width: var(--c); height: var(--c); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 3px; background: rgba(255,255,255,.09); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.16); color: rgba(255,255,255,.88); font-style: normal; transition: background-color .2s, box-shadow .2s; } .rd i svg { width: 52%; height: 52%; }
 .stage .rd.on { color: #fff; } .rd.on i { background: linear-gradient(155deg, #ffe9b5, #ffc75e); color: #3f2b00; box-shadow: 0 0 26px rgba(255,196,94,.42); } .rd.act i { background: rgba(255,255,255,.2); box-shadow: none; } .stage .rd.act { font-stretch: 88%; } .rounds.off, .rd.gone { opacity: .45; }
+/* a TV or a plug that is on is not a light: blue, without the glow */
+.rd.on.is-tv i, .rd.on.is-plug i { background: linear-gradient(155deg, #d5e6ff, #8fbdff); color: #0d2749; box-shadow: none; }
+/* more than five: four in a row, smaller letters, and long names in two lines */
+.stage .tight .rd { font-size: 21px; font-stretch: 84%; line-height: 24px; } .tight.two .rd { justify-content: flex-start; padding-top: 4px; } .tight.two .rd span { white-space: normal; text-align: center; line-height: 21px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .stage button:focus-visible { outline: 5px solid #fff; outline-offset: 3px; border-radius: 20px; }
 
 /* music: only while it plays */
@@ -144,7 +149,7 @@
 .pad .seabox.tall .say { padding: 0; } .pad .seabox.tall h3 { font-size: 32px; } .pad .seabox.tall .nums { font-size: 25px; }
 .pad .hero .info { padding: 22px 28px; } .pad .hero .info.w-row { padding: 0 28px; } .pad .hero .go b { font-size: 78px; } .pad .hero .go .fit { font-size: 50px; } .pad .hero .go > svg { width: 70px; height: 70px; margin-right: 14px; } .pad .hero .what { font-size: 32px; } .pad .hero .what span { font-size: 26px; } .pad .hero .how { font-size: 24px; } .pad .hero .how span { margin-right: 18px; } .pad .hero .map { width: 330px; } .pad .hero .w-side { margin-left: 28px; padding-left: 28px; } .pad .hero.h-warn .what { font-size: 28px; }
 .pad .luz { padding: 18px 24px 16px; } .pad .luz .head b { font-size: 36px; } .pad .luz .head span { font-size: 23px; } .pad .luz .note { font-size: 24px; }
-.pad .rd { font-size: 23px; } .stage.pad .rd.act { font-size: 20.5px; font-stretch: 70%; } .pad .w-lists:not(.one) h4 svg { display: none; } .pad .w-lists .in { padding-left: calc(22px*var(--k)); padding-right: calc(20px*var(--k)); grid-column-gap: calc(18px*var(--k)); } .pad .ev .sub { font-size: calc(20px*var(--k)); } .pad .lights h4 { font-size: 28px; } .pad .lights h4 span { font-size: 23px; }
+.pad .rd { font-size: 23px; } .stage.pad .rd.act { font-size: 20.5px; font-stretch: 70%; } .pad .w-lists:not(.one) h4 svg { display: none; } .pad .w-lists .in { padding-left: calc(22px*var(--k)); padding-right: calc(20px*var(--k)); grid-column-gap: calc(18px*var(--k)); } .pad .ev .sub { font-size: calc(20px*var(--k)); } .stage.pad .tight .rd { font-size: 20px; font-stretch: 74%; } .pad .lights h4 { font-size: 28px; } .pad .lights h4 span { font-size: 23px; }
 .pad .w-music .in { padding: 0 14px 0 18px; } .pad .w-music .t { padding: 0 6px 0 14px; } .pad .w-music .t b { font-size: 25px; } .pad .w-music .t span { font-size: 22px; } .stage.pad .ctl button { width: 56px; height: 56px; }
 @media (prefers-reduced-motion: reduce) { .stage *, .stage { transition: none !important; animation: none !important; } }
 

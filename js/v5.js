@@ -17,6 +17,7 @@ import { season, FLIGHT_GAP, fireworksNow, sleighArt, camelsArt, snowHtml, firew
 import { board } from './board.js';
 import { Stage } from './boardlayout.js';
 import { createLights } from './lights.js';
+import { switchKey, houseIcon } from './boarddraw.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -90,6 +91,9 @@ export function createV5(ctx) {
   let shown = { sig: '', clock: '' };
   const born = Date.now();
 
+  // on the TV's own screen, the TV is not one more thing to switch
+  const house = () => { const d = lights.data(); if (!d || !TV) return d; const list = d.list.filter((l) => l.kind !== 'tv'); return list.length ? { ...d, list } : null; };
+
   function renderBoard(t) {
     const on5 = on(), url = scriptUrl();
     const trip = url ? v2?.tripNow?.(t) ?? null : null;
@@ -100,7 +104,7 @@ export function createV5(ctx) {
       lists: url ? v2?.listData?.() ?? null : null, song: v2?.songNow?.() ?? null,
       warnings: parseWarnings(state.warnings.json, t),
       prices: on5.prices ? priceSeries(state.extras.prices) : null, boat: on5.boat ? state.extras.boat : null, air: on5.air ? state.extras.air : null,
-      lights: lights.data(), xmas: !!xmas(t),
+      lights: house(), xmas: !!xmas(t),
     });
     const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4000; // while the first data comes in, nothing slides about
     const sig = JSON.stringify([m, w, h, still, trip?.map?.length ?? 0]);
@@ -263,7 +267,7 @@ export function createV5(ctx) {
   const room = () => {
     const z = zone(), u = TV || 1, el = $('v5Detail'), body = $('v5DetailBody'), cap = { week: 400, hours: 380 }[detail.kind];
     if (cap) return { ...z, height: Math.min(z.height, cap * u) };
-    if (detail.kind !== 'event' && detail.kind !== 'lists') return z;
+    if (detail.kind !== 'event' && detail.kind !== 'lists' && detail.kind !== 'home') return z;
     const css = el.style.cssText, hid = el.hidden;
     el.hidden = false; el.style.cssText = `left:0;top:0;width:${z.width}px;height:auto;visibility:hidden;transition:none`; body.style.height = 'auto';
     const h = el.offsetHeight;
@@ -326,7 +330,7 @@ export function createV5(ctx) {
     const html = {
       event: () => eventDetail(t), power: () => powerDetail(t), agenda: () => agendaDetail(t),
       lists: () => listsDetail(), sea: () => seaDetail(t), week: () => weekDetail(t),
-      hours: () => hoursDetail(t), music: () => musicDetail(),
+      hours: () => hoursDetail(t), music: () => musicDetail(), home: () => homeDetail(),
     }[detail.kind]?.() ?? '';
     body.innerHTML = html;
     body.className = `v5-open-body is-${detail.kind}`;
@@ -508,6 +512,17 @@ export function createV5(ctx) {
     return `${dhead(ti('shopping-cart'), 'Listas', 'Toca una cosa para tacharla', tools)}<div class="v5-lists-big v5-lists">${col('compra', 'Compra', data.compra)}${col('pared', 'Pared', data.pared)}</div>`;
   }
 
+  /* everything that can be switched, room by room */
+  function homeDetail() {
+    const d = house();
+    if (!d) return dhead(houseIcon, 'Casa', 'Sale con Home Assistant conectado.');
+    const rooms = new Map();
+    for (const l of d.list) { const r = l.room ?? 'Otras'; if (!rooms.has(r)) rooms.set(r, []); rooms.get(r).push(l); }
+    const lit = d.list.filter((l) => l.on).length;
+    return `${dhead(houseIcon, 'Casa', d.off ? 'Home Assistant no responde' : lit ? `${lit} ${lit > 1 ? 'cosas encendidas' : 'cosa encendida'}` : 'Todo apagado')}
+      <div class="v5-home${d.off ? ' off' : ''}">${[...rooms].map(([r, list]) => `<section><h4>${esc(r)}</h4><div>${list.map((l) => switchKey(l, 'v5-key')).join('')}</div></section>`).join('')}</div>`;
+  }
+
   /* the sea, hour by hour, with the boat in big */
   function seaDetail(t) {
     const warns = parseWarnings(state.warnings.json, t);
@@ -631,6 +646,8 @@ export function createV5(ctx) {
     const el = e.target.closest('[data-act]');
     const act = el?.dataset.act;
     if (act === 'dclose') { closeDetail(); return; }
+    const light = e.target.closest('[data-light]');
+    if (light) { lights.tap(light.dataset.light); return; }
     if (act === 'evmore') { const i = +el.dataset.i; setEdit(detail.edit?.mode === 'menu' && detail.edit.i === i ? null : { i, mode: 'menu' }); return; }
     if (act === 'evedit') { setEdit({ i: +el.dataset.i, mode: 'edit' }); return; }
     if (act === 'evdel') { setEdit({ i: +el.dataset.i, mode: 'delete' }); return; }

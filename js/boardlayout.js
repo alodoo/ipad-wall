@@ -89,6 +89,7 @@ export class Stage {
   /** Some cards sharing one column: { parts, hs, L, h, ok }. `fill`: up to the last pixel. */
   column(m, w, room, parts, fill) {
     const { GAP, LMIN, LMAX } = this.g, size = { ...this.g.size };
+    if (m.lights) size.lights = draw.keysHeight(m.lights.list.length + 1, this.g);
     parts = parts.slice();
     let L = null, ok = true;
     const bar = (n) => GAP * (n - 1);
