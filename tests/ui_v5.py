@@ -152,7 +152,8 @@ def main():
 
         # his house: two lights in the bedroom, four elsewhere, the TV and two plugs
         ctx, pg, s, r = wall(at(21, 16, 20), close=False, script=dict(house=9, lit=(0, 3, 5)))
-        check('everything in the house by itself, with short names', not r['bad'] and {'Navidad*', 'Dormitorio 1', 'Dormitorio 2', 'Lampara de pie*', 'Lámpara de la tele', 'Tele*', 'Subwoofer', 'Radiador', 'Cocina', 'Apagar'} == {' '.join(x.split()) for x in r['lights']}, [r['lights'], r['bad']])
+keys = pg.inner_text('.rounds').replace('\n', ' ')
+        check('the house by itself, with short names, and how many more there are', not r['bad'] and r['lights'][:4] == ['Navidad*', 'Dormitorio 1', 'Dormitorio 2', 'Lampara de pie*'] and f"y {9 - (len(r['lights']) - 1)} más" in keys, [r['lights'], keys, r['bad']])
         pg.click('[data-light="media_player.salon_tele"]')
         pg.wait_for_timeout(500)
         check('one touch switches the TV off', 'Tele' in pg.evaluate(LOOK)['lights'] and any('luz=media_player.salon_tele&pon=off' in q for q in s.log), s.log[-3:])
