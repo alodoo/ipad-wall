@@ -43,8 +43,8 @@
     ["--tv38", (V) => Math.min(12 * V.k, Math.max(8 * V.k, 1.4 * V.h / 100)), "px"],
     ["--tv39", (V) => Math.min(16 * V.k, Math.max(14 * V.k, 1.9 * V.h / 100)), "px"]
   ];
-  var AUTO_MARGINS = [".settings", ".v5-action .v5-action-end", ".v5-form-foot"];
-  var ASPECTS = [["#v5Sea .boat-art", 1.6666666666666667], [".v5-mu-art", 1]];
+  var AUTO_MARGINS = [".settings", ".v5-form-foot"];
+  var ASPECTS = [[".v5-mu-art", 1]];
 
   // node_modules/.tv-build/runtime.js
   if (typeof window.structuredClone !== "function") {
@@ -157,10 +157,12 @@
   function layoutGaps() {
     const t0 = performance.now();
     const all = document.body.getElementsByTagName("*");
+    const stage = document.getElementById("v5Stage");
     const touched = /* @__PURE__ */ new Set();
     wrapped = /* @__PURE__ */ new Set();
     for (let i = 0; i < all.length; i++) {
       const el = all[i];
+      if (stage && stage.contains(el)) continue;
       const cs = getComputedStyle(el);
       const r2 = gapValue(cs, "--tvgap-r");
       const c = gapValue(cs, "--tvgap-c");
@@ -281,7 +283,13 @@
   var inLayout = false;
   var started = false;
   var gapRuns = 0;
-  var mo = new MutationObserver(() => scheduleGaps());
+  function outside(records) {
+    const stage = document.getElementById("v5Stage");
+    return records.some((r2) => !stage || !stage.contains(r2.target));
+  }
+  var mo = new MutationObserver((records) => {
+    if (outside(records)) scheduleGaps();
+  });
   function runGaps() {
     if (inLayout) return;
     inLayout = true;
@@ -304,7 +312,7 @@
   }
   function flush() {
     if (!started || inLayout) return;
-    if (mo.takeRecords().length) dirty = true;
+    if (outside(mo.takeRecords())) dirty = true;
     if (dirty) runGaps();
   }
   function hookGetters(proto, names) {
@@ -454,7 +462,7 @@
     dusk: ["#26295a", "#b5607a"]
   };
   var hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  var toHex = (rgb) => "#" + rgb.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  var toHex = (rgb2) => "#" + rgb2.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
   var mix = (a, b, t) => toHex(hex(a).map((v, i) => v + (hex(b)[i] - v) * t));
   function fallbackSun(now2) {
     const sr = new Date(now2);
@@ -974,11 +982,11 @@
     atardecer: { clouds: { count: 3, tone: "glow" } },
     amanecer: { clouds: { count: 3, tone: "glow" } }
   };
-  function twilightFor(day, now2) {
-    if (!day) return null;
+  function twilightFor(day2, now2) {
+    if (!day2) return null;
     const m = 6e4, t = now2.getTime();
-    if (day.sunset && t >= day.sunset - 75 * m && t <= day.sunset.getTime() + 35 * m) return { kind: "sunset", at: day.sunset.getTime() };
-    if (day.sunrise && t >= day.sunrise - 35 * m && t <= day.sunrise.getTime() + 50 * m) return { kind: "sunrise", at: day.sunrise.getTime() };
+    if (day2.sunset && t >= day2.sunset - 75 * m && t <= day2.sunset.getTime() + 35 * m) return { kind: "sunset", at: day2.sunset.getTime() };
+    if (day2.sunrise && t >= day2.sunrise - 35 * m && t <= day2.sunrise.getTime() + 50 * m) return { kind: "sunrise", at: day2.sunrise.getTime() };
     return null;
   }
   function make(name, night = false, over = {}) {
@@ -1062,7 +1070,7 @@
   }
   var CW = 720;
   var CH = 300;
-  function cloudSprite(tone) {
+  function cloudSprite(tone2) {
     const c = canvasOf(CW, CH), x = c.getContext("2d");
     const puffs = [];
     const n = 6 + Math.floor(Math.random() * 3);
@@ -1073,9 +1081,9 @@
     for (const [px2, py, pr] of puffs) {
       const cx = px2 * CW, cy = py * CH, r2 = pr * CW;
       const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, r2);
-      g2.addColorStop(0, rgba(tone.body, 1));
-      g2.addColorStop(0.62, rgba(tone.body, 0.94));
-      g2.addColorStop(1, rgba(tone.body, 0));
+      g2.addColorStop(0, rgba(tone2.body, 1));
+      g2.addColorStop(0.62, rgba(tone2.body, 0.94));
+      g2.addColorStop(1, rgba(tone2.body, 0));
       x.fillStyle = g2;
       x.beginPath();
       x.arc(cx, cy, r2, 0, TAU);
@@ -1085,16 +1093,16 @@
     for (const [px2, py, pr] of puffs) {
       const r2 = pr * CW * 0.75, cx = px2 * CW - r2 * 0.15, cy = py * CH - r2 * 0.42;
       const g2 = x.createRadialGradient(cx, cy, 0, cx, cy, r2);
-      g2.addColorStop(0, rgba(tone.light, 0.9));
-      g2.addColorStop(1, rgba(tone.light, 0));
+      g2.addColorStop(0, rgba(tone2.light, 0.9));
+      g2.addColorStop(1, rgba(tone2.light, 0));
       x.fillStyle = g2;
       x.beginPath();
       x.arc(cx, cy, r2, 0, TAU);
       x.fill();
     }
     const g = x.createLinearGradient(0, CH * 0.42, 0, CH);
-    g.addColorStop(0, rgba(tone.shade, 0));
-    g.addColorStop(1, rgba(tone.shade, 0.9));
+    g.addColorStop(0, rgba(tone2.shade, 0));
+    g.addColorStop(1, rgba(tone2.shade, 0.9));
     x.fillStyle = g;
     x.fillRect(0, 0, CW, CH);
     x.globalCompositeOperation = "source-over";
@@ -1125,10 +1133,10 @@
     return c;
   }
   function streakSprite(top, bottom) {
-    const W = 640, H4 = 96;
-    const c = canvasOf(W, H4), x = c.getContext("2d");
+    const W = 640, H5 = 96;
+    const c = canvasOf(W, H5), x = c.getContext("2d");
     for (let i = 0; i < 6; i++) {
-      const cx = W * rand(0.2, 0.8), cy = H4 * rand(0.4, 0.6), rx = W * rand(0.16, 0.3), ry = H4 * rand(0.16, 0.28);
+      const cx = W * rand(0.2, 0.8), cy = H5 * rand(0.4, 0.6), rx = W * rand(0.16, 0.3), ry = H5 * rand(0.16, 0.28);
       x.save();
       x.translate(cx, cy);
       x.scale(1, ry / rx);
@@ -1143,11 +1151,11 @@
       x.restore();
     }
     x.globalCompositeOperation = "source-atop";
-    const lg = x.createLinearGradient(0, 0, 0, H4);
+    const lg = x.createLinearGradient(0, 0, 0, H5);
     lg.addColorStop(0, rgba(top, 0.75));
     lg.addColorStop(1, rgba(bottom, 1));
     x.fillStyle = lg;
-    x.fillRect(0, 0, W, H4);
+    x.fillRect(0, 0, W, H5);
     return c;
   }
   function warmGlowSprite() {
@@ -1187,7 +1195,7 @@
   }
   function createAmbient(canvas) {
     var _a2, _b2;
-    const ctx = canvas.getContext("2d");
+    const ctx2 = canvas.getContext("2d");
     const reduced = (_b2 = (_a2 = window.matchMedia) == null ? void 0 : _a2.call(window, "(prefers-reduced-motion: reduce)").matches) != null ? _b2 : false;
     const cache = { clouds: {}, glow: null, fog: null, warm: null, streaks: null };
     let pink = 0;
@@ -1203,7 +1211,7 @@
       h = canvas.clientHeight;
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
       rebuild();
     }
     function buildBack() {
@@ -1228,12 +1236,12 @@
         b.fillRect(0, 0, w, h);
       }
       if (hasDeck) {
-        const tone = toneFor(scene.clouds.tone, scene.night);
+        const tone2 = toneFor(scene.clouds.tone, scene.night);
         const depth = scene.clouds.cover * h * 0.8;
         const g = b.createLinearGradient(0, 0, 0, depth);
-        g.addColorStop(0, rgba(tone.shade, photoMode ? 0.55 : 0.92));
-        g.addColorStop(0.55, rgba(tone.body, photoMode ? 0.35 : 0.6));
-        g.addColorStop(1, rgba(tone.body, 0));
+        g.addColorStop(0, rgba(tone2.shade, photoMode ? 0.55 : 0.92));
+        g.addColorStop(0.55, rgba(tone2.body, photoMode ? 0.35 : 0.6));
+        g.addColorStop(1, rgba(tone2.body, 0));
         b.fillStyle = g;
         b.fillRect(0, 0, w, depth);
       }
@@ -1265,8 +1273,8 @@
     function cloudVariants(toneName, night) {
       const key = `${toneName}-${night ? "n" : "d"}`;
       if (!cache.clouds[key]) {
-        const tone = toneFor(toneName, night);
-        cache.clouds[key] = [cloudSprite(tone), cloudSprite(tone), cloudSprite(tone)];
+        const tone2 = toneFor(toneName, night);
+        cache.clouds[key] = [cloudSprite(tone2), cloudSprite(tone2), cloudSprite(tone2)];
       }
       return cache.clouds[key];
     }
@@ -1426,26 +1434,26 @@
       const cy = (_b3 = sunPath == null ? void 0 : sunPath.y) != null ? _b3 : sunPath ? Math.min(h * 0.2, sunPath.horizon * 0.4) : h * (w > h ? 0.2 : 0.15);
       const pulse = 1 + Math.sin(time * 0.6) * 0.04;
       const gs = big * 1.05 * pulse;
-      ctx.drawImage(cache.glow, cx - gs / 2, cy - gs / 2, gs, gs);
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.rotate(time * 0.04);
-      ctx.fillStyle = "rgba(255,236,190,0.08)";
+      ctx2.drawImage(cache.glow, cx - gs / 2, cy - gs / 2, gs, gs);
+      ctx2.save();
+      ctx2.translate(cx, cy);
+      ctx2.rotate(time * 0.04);
+      ctx2.fillStyle = "rgba(255,236,190,0.08)";
       const len = big * 0.65, n = 12;
       for (let i = 0; i < n; i++) {
-        ctx.rotate(TAU / n);
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(len, -len * 0.06);
-        ctx.lineTo(len, len * 0.06);
-        ctx.closePath();
-        ctx.fill();
+        ctx2.rotate(TAU / n);
+        ctx2.beginPath();
+        ctx2.moveTo(0, 0);
+        ctx2.lineTo(len, -len * 0.06);
+        ctx2.lineTo(len, len * 0.06);
+        ctx2.closePath();
+        ctx2.fill();
       }
-      ctx.restore();
-      ctx.fillStyle = "rgba(255,247,226,0.97)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, big * 0.058, 0, TAU);
-      ctx.fill();
+      ctx2.restore();
+      ctx2.fillStyle = "rgba(255,247,226,0.97)";
+      ctx2.beginPath();
+      ctx2.arc(cx, cy, big * 0.058, 0, TAU);
+      ctx2.fill();
     }
     function drawTwilight() {
       var _a3, _b3;
@@ -1471,174 +1479,174 @@
       }
       const a = photoMode ? 0.45 : 0.92;
       const mid = mixRgb(top, bottom, 0.5).map((v, i) => Math.min(255, v + [18, -6, 6][i]));
-      const g = ctx.createLinearGradient(0, 0, 0, h);
+      const g = ctx2.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, rgba(top, a));
       g.addColorStop(0.6, rgba(mid, a));
       g.addColorStop(1, rgba(bottom, a));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
+      ctx2.fillStyle = g;
+      ctx2.fillRect(0, 0, w, h);
       const big = Math.min(w, h);
       const hy = (_a3 = sunPath == null ? void 0 : sunPath.horizon) != null ? _a3 : h * 0.86, sx = (_b3 = sunPath == null ? void 0 : sunPath.x) != null ? _b3 : w * (w > h ? 0.78 : 0.72);
       if (horizon > 0) {
-        ctx.save();
-        ctx.translate(sx, hy);
-        ctx.scale(1, 0.42);
-        const hg = ctx.createRadialGradient(0, 0, 0, 0, 0, w * 0.75);
+        ctx2.save();
+        ctx2.translate(sx, hy);
+        ctx2.scale(1, 0.42);
+        const hg = ctx2.createRadialGradient(0, 0, 0, 0, 0, w * 0.75);
         hg.addColorStop(0, `rgba(255,160,90,${0.6 * horizon})`);
         hg.addColorStop(0.5, `rgba(255,120,110,${0.22 * horizon})`);
         hg.addColorStop(1, "rgba(255,120,110,0)");
-        ctx.fillStyle = hg;
-        ctx.fillRect(-w, -w, 2 * w, 2 * w);
-        ctx.restore();
+        ctx2.fillStyle = hg;
+        ctx2.fillRect(-w, -w, 2 * w, 2 * w);
+        ctx2.restore();
       }
       const sy = lerp(Math.min(h * 0.1, hy * 0.2), hy, sunT);
       const r2 = big * 0.07;
       if (sy - r2 < hy) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(0, 0, w, hy);
-        ctx.clip();
+        ctx2.save();
+        ctx2.beginPath();
+        ctx2.rect(0, 0, w, hy);
+        ctx2.clip();
         const gs = big * 1.25;
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.75;
-        ctx.drawImage(cache.warm, sx - gs / 2, sy - gs / 2, gs, gs);
-        ctx.globalAlpha = 1;
-        ctx.globalCompositeOperation = "source-over";
-        const sg = ctx.createRadialGradient(sx, sy - r2 * 0.2, 0, sx, sy, r2);
+        ctx2.globalCompositeOperation = "lighter";
+        ctx2.globalAlpha = 0.75;
+        ctx2.drawImage(cache.warm, sx - gs / 2, sy - gs / 2, gs, gs);
+        ctx2.globalAlpha = 1;
+        ctx2.globalCompositeOperation = "source-over";
+        const sg = ctx2.createRadialGradient(sx, sy - r2 * 0.2, 0, sx, sy, r2);
         sg.addColorStop(0, "rgba(255,248,226,1)");
         sg.addColorStop(0.55, rgba(mixRgb(sunCol, [255, 236, 190], 0.35), 1));
         sg.addColorStop(1, rgba(sunCol, 1));
-        ctx.fillStyle = sg;
-        ctx.beginPath();
-        ctx.ellipse(sx, sy, r2, r2 * (1 - 0.18 * clamp01(sunT)), 0, 0, TAU);
-        ctx.fill();
-        ctx.restore();
+        ctx2.fillStyle = sg;
+        ctx2.beginPath();
+        ctx2.ellipse(sx, sy, r2, r2 * (1 - 0.18 * clamp01(sunT)), 0, 0, TAU);
+        ctx2.fill();
+        ctx2.restore();
       }
     }
     function strokePath(pts) {
-      ctx.beginPath();
-      ctx.moveTo(pts[0][0], pts[0][1]);
-      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
-      ctx.stroke();
+      ctx2.beginPath();
+      ctx2.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) ctx2.lineTo(pts[i][0], pts[i][1]);
+      ctx2.stroke();
     }
-    function strokeFading(pts, lw, rgb, alpha) {
-      ctx.lineWidth = lw;
+    function strokeFading(pts, lw, rgb2, alpha) {
+      ctx2.lineWidth = lw;
       const n = pts.length - 1;
       for (let i = 1; i <= n; i++) {
-        ctx.strokeStyle = rgba(rgb, alpha * (1 - (i - 1) / n));
-        ctx.beginPath();
-        ctx.moveTo(pts[i - 1][0], pts[i - 1][1]);
-        ctx.lineTo(pts[i][0], pts[i][1]);
-        ctx.stroke();
+        ctx2.strokeStyle = rgba(rgb2, alpha * (1 - (i - 1) / n));
+        ctx2.beginPath();
+        ctx2.moveTo(pts[i - 1][0], pts[i - 1][1]);
+        ctx2.lineTo(pts[i][0], pts[i][1]);
+        ctx2.stroke();
       }
     }
     function drawLightning() {
       const glow = bolt ? boltVis(bolt.t) : flash;
       if (glow <= 0) return;
-      const g = ctx.createRadialGradient(flashX, h * 0.18, 0, flashX, h * 0.18, w * 0.75);
+      const g = ctx2.createRadialGradient(flashX, h * 0.18, 0, flashX, h * 0.18, w * 0.75);
       g.addColorStop(0, `rgba(214,220,255,${0.55 * glow})`);
       g.addColorStop(0.5, `rgba(190,200,255,${0.18 * glow})`);
       g.addColorStop(1, "rgba(190,200,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = `rgba(220,226,255,${0.1 * glow})`;
-      ctx.fillRect(0, 0, w, h);
+      ctx2.fillStyle = g;
+      ctx2.fillRect(0, 0, w, h);
+      ctx2.fillStyle = `rgba(220,226,255,${0.1 * glow})`;
+      ctx2.fillRect(0, 0, w, h);
       if (!bolt) return;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
+      ctx2.lineJoin = "round";
+      ctx2.lineCap = "round";
       const layers = [[12, [160, 170, 255], 0.2], [5, [205, 212, 255], 0.6], [2, [255, 255, 255], 0.97]];
-      for (const [lw, rgb, a] of layers) {
-        ctx.strokeStyle = rgba(rgb, a * glow);
-        ctx.lineWidth = lw;
+      for (const [lw, rgb2, a] of layers) {
+        ctx2.strokeStyle = rgba(rgb2, a * glow);
+        ctx2.lineWidth = lw;
         strokePath(bolt.main);
-        for (const br of bolt.branches) strokeFading(br, lw * 0.55, rgb, a * glow);
+        for (const br of bolt.branches) strokeFading(br, lw * 0.55, rgb2, a * glow);
       }
     }
     function draw() {
-      ctx.clearRect(0, 0, w, h);
+      ctx2.clearRect(0, 0, w, h);
       if (!scene) return;
       if (scene.event) drawTwilight();
-      else if (back) ctx.drawImage(back, 0, 0, w, h);
+      else if (back) ctx2.drawImage(back, 0, 0, w, h);
       if (stars.length) {
-        ctx.fillStyle = "#fff";
+        ctx2.fillStyle = "#fff";
         for (const s of stars) {
-          ctx.globalAlpha = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase))) * (1 - s.y / (h * 0.85));
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, TAU);
-          ctx.fill();
+          ctx2.globalAlpha = (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase))) * (1 - s.y / (h * 0.85));
+          ctx2.beginPath();
+          ctx2.arc(s.x, s.y, s.r, 0, TAU);
+          ctx2.fill();
         }
-        ctx.globalAlpha = 1;
+        ctx2.globalAlpha = 1;
       }
       if (shooting) {
         const k = shooting.t / 0.9, dx = -0.86, dy = 0.5, dist = 520 * k;
         const hx = shooting.x + dx * dist, hy = shooting.y + dy * dist;
         const tail = 150;
-        const g = ctx.createLinearGradient(hx, hy, hx - dx * tail, hy - dy * tail);
+        const g = ctx2.createLinearGradient(hx, hy, hx - dx * tail, hy - dy * tail);
         const a = Math.sin(Math.PI * k);
         g.addColorStop(0, `rgba(255,255,255,${0.9 * a})`);
         g.addColorStop(1, "rgba(255,255,255,0)");
-        ctx.strokeStyle = g;
-        ctx.lineWidth = 1.8;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(hx, hy);
-        ctx.lineTo(hx - dx * tail, hy - dy * tail);
-        ctx.stroke();
+        ctx2.strokeStyle = g;
+        ctx2.lineWidth = 1.8;
+        ctx2.lineCap = "round";
+        ctx2.beginPath();
+        ctx2.moveTo(hx, hy);
+        ctx2.lineTo(hx - dx * tail, hy - dy * tail);
+        ctx2.stroke();
       }
       if (scene.sun && cache.glow) drawSun();
       for (const c of clouds) {
         if (c.gold) {
-          ctx.globalAlpha = c.alpha * (1 - pink);
-          ctx.drawImage(c.gold, c.x, c.y, c.w, c.h);
-          ctx.globalAlpha = c.alpha * pink;
-          ctx.drawImage(c.pinkImg, c.x, c.y, c.w, c.h);
+          ctx2.globalAlpha = c.alpha * (1 - pink);
+          ctx2.drawImage(c.gold, c.x, c.y, c.w, c.h);
+          ctx2.globalAlpha = c.alpha * pink;
+          ctx2.drawImage(c.pinkImg, c.x, c.y, c.w, c.h);
         } else {
-          ctx.globalAlpha = c.alpha;
-          ctx.drawImage(c.img, c.x, c.y, c.w, c.h);
+          ctx2.globalAlpha = c.alpha;
+          ctx2.drawImage(c.img, c.x, c.y, c.w, c.h);
         }
       }
-      ctx.globalAlpha = 1;
+      ctx2.globalAlpha = 1;
       if (bands.length) {
         for (const b of bands) {
-          ctx.globalAlpha = b.alpha;
-          ctx.drawImage(cache.fog, b.x, b.y - 130 * b.scale, 1400 * b.scale, 260 * b.scale);
+          ctx2.globalAlpha = b.alpha;
+          ctx2.drawImage(cache.fog, b.x, b.y - 130 * b.scale, 1400 * b.scale, 260 * b.scale);
         }
-        ctx.globalAlpha = 1;
+        ctx2.globalAlpha = 1;
       }
       drawLightning();
       if (drops.length) {
-        ctx.lineCap = "round";
+        ctx2.lineCap = "round";
         const styles = [["rgba(205,225,255,0.34)", 1.1], ["rgba(215,232,255,0.5)", 1.5], ["rgba(232,242,255,0.72)", 2]];
         for (let layer = 0; layer < 3; layer++) {
-          ctx.strokeStyle = styles[layer][0];
-          ctx.lineWidth = styles[layer][1];
-          ctx.beginPath();
+          ctx2.strokeStyle = styles[layer][0];
+          ctx2.lineWidth = styles[layer][1];
+          ctx2.beginPath();
           for (const d2 of drops) {
             if (d2.layer !== layer) continue;
-            ctx.moveTo(d2.x, d2.y);
-            ctx.lineTo(d2.x - d2.len * SLANT, d2.y - d2.len);
+            ctx2.moveTo(d2.x, d2.y);
+            ctx2.lineTo(d2.x - d2.len * SLANT, d2.y - d2.len);
           }
-          ctx.stroke();
+          ctx2.stroke();
         }
         if (splashes.length) {
-          ctx.lineWidth = 1.3;
+          ctx2.lineWidth = 1.3;
           for (const s of splashes) {
             const k = s.t / 0.28;
-            ctx.strokeStyle = `rgba(225,238,255,${0.7 * (1 - k)})`;
-            ctx.beginPath();
-            ctx.ellipse(s.x, s.y, 3 + 9 * k, 1 + 2.5 * k, 0, Math.PI, TAU);
-            ctx.stroke();
+            ctx2.strokeStyle = `rgba(225,238,255,${0.7 * (1 - k)})`;
+            ctx2.beginPath();
+            ctx2.ellipse(s.x, s.y, 3 + 9 * k, 1 + 2.5 * k, 0, Math.PI, TAU);
+            ctx2.stroke();
           }
         }
       }
       if (flakes.length) {
-        ctx.fillStyle = "rgba(255,255,255,0.9)";
-        ctx.beginPath();
+        ctx2.fillStyle = "rgba(255,255,255,0.9)";
+        ctx2.beginPath();
         for (const f of flakes) {
-          ctx.moveTo(f.x + f.r, f.y);
-          ctx.arc(f.x, f.y, f.r, 0, TAU);
+          ctx2.moveTo(f.x + f.r, f.y);
+          ctx2.arc(f.x, f.y, f.r, 0, TAU);
         }
-        ctx.fill();
+        ctx2.fill();
       }
     }
     function loop(t) {
@@ -1993,8 +2001,8 @@ void main() {
       grid: ["rgba(255,255,255,0.16)", "rgba(255,255,255,0.08)", 0.7],
       coast: ["rgba(255,255,255,0.78)", "rgba(255,255,255,0.28)", 1.15, 0.9]
     };
-    function split(lines, { E, N, C: C2 }, S, cx, cy, R) {
-      const day = new Path2D(), night = new Path2D();
+    function split(lines, { E, N, C: C2 }, S2, cx, cy, R) {
+      const day2 = new Path2D(), night = new Path2D();
       for (const { xyz, m, limit } of lines) {
         if (dot(m, C2) < limit) continue;
         let px2 = 0, py = 0, pz = 0, ps = 0, cur = null;
@@ -2003,7 +2011,7 @@ void main() {
           const x = cx + R * (a * E[0] + b * E[1] + c * E[2]);
           const y = cy - R * (a * N[0] + b * N[1] + c * N[2]);
           const z = a * C2[0] + b * C2[1] + c * C2[2];
-          const s = a * S[0] + b * S[1] + c * S[2];
+          const s = a * S2[0] + b * S2[1] + c * S2[2];
           if (i && (z > 0 || pz > 0)) {
             let x0 = px2, y0 = py, x1 = x, y1 = y;
             if (pz <= 0) {
@@ -2017,7 +2025,7 @@ void main() {
               x1 = px2 + (x - px2) * k;
               y1 = py + (y - py) * k;
             }
-            const target = s + ps > 0 ? day : night;
+            const target = s + ps > 0 ? day2 : night;
             if (target !== cur) {
               target.moveTo(x0, y0);
               cur = target;
@@ -2031,19 +2039,19 @@ void main() {
           ps = s;
         }
       }
-      return { day, night };
+      return { day: day2, night };
     }
-    function dayShape({ E, N, C: C2 }, S, cx, cy, R) {
-      const sc = dot(S, C2);
+    function dayShape({ E, N, C: C2 }, S2, cx, cy, R) {
+      const sc = dot(S2, C2);
       const path = new Path2D();
       if (sc > 0.9999) {
         path.arc(cx, cy, R, 0, 2 * Math.PI);
         return path;
       }
       if (sc < -0.9999) return path;
-      const K = norm(cross(C2, S));
-      const M = norm(sub(C2, S, sc));
-      const L = norm(sub(S, C2, sc));
+      const K = norm(cross(C2, S2));
+      const M = norm(sub(C2, S2, sc));
+      const L = norm(sub(S2, C2, sc));
       const P2 = (v) => [cx + R * dot(v, E), cy - R * dot(v, N)];
       const steps = 64;
       for (let i = 0; i <= steps; i++) {
@@ -2459,12 +2467,12 @@ void main() {
     let i = days2.findIndex((d2) => sameDay(d2.date, now2));
     if (i === -1) return null;
     if (days2[i].sunset && now2 > days2[i].sunset) i += 1;
-    const day = days2[i];
-    if (!(day == null ? void 0 : day.sunset)) return null;
-    const hourStart = new Date(day.sunset);
+    const day2 = days2[i];
+    if (!(day2 == null ? void 0 : day2.sunset)) return null;
+    const hourStart = new Date(day2.sunset);
     hourStart.setMinutes(0, 0, 0);
     const h = (_b2 = f.hourly.find((x) => x.time.getTime() === hourStart.getTime())) != null ? _b2 : {};
-    return { time: day.sunset, tomorrow: !sameDay(day.date, now2), visibility: (_c = h.vis) != null ? _c : null, ...sunsetScore(h) };
+    return { time: day2.sunset, tomorrow: !sameDay(day2.date, now2), visibility: (_c = h.vis) != null ? _c : null, ...sunsetScore(h) };
   }
   function hourlyStrip(f, now2, count = 12) {
     var _a2;
@@ -2523,20 +2531,20 @@ void main() {
     start2.setHours(0, 0, 0, 0);
     if (now2.getHours() > 19) start2.setDate(start2.getDate() + 1);
     for (let k = 0; k < 3; k++) {
-      const day = new Date(start2);
-      day.setDate(start2.getDate() + k);
-      const hours = wind.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19);
+      const day2 = new Date(start2);
+      day2.setDate(start2.getDate() + k);
+      const hours = wind.filter((x) => sameDay(x.time, day2) && x.time.getHours() >= 9 && x.time.getHours() <= 19);
       if (!hours.length) continue;
       const top = hours.reduce((a, b) => b.gust > a.gust ? b : a);
-      const waveVals = waves.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19 && x.wave != null).map((x) => x.wave);
+      const waveVals = waves.filter((x) => sameDay(x.time, day2) && x.time.getHours() >= 9 && x.time.getHours() <= 19 && x.wave != null).map((x) => x.wave);
       const wave = waveVals.length ? Math.max(...waveVals) : 0;
       const gust = Math.round(top.gust), windMax = Math.round(Math.max(...hours.map((x) => x.wind)));
-      out.push({ date: day, gust, wind: windMax, wave: Math.round(wave * 10) / 10, dir: cardinal((_a2 = top.dir) != null ? _a2 : 0), level: boatLevel({ gust, wave }) });
+      out.push({ date: day2, gust, wind: windMax, wave: Math.round(wave * 10) / 10, dir: cardinal((_a2 = top.dir) != null ? _a2 : 0), level: boatLevel({ gust, wave }) });
     }
     return out;
   }
-  function bestBoatWindow(wind, waves, day) {
-    const hours = wind.filter((x) => sameDay(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19);
+  function bestBoatWindow(wind, waves, day2) {
+    const hours = wind.filter((x) => sameDay(x.time, day2) && x.time.getHours() >= 9 && x.time.getHours() <= 19);
     if (!hours.length) return null;
     const waveAt = (t) => {
       var _a2, _b2;
@@ -2578,8 +2586,8 @@ void main() {
   var pollenLevel = (p) => !p ? null : p.level === "bajo" ? "verde" : p.level === "moderado" ? "ambar" : "rojo";
   function airIsSerious(air, forecast, now2) {
     var _a2, _b2, _c, _d;
-    const sameDay9 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-    const uv = (_b2 = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((x) => sameDay9(x.date, now2))) == null ? void 0 : _b2.uvMax;
+    const sameDay10 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+    const uv = (_b2 = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((x) => sameDay10(x.date, now2))) == null ? void 0 : _b2.uvMax;
     const pollen = pollenSummary(air);
     return ((_c = air == null ? void 0 : air.european_aqi) != null ? _c : 0) > 80 || (uv != null ? uv : 0) >= 6 || ((_d = pollen == null ? void 0 : pollen.value) != null ? _d : 0) >= 100;
   }
@@ -3084,19 +3092,19 @@ void main() {
   var VIEW = { homeX: 0.64, homeY: 0.6, kmPerCss: 0.8 };
   function paintRadar(card, frames, place, coast, fmt = (t) => new Date(t).toTimeString().slice(0, 5)) {
     const canvas = card.querySelector(".radar-map"), svg = card.querySelector(".radar-coast");
-    const W = Math.max(1, Math.round(card.clientWidth)), H4 = Math.max(1, Math.round(card.clientHeight));
+    const W = Math.max(1, Math.round(card.clientWidth)), H5 = Math.max(1, Math.round(card.clientHeight));
     const home = project(place.lat, place.lon);
-    const hx = W * VIEW.homeX, hy = H4 * VIEW.homeY, s = VIEW.kmPerCss / RADAR.kmPerPx;
+    const hx = W * VIEW.homeX, hy = H5 * VIEW.homeY, s = VIEW.kmPerCss / RADAR.kmPerPx;
     const toCard = (p) => [hx + (p.x - home.x) / s, hy + (p.y - home.y) / s];
     const path = coast.map((ring) => "M" + ring.map(([lon, lat]) => toCard(project(lat, lon)).map((v) => v.toFixed(1)).join(" ")).join("L")).join("");
-    svg.setAttribute("viewBox", `0 0 ${W} ${H4}`);
+    svg.setAttribute("viewBox", `0 0 ${W} ${H5}`);
     svg.innerHTML = `<path d="${path}"/><circle class="home-ring" cx="${hx}" cy="${hy}" r="9"/><circle class="home" cx="${hx}" cy="${hy}" r="3.6"/>`;
     canvas.width = W;
-    canvas.height = H4;
+    canvas.height = H5;
     const g = canvas.getContext("2d");
     const images = frames.map((f) => {
-      const levels = solidRain(decodeLevels(f.runs)), img = g.createImageData(W, H4), d2 = img.data, N = RADAR.size;
-      for (let y = 0; y < H4; y++) {
+      const levels = solidRain(decodeLevels(f.runs)), img = g.createImageData(W, H5), d2 = img.data, N = RADAR.size;
+      for (let y = 0; y < H5; y++) {
         const iy = Math.round(home.y + (y - hy) * s);
         if (iy < 0 || iy >= N) continue;
         for (let x = 0; x < W; x++) {
@@ -3171,10 +3179,10 @@ void main() {
     }
     return `<path class="xm-stay" stroke-width="0.6" d="M60 13L81 48M60 13L41 48"/>${dots.join("")}`;
   }
-  function waveLine(y, amp, period, width) {
-    const x0 = -period;
+  function waveLine(y, amp, period, width, more = 0) {
+    const x0 = -period * (1 + more);
     let d2 = `M${x0} ${y}Q${x0 + period / 4} ${y - amp} ${x0 + period / 2} ${y}`;
-    for (let x = x0 + period; x <= width + 2 * period; x += period / 2) d2 += `T${x} ${y}`;
+    for (let x = x0 + period; x <= width + (2 + more) * period; x += period / 2) d2 += `T${x} ${y}`;
     return d2;
   }
   function clockDelay(now2) {
@@ -3209,7 +3217,7 @@ void main() {
         return "";
     }
   }
-  function boatArt(level, sky = null, now2 = /* @__PURE__ */ new Date(), { lights = false, tight = false } = {}) {
+  function boatArt(level, sky = null, now2 = /* @__PURE__ */ new Date(), { lights: lights2 = false, tight = false } = {}) {
     var _a2;
     const s = (_a2 = SEA[level]) != null ? _a2 : SEA.verde;
     const W = 120;
@@ -3220,31 +3228,40 @@ void main() {
     ${sky ? `<g class="sky">${boatSky(sky, at)}</g>` : ""}
     ${gusts ? `<g class="wind">${gusts}</g>` : ""}
     ${s.back ? `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W)}"${at()}/>` : ""}
-    <g class="boat"${at()}>${lights ? boatLights(at) : ""}<path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
+    <g class="boat"${at()}>${lights2 ? boatLights(at) : ""}<path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>
     <path class="sea front" d="${waveLine(54, s.amp, s.period, W)}"${at()}/>
   </svg>`;
   }
-  function boatSummary(boat, now2, warnings = [], forecast = null) {
+  function boatLayers(level, sky = null, { lights: lights2 = false } = {}) {
+    var _a2;
+    const s = (_a2 = SEA[level]) != null ? _a2 : SEA.verde, W = 120, still = () => "";
+    const svg = (cls, inner, style = "") => `<svg class="bo ${cls}" viewBox="14 4 98 62" aria-hidden="true"${style ? ` style="${style}"` : ""}>${inner}</svg>`;
+    const slide = (p) => `--slide:${(-(p / 98) * 100).toFixed(3)}%`;
+    const wet = sky === "rain" || sky === "storm", main = level === "rojo" ? "M59 27V46H48Z" : "M59 15V46H44Z";
+    const cloud2 = wet || sky === "snow" ? CLOUD(24, 17, 0.85) + (sky === "storm" ? '<path class="bolt" d="M30 19l-3.5 6h4l-3.5 7"/>' : "") : boatSky(sky, still);
+    return svg("bo-sky", `<g transform="translate(3 0)">${cloud2}</g>`) + (wet ? [0, 1].map((i) => svg(`bo-rain r${i}`, `<g>${[0, 1].map((k) => `<path class="drop" d="M${19 + i * 5 + k * 10} 21l-1.5 4"/>`).join("")}</g>`)).join("") : "") + (sky === "snow" ? [0, 1].map((i) => svg(`bo-rain snow r${i}`, `<g>${[0, 1].map((k) => `<circle class="flake" cx="${19 + i * 5 + k * 10}" cy="22" r="1"/>`).join("")}</g>`)).join("") : "") + (s.gusts ? svg("bo-gust", GUSTS.slice(0, s.gusts).map(([y, len], i) => `<path class="gust" d="M${-40 - i * 26} ${y}h${len}"/>`).join("")) : "") + (s.back ? svg("bo-wave back", `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W, 2)}"/>`, slide(s.back.period)) : "") + svg("bo-boat", `<g class="boat">${lights2 ? boatLights(still) : ""}<path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path class="hull" d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>`) + svg("bo-wave front", `<path class="sea front" d="${waveLine(54, s.amp, s.period, W, 2)}"/>`, slide(s.period));
+  }
+  function boatSummary(boat, now2, warnings = [], forecast = null, { today: wantToday = false } = {}) {
     var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
     if (!((_a2 = boat == null ? void 0 : boat.wind) == null ? void 0 : _a2.length)) return null;
     const days2 = boatDays(boat.wind, boat.waves, now2);
     if (!days2.length) return null;
     const tomorrow = new Date(now2);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const d2 = (_b2 = days2.find((x) => sameDay2(x.date, tomorrow))) != null ? _b2 : days2[0];
+    const d2 = wantToday && days2.find((x) => sameDay2(x.date, now2)) || ((_b2 = days2.find((x) => sameDay2(x.date, tomorrow))) != null ? _b2 : days2[0]);
     const today = (_c = days2.find((x) => x !== d2 && sameDay2(x.date, now2))) != null ? _c : null;
     const rank = { verde: 0, ambar: 1, rojo: 2 };
-    const coastalFor = (day) => {
-      const from = new Date(day.date);
+    const coastalFor = (day2) => {
+      const from = new Date(day2.date);
       from.setHours(0, 0, 0, 0);
-      const to = new Date(day.date);
+      const to = new Date(day2.date);
       to.setHours(23, 59, 0, 0);
       return warnings.find((w) => w.coastal && w.from <= to && w.to > (from > now2 ? from : now2));
     };
-    const levelOf2 = (day) => {
-      const c = coastalFor(day);
+    const levelOf2 = (day2) => {
+      const c = coastalFor(day2);
       const wl = c ? c.level === "amarillo" ? "ambar" : "rojo" : "verde";
-      return rank[wl] > rank[day.level] ? wl : day.level;
+      return rank[wl] > rank[day2.level] ? wl : day2.level;
     };
     const level = levelOf2(d2);
     const hourStart = new Date(now2);
@@ -3318,7 +3335,7 @@ void main() {
       return `<div class="card-row"><span><i class="level ${(_a3 = x.level) != null ? _a3 : "none"}"></i>${x.label}</span><b>${x.value}</b></div>`;
     }).join("");
     const win = uvWindow(forecast == null ? void 0 : forecast.hourly, now2);
-    let note = "Hoy no hace falta crema.";
+    let note2 = "Hoy no hace falta crema.";
     if (win) {
       const [a, b] = win.split("\u2013");
       const hm3 = (s) => {
@@ -3327,15 +3344,15 @@ void main() {
         d2.setHours(h, m, 0, 0);
         return d2;
       };
-      if (now2 < hm3(a)) note = `Protecci\xF3n solar de ${a} a ${b}.`;
-      else if (now2 < hm3(b)) note = `Protecci\xF3n solar hasta las ${b}.`;
-      else note = "El sol fuerte ya ha pasado hoy.";
+      if (now2 < hm3(a)) note2 = `Protecci\xF3n solar de ${a} a ${b}.`;
+      else if (now2 < hm3(b)) note2 = `Protecci\xF3n solar hasta las ${b}.`;
+      else note2 = "El sol fuerte ya ha pasado hoy.";
     }
     return `<article class="card card-air">
     ${head("Aire y sol", "Hoy")}
     <p class="card-big"><i class="level ${worst}"></i>${big}</p>
     <div class="card-rows">${rows}</div>
-    <p class="card-note">${note}</p>
+    <p class="card-note">${note2}</p>
   </article>`;
   }
   function pricesCard(ree, now2) {
@@ -3353,19 +3370,19 @@ void main() {
     }).join("");
     const level = cur ? priceLevel(cur.value, today) : null;
     const tomorrow = all.filter((x) => !sameDay2(x.time, now2) && x.time > now2);
-    let note = win ? `M\xE1s barata: ${fmtTime(win.start)}\u2013${fmtTime(win.end)}, ${euro(win.avg)} \u20AC/kWh.` : "Lo m\xE1s barato de hoy ya ha pasado.";
+    let note2 = win ? `M\xE1s barata: ${fmtTime(win.start)}\u2013${fmtTime(win.end)}, ${euro(win.avg)} \u20AC/kWh.` : "Lo m\xE1s barato de hoy ya ha pasado.";
     if (tomorrow.length >= 24) {
       const t0 = new Date(tomorrow[0].time);
       t0.setHours(0, 0, 0, 0);
       const wt = cheapestWindow(tomorrow, t0, 2);
-      if (wt) note += ` Ma\xF1ana: ${fmtTime(wt.start)}\u2013${fmtTime(wt.end)}.`;
+      if (wt) note2 += ` Ma\xF1ana: ${fmtTime(wt.start)}\u2013${fmtTime(wt.end)}.`;
     }
     return `<article class="card card-prices">
     ${head("Precio de la luz", "PVPC")}
     <p class="card-big">${cur ? `${euro(cur.value)} \u20AC/kWh` : "\u2014"}<small>${level ? ` ahora, ${level}` : ""}</small></p>
     <div class="bars" aria-hidden="true">${bars}</div>
     <div class="bars-axis"><span>0 h</span><span>12 h</span><span>23 h</span></div>
-    <p class="card-note">${note}</p>
+    <p class="card-note">${note2}</p>
   </article>`;
   }
   function countdownCard(events, now2) {
@@ -3415,16 +3432,22 @@ void main() {
   function leaveAt(start2, minutes, margin = MARGIN_MIN) {
     return new Date(start2.getTime() - (minutes + margin) * 6e4);
   }
+  var WALK_KM = 0.8;
+  var WALK_M_PER_MIN = 80;
   function tripFor(ev, json) {
+    var _a2;
     if (!ev || !json || typeof json.min !== "number" || !json.inicio) return null;
     if (new Date(json.inicio).getTime() !== ev.start.getTime()) return null;
-    return { min: Math.max(1, Math.round(json.min)), km: typeof json.km === "number" ? json.km : null };
+    const min = Math.max(1, Math.round(json.min)), km = typeof json.km === "number" ? json.km : null;
+    if (json.modo === "pie") return { min, km, mode: "walk", free: null, map: null };
+    if (!json.modo && km != null && km <= WALK_KM) return { min: Math.max(1, Math.round(km * 1e3 / WALK_M_PER_MIN)), km, mode: "walk", free: null, map: null };
+    return { min, km, mode: "car", free: typeof json.libre === "number" && json.libre > 0 ? json.libre : null, map: /^data:image\//.test((_a2 = json.mapa) != null ? _a2 : "") ? json.mapa : null };
   }
   function travelLine(ev, trip, now2) {
     if (!ev || now2 >= ev.start) return null;
     if (!trip) return ev.place ? { text: ev.place, state: "place" } : null;
     const leave = leaveAt(ev.start, trip.min);
-    const drive = `${trip.min} min en coche`;
+    const drive = `${trip.min} min ${trip.mode === "walk" ? "andando" : "en coche"}`;
     if (now2 >= leave) return { text: `Sal ya \xB7 ${drive}`, state: "now" };
     if (leave - now2 <= 60 * 6e4) return { text: `Sal a las ${fmtTime(leave)} \xB7 ${drive}`, state: "soon" };
     return { text: `${drive} \xB7 sal a las ${fmtTime(leave)}`, state: "later" };
@@ -3537,15 +3560,15 @@ void main() {
         return ((_a4 = i.width) != null ? _a4 : 0) >= 60;
       })) != null ? _a3 : s[0]) == null ? void 0 : _b3.url) != null ? _c2 : null;
     };
-    const ctx = player == null ? void 0 : player.context;
-    const fromName = contextName != null ? contextName : (ctx == null ? void 0 : ctx.type) === "album" ? (_d = item == null ? void 0 : item.album) == null ? void 0 : _d.name : (ctx == null ? void 0 : ctx.type) === "artist" ? (_f = (_e = item == null ? void 0 : item.artists) == null ? void 0 : _e[0]) == null ? void 0 : _f.name : null;
+    const ctx2 = player == null ? void 0 : player.context;
+    const fromName = contextName != null ? contextName : (ctx2 == null ? void 0 : ctx2.type) === "album" ? (_d = item == null ? void 0 : item.album) == null ? void 0 : _d.name : (ctx2 == null ? void 0 : ctx2.type) === "artist" ? (_f = (_e = item == null ? void 0 : item.artists) == null ? void 0 : _e[0]) == null ? void 0 : _f.name : null;
     return {
       artBig: (_g = big == null ? void 0 : big.url) != null ? _g : null,
       album: (_i = (_h = item == null ? void 0 : item.album) == null ? void 0 : _h.name) != null ? _i : null,
       year: ((_j = item == null ? void 0 : item.album) == null ? void 0 : _j.release_date) ? String(item.album.release_date).slice(0, 4) : null,
       device: (_l = (_k = player == null ? void 0 : player.device) == null ? void 0 : _k.name) != null ? _l : null,
       shuffle: !!(player == null ? void 0 : player.shuffle_state),
-      from: (ctx == null ? void 0 : ctx.type) ? { type: ctx.type, name: fromName != null ? fromName : null } : null,
+      from: (ctx2 == null ? void 0 : ctx2.type) ? { type: ctx2.type, name: fromName != null ? fromName : null } : null,
       next: ((_m = queue == null ? void 0 : queue.queue) != null ? _m : []).filter((x) => x == null ? void 0 : x.name).slice(0, 6).map((x) => {
         var _a3, _b3;
         return { title: x.name, artist: ((_a3 = x.artists) != null ? _a3 : []).map((a) => a.name).filter(Boolean).join(", "), art: small((_b3 = x.album) == null ? void 0 : _b3.images) };
@@ -3589,10 +3612,10 @@ void main() {
         const player = p.status === 200 ? await p.json() : null;
         const queue = q2.ok ? await q2.json() : null;
         let name = null;
-        const ctx = player == null ? void 0 : player.context;
-        if ((ctx == null ? void 0 : ctx.type) === "playlist" && ctx.uri) {
+        const ctx2 = player == null ? void 0 : player.context;
+        if ((ctx2 == null ? void 0 : ctx2.type) === "playlist" && ctx2.uri) {
           try {
-            const r2 = await callUrl("GET", `https://api.spotify.com/v1/playlists/${ctx.uri.split(":").pop()}?fields=name`);
+            const r2 = await callUrl("GET", `https://api.spotify.com/v1/playlists/${ctx2.uri.split(":").pop()}?fields=name`);
             if (r2.ok) name = (_a2 = (await r2.json()).name) != null ? _a2 : null;
           } catch {
           }
@@ -3619,6 +3642,7 @@ void main() {
     return now2 - lastAt >= (dark || hidden ? TASKS_EVERY_DARK : TASKS_EVERY) - 500;
   }
   var TRIP_EVERY = 10 * 6e4;
+  var TRIP_EVERY_SOON = 4 * 6e4;
   var CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>';
   var BTN = {
     prev: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 5.8v12.4a.8.8 0 0 1-1.2.7L9 12.7a.8.8 0 0 1 0-1.4l8.8-6.2a.8.8 0 0 1 1.2.7z"/></svg>',
@@ -3635,8 +3659,8 @@ void main() {
     if (m >= 1e3) return `${(m / 1e3).toFixed(1).replace(".", ",").replace(",0", "")} km`;
     return `${Math.max(100, Math.round(m / 100) * 100)} m`;
   }
-  function createV2(ctx) {
-    const { $: $2, state: state2, now: now2, icon: icon2, weatherKind: weatherKind2, weatherText: weatherText2, escapeHtml: esc4 } = ctx;
+  function createV2(ctx2) {
+    const { $: $2, state: state2, now: now2, icon: icon2, weatherKind: weatherKind2, weatherText: weatherText2, escapeHtml: esc5 } = ctx2;
     const v = {
       tasks: null,
       tasksDemo: false,
@@ -3658,7 +3682,7 @@ void main() {
     const spotify = createSpotify(scriptUrl);
     function renderWeather2(f, t) {
       if (!f) return;
-      $2("nowTemp").innerHTML = `${Math.round(f.current.temp)}\xB0<small>${esc4(weatherText2(f.current.code))}</small>`;
+      $2("nowTemp").innerHTML = `${Math.round(f.current.temp)}\xB0<small>${esc5(weatherText2(f.current.code))}</small>`;
       const names = ["Hoy", "Ma\xF1ana"];
       $2("days3").innerHTML = f.daily.slice(0, 3).map((d2, i) => {
         var _a2;
@@ -3679,7 +3703,7 @@ void main() {
       const shown = shownInNext(t);
       return shown.length ? events.filter((e) => !shown.includes(e)) : events;
     }
-    const dot4 = (color, cls = "ag-dot") => `<i class="${cls}"${color ? ` style="background:${esc4(color)}"` : ""}></i>`;
+    const dot4 = (color, cls = "ag-dot") => `<i class="${cls}"${color ? ` style="background:${esc5(color)}"` : ""}></i>`;
     function nextInfo(t = now2()) {
       const ev = nextEvent(t);
       if (!ev) return null;
@@ -3691,6 +3715,16 @@ void main() {
       }
       const go = travelLine(ev, trip, t);
       return { ev, go, demo, place: ev.place && (go == null ? void 0 : go.state) !== "place" ? ev.place : "", after: afterOuting(state2.agenda.events, ev, t) };
+    }
+    function tripNow(t = now2()) {
+      var _a2, _b2, _c, _d;
+      let ev = (_b2 = ((_a2 = state2.agenda.events) != null ? _a2 : []).find((e) => !e.allDay && e.start > t && tripFor(e, v.tripJson))) != null ? _b2 : null;
+      let trip = ev ? tripFor(ev, v.tripJson) : null;
+      if (!trip && v.tripDemo) {
+        ev = nextEvent(t);
+        trip = ev ? { min: DEMO_TRIP_MIN, km: null, mode: "car", free: null, map: null } : null;
+      }
+      return trip ? { ...trip, ev, start: ev.start, text: (_d = (_c = travelLine(ev, trip, t)) == null ? void 0 : _c.text) != null ? _d : "" } : null;
     }
     function renderNext(t = now2()) {
       const el = $2("next");
@@ -3704,14 +3738,15 @@ void main() {
         return;
       }
       const { ev, go, demo, after } = info;
-      const place = info.place ? esc4(info.place) : "";
+      const place = info.place ? esc5(info.place) : "";
       el.innerHTML = `<p class="next-label">Pr\xF3ximo \xB7 ${dayWord2(ev, t).toLowerCase()}</p>
-      <p class="next-main">${dot4(ev.color, "next-dot")}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc4(ev.title)}</span></p>
+      <p class="next-main">${dot4(ev.color, "next-dot")}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc5(ev.title)}</span></p>
       ${place ? `<p class="next-when">${place}</p>` : ""}
-      ${go ? `<p class="next-go go-${go.state}">${go.state === "place" ? "" : CAR}<span>${esc4(go.text)}</span>${demo ? demoTag : ""}</p>` : ""}
-      ${after ? `<p class="next-after"><span class="next-after-label">Despu\xE9s</span>${dot4(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc4(after.title)}</span></p>` : ""}`;
+      ${go ? `<p class="next-go go-${go.state}">${go.state === "place" ? "" : CAR}<span>${esc5(go.text)}</span>${demo ? demoTag : ""}</p>` : ""}
+      ${after ? `<p class="next-after"><span class="next-after-label">Despu\xE9s</span>${dot4(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc5(after.title)}</span></p>` : ""}`;
     }
     async function refreshTrip() {
+      var _a2;
       if (!scriptUrl()) return;
       try {
         const j = await fetchTrip(scriptUrl(), state2.settings.place);
@@ -3723,6 +3758,7 @@ void main() {
         v.tripDemo = !v.tripJson && DEMO_MODE;
       }
       renderNext();
+      (_a2 = ctx2.changed) == null ? void 0 : _a2.call(ctx2);
     }
     function listHtml(key, items, max) {
       const name = key === "compra" ? "Compra" : "Pared";
@@ -3732,7 +3768,7 @@ void main() {
         const hint = key === "compra" ? "Vac\xEDa. Dile a Siri: \xABApunta en la compra\xBB." : "Sin notas. Dile a Siri: \xABApunta en la pared\xBB.";
         return `${head2}<p class="list-empty">${hint}</p>`;
       }
-      return `${head2}<ul>${shown.map((i) => `<li data-id="${esc4(i.id)}"><i></i><span>${esc4(i.title)}</span></li>`).join("")}</ul>${more ? `<p class="list-more">y ${more} m\xE1s</p>` : ""}`;
+      return `${head2}<ul>${shown.map((i) => `<li data-id="${esc5(i.id)}"><i></i><span>${esc5(i.title)}</span></li>`).join("")}</ul>${more ? `<p class="list-more">y ${more} m\xE1s</p>` : ""}`;
     }
     function renderLists() {
       var _a2, _b2;
@@ -3761,7 +3797,7 @@ void main() {
       }
       const pick2 = best != null ? best : { c: Math.min(1, data.compra.length), p: Math.min(1, data.pared.length) };
       fits(pick2.c, pick2.p);
-      (_b2 = ctx.changed) == null ? void 0 : _b2.call(ctx);
+      (_b2 = ctx2.changed) == null ? void 0 : _b2.call(ctx2);
     }
     async function refreshTasks() {
       if (!scriptUrl()) {
@@ -3785,16 +3821,16 @@ void main() {
       }
       renderLists();
     }
-    function withoutPending(lists) {
-      if (!lists || !v.pending.size) return lists;
+    function withoutPending(lists2) {
+      if (!lists2 || !v.pending.size) return lists2;
       const t = Date.now();
       for (const [id, until] of v.pending) if (until < t) v.pending.delete(id);
       const out = {};
-      for (const key of Object.keys(lists)) out[key] = lists[key].filter((i) => !v.pending.has(i.id));
+      for (const key of Object.keys(lists2)) out[key] = lists2[key].filter((i) => !v.pending.has(i.id));
       return out;
     }
     function tasksTick() {
-      if (tasksDue(v.tasksAt, Date.now(), { dark: ctx.isDark(), hidden: document.hidden })) refreshTasks();
+      if (tasksDue(v.tasksAt, Date.now(), { dark: ctx2.isDark(), hidden: document.hidden })) refreshTasks();
     }
     function onListTap(e) {
       const li = e.target.closest("li[data-id]");
@@ -3837,7 +3873,7 @@ void main() {
       const visible = v.songDemo ? !!song : showStrip(song, t, v.pausedAt);
       strip2.hidden = !visible;
       if (!visible) return;
-      $2("musicTitle").innerHTML = `${esc4(song.title)}${v.songDemo ? demoTag : ""}`;
+      $2("musicTitle").innerHTML = `${esc5(song.title)}${v.songDemo ? demoTag : ""}`;
       $2("musicArtist").textContent = song.artist;
       $2("musicArt").style.backgroundImage = song.art ? `url("${song.art}")` : "";
       $2("musicToggle").innerHTML = song.playing ? BTN.pause : BTN.play;
@@ -3847,15 +3883,15 @@ void main() {
     function nightMusicHtml() {
       const s = v.song;
       if (!s || !s.playing) return "";
-      const artist = s.artist ? ` \xB7 ${esc4(s.artist)}` : "";
-      return `<span class="nl-music">${NOTE}<span><b>${esc4(s.title)}</b>${artist}</span></span>`;
+      const artist = s.artist ? ` \xB7 ${esc5(s.artist)}` : "";
+      return `<span class="nl-music">${NOTE}<span><b>${esc5(s.title)}</b>${artist}</span></span>`;
     }
     let pollTimer = 0, nightKey = "";
     async function pollSpotify() {
       var _a2, _b2, _c, _d;
       clearTimeout(pollTimer);
       let wait = 2e4;
-      const dark = ctx.isDark();
+      const dark = ctx2.isDark();
       if (document.hidden) {
         wait = 3e4;
       } else if (scriptUrl()) {
@@ -3879,8 +3915,8 @@ void main() {
         const key = nightMusicHtml();
         if (key !== nightKey) {
           nightKey = key;
-          if (dark) (_c = ctx.renderNight) == null ? void 0 : _c.call(ctx);
-          (_d = ctx.changed) == null ? void 0 : _d.call(ctx);
+          if (dark) (_c = ctx2.renderNight) == null ? void 0 : _c.call(ctx2);
+          (_d = ctx2.changed) == null ? void 0 : _d.call(ctx2);
         }
       }
       pollTimer = setTimeout(pollSpotify, wait);
@@ -3898,14 +3934,14 @@ void main() {
         if (act === "pause" || act === "play") v.song = { ...v.song, playing: act === "play", progress: progressAt(v.song) * v.song.duration, at: Date.now() };
         else v.song = { ...v.song, progress: 0, at: Date.now() };
         renderMusic();
-        (_a2 = ctx.changed) == null ? void 0 : _a2.call(ctx);
+        (_a2 = ctx2.changed) == null ? void 0 : _a2.call(ctx2);
         return;
       }
       if (act === "pause" || act === "play") {
         v.song = { ...v.song, playing: act === "play", progress: progressAt(v.song) * v.song.duration, at: Date.now() };
         if (act === "pause") v.pausedAt = Date.now();
         renderMusic();
-        (_b2 = ctx.changed) == null ? void 0 : _b2.call(ctx);
+        (_b2 = ctx2.changed) == null ? void 0 : _b2.call(ctx2);
       }
       try {
         await spotify.control(act);
@@ -3917,12 +3953,12 @@ void main() {
     function renderSunLine(t = now2()) {
       const rise = $2("rise"), set = $2("set");
       const m = moonPhase(t);
-      rise.innerHTML = `<span>${esc4(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} \xB7 ${Math.round(m.illumination * 100)} %</span>`;
+      rise.innerHTML = `<span>${esc5(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} \xB7 ${Math.round(m.illumination * 100)} %</span>`;
       const s = state2.forecast ? sunsetFor(state2.forecast, t) : null;
       if (!s) return;
       const dots = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
       const vis = visibilityText(s.visibility);
-      set.innerHTML = `<span>${esc4(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
+      set.innerHTML = `<span>${esc5(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
     }
     function status() {
       var _a2;
@@ -3931,8 +3967,8 @@ void main() {
       const colours = !evs.length ? "\u2014" : evs.some((e) => e.sendsOwnColor) ? "los del evento" : `los del calendario (${old})`;
       const tasks = v.tasks ? "conectadas" : v.tasksOld ? old : v.tasksError ? `error ${v.tasksError}` : "\u2014";
       const trip = v.tripJson ? "conectado" : v.tripOld ? old : "\u2014";
-      const music = v.song && !v.songDemo ? "conectado" : v.spotifyError === "sin-conectar" ? "sin conectar" : v.spotifyError ? `error ${v.spotifyError}` : "\u2014";
-      return `Compra y Pared: ${tasks}.<br>Tiempo en coche: ${trip}.<br>Spotify: ${music}.<br>Colores de la agenda: ${colours}.`;
+      const music2 = v.song && !v.songDemo ? "conectado" : v.spotifyError === "sin-conectar" ? "sin conectar" : v.spotifyError ? `error ${v.spotifyError}` : "\u2014";
+      return `Compra y Pared: ${tasks}.<br>Tiempo en coche: ${trip}.<br>Spotify: ${music2}.<br>Colores de la agenda: ${colours}.`;
     }
     function start2() {
       const wall = $2("wall"), side = document.querySelector(".side");
@@ -3955,7 +3991,7 @@ void main() {
           queued = true;
           requestAnimationFrame(() => {
             queued = false;
-            ctx.renderAgenda();
+            ctx2.renderAgenda();
             renderLists();
           });
         });
@@ -3963,7 +3999,7 @@ void main() {
         ro.observe($2("agenda"));
       }
       requestAnimationFrame(() => {
-        ctx.renderAgenda();
+        ctx2.renderAgenda();
         renderLists();
       });
       $2("lists").addEventListener("click", onListTap);
@@ -3984,17 +4020,24 @@ void main() {
       document.addEventListener("pointerdown", () => {
         if (Date.now() - v.tasksAt > TASKS_ON_TOUCH) refreshTasks();
       }, true);
-      setInterval(refreshTrip, TRIP_EVERY);
+      let tripAt = Date.now();
+      setInterval(() => {
+        const next = nextEvent(now2()), soon = next && next.start - now2() < 90 * 6e4 && !document.hidden && !ctx2.isDark();
+        if (Date.now() - tripAt >= (soon ? TRIP_EVERY_SOON : TRIP_EVERY) - 500) {
+          tripAt = Date.now();
+          refreshTrip();
+        }
+      }, 6e4);
       setInterval(() => renderMusic(), 1e3);
       setInterval(() => renderNext(), 3e4);
       addEventListener("resize", () => {
-        ctx.renderAgenda();
+        ctx2.renderAgenda();
         renderLists();
       });
     }
     const songNow = () => v.songDemo ? v.song : showStrip(v.song, Date.now(), v.pausedAt) ? v.song : null;
     const musicDetails = () => v.songDemo ? Promise.resolve(null) : spotify.details();
-    return { start: start2, renderWeather: renderWeather2, renderNext, renderSunLine, nightMusicHtml, nextInfo, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify, musicDetails };
+    return { start: start2, renderWeather: renderWeather2, renderNext, renderSunLine, nightMusicHtml, nextInfo, tripNow, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify, musicDetails };
   }
 
   // js/horizon.js
@@ -4011,9 +4054,9 @@ void main() {
     const l = L + RAD3 * 6.289 * Math.sin(M), b = RAD3 * 5.128 * Math.sin(F);
     const ra = Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
     const dec = Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
-    const H4 = RAD3 * (280.16 + 360.9856235 * d2) + lon * RAD3 - ra;
+    const H5 = RAD3 * (280.16 + 360.9856235 * d2) + lon * RAD3 - ra;
     const phi = lat * RAD3;
-    return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H4)) / RAD3;
+    return Math.asin(Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H5)) / RAD3;
   }
   function horizonWindow(now2, { before = 2, span = 15 } = {}) {
     const from = new Date(now2.getTime() - before * 36e5);
@@ -4021,9 +4064,9 @@ void main() {
   }
   function skyMood(code, sunAlt, morning) {
     const k = code == null ? "partly" : weatherKind(code, true);
-    const weather = k === "sun" ? "clear" : k === "partly" ? "partly" : k;
+    const weather2 = k === "sun" ? "clear" : k === "partly" ? "partly" : k;
     const light = sunAlt > 6 ? "day" : sunAlt > -6 ? morning ? "dawn" : "dusk" : "night";
-    return { weather, light };
+    return { weather: weather2, light };
   }
   var WEEKDAY = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
   var sameDay3 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -4080,7 +4123,7 @@ void main() {
     if (m) return `Llover\xE1 en unos ${m[1]} min: si sales, paraguas`;
     return null;
   }
-  function actionFor({ t, forecast: f = null, warnings = [], next = null, prices = [], sea = null, lists = null, events = [] }) {
+  function actionFor({ t, forecast: f = null, warnings = [], next = null, prices = [], sea: sea2 = null, lists: lists2 = null, events = [] }) {
     var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
     const mode = modeAt(t);
     const h = t.getHours() + t.getMinutes() / 60;
@@ -4090,7 +4133,7 @@ void main() {
     const go = next == null ? void 0 : next.go;
     const ev = next == null ? void 0 : next.ev;
     const wet = ev && rainBetween(f, t, new Date((_c = (_b2 = (_a2 = ev.end) == null ? void 0 : _a2.getTime) == null ? void 0 : _b2.call(_a2)) != null ? _c : ev.start.getTime() + H));
-    const drive = (_e = (_d = go == null ? void 0 : go.text) == null ? void 0 : _d.match(/(\d+ min en coche)/)) == null ? void 0 : _e[1];
+    const drive = (_e = (_d = go == null ? void 0 : go.text) == null ? void 0 : _d.match(/(\d+ min (?:en coche|andando))/)) == null ? void 0 : _e[1];
     if ((go == null ? void 0 : go.state) === "now") return { kind: "go", tone: "now", icon: wet ? "umbrella" : "car", text: `Sal ya \xB7 ${wet ? "coge paraguas" : drive}` };
     if ((go == null ? void 0 : go.state) === "soon") {
       const at = (_f = go.text.match(/Sal a las (\d{1,2}:\d\d)/)) == null ? void 0 : _f[1];
@@ -4111,7 +4154,7 @@ void main() {
     if (later) return later;
     const tomorrow = new Date(t);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    if (h >= 17 && sailingDay(t) && (sea == null ? void 0 : sea.which) === "Ma\xF1ana" && sea.level === "verde") {
+    if (h >= 17 && sailingDay(t) && (sea2 == null ? void 0 : sea2.which) === "Ma\xF1ana" && sea2.level === "verde") {
       return { kind: "sea", tone: "good", icon: "boat", text: "Ma\xF1ana buen d\xEDa para navegar" };
     }
     if (h >= 19) {
@@ -4122,7 +4165,7 @@ void main() {
         return { kind: "tomorrow", tone: "rain", icon: "umbrella", text: `Ma\xF1ana llueve: paraguas a mano${early}` };
       }
     }
-    const compra = (_k = lists == null ? void 0 : lists.compra) != null ? _k : [];
+    const compra = (_k = lists2 == null ? void 0 : lists2.compra) != null ? _k : [];
     if (h >= 16 && h < 21 && compra.length) {
       const names = compra.slice(0, 2).map((i) => i.title.toLowerCase());
       const rest = compra.length - names.length;
@@ -4194,9 +4237,9 @@ void main() {
     }
   };
   var GROUP = { clear: "clear", partly: "clear", cloud: "cloud", rain: "wet", storm: "storm", fog: "fog", snow: "snow" };
-  var skyColours = ({ weather, light }) => {
+  var skyColours = ({ weather: weather2, light }) => {
     var _a2;
-    return (_a2 = SKY[light][GROUP[weather]]) != null ? _a2 : SKY[light].cloud;
+    return (_a2 = SKY[light][GROUP[weather2]]) != null ? _a2 : SKY[light].cloud;
   };
   var VEIL = { clear: 1, partly: 0.85, cloud: 0.45, fog: 0.4, rain: 0.32, storm: 0.25, snow: 0.4 };
   function scatter(n, seed, w, h) {
@@ -4212,12 +4255,12 @@ void main() {
   var tile = (svg) => `url('data:image/svg+xml,${encodeURIComponent(svg)}')`;
   var RAIN_TILE = tile('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">' + [[8, 4], [44, 30], [82, 10], [104, 56], [20, 64], [62, 76], [96, 100], [36, 104], [70, 44], [6, 92]].map(([x, y]) => `<line x1="${x}" y1="${y}" x2="${x - 5}" y2="${y + 18}" stroke="rgba(214,228,242,0.36)" stroke-width="1.3" stroke-linecap="round"/>`).join("") + "</svg>");
   var SNOW_TILE = tile('<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140">' + [[12, 8], [60, 30], [110, 14], [30, 64], [90, 70], [130, 96], [52, 110], [8, 126], [100, 128], [76, 52]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 3 ? 1.6 : 2.3}" fill="rgba(255,255,255,0.8)"/>`).join("") + "</svg>");
-  function createV3(ctx) {
-    const { $: $2, state: state2, now: now2, v2: v22, marina: marina2 } = ctx;
+  function createV3(ctx2) {
+    const { $: $2, state: state2, now: now2, v2: v22, marina: marina2 } = ctx2;
     const root = $2("v3");
     root.hidden = false;
     let queued = 0, fxKey = "";
-    const glance = !!ctx.glance;
+    const glance = !!ctx2.glance;
     let action = null;
     if (glance) root.classList.add("v4");
     const place = () => state2.settings.place;
@@ -4227,12 +4270,12 @@ void main() {
       return (_a2 = state2.settings.cards) != null ? _a2 : {};
     };
     function layout() {
-      const W = root.clientWidth || innerWidth, H4 = root.clientHeight || innerHeight;
-      const portrait = H4 > W;
-      const hz = Math.round(portrait ? H4 * (glance ? 0.55 : 0.52) : H4 * 0.617);
+      const W = root.clientWidth || innerWidth, H5 = root.clientHeight || innerHeight;
+      const portrait = H5 > W;
+      const hz = Math.round(portrait ? H5 * (glance ? 0.55 : 0.52) : H5 * 0.617);
       root.style.setProperty("--hz", `${hz}px`);
       root.classList.toggle("portrait", portrait);
-      return { W, H: H4, hz, portrait, pad: portrait ? 34 : 50, span: portrait ? 12 : 15 };
+      return { W, H: H5, hz, portrait, pad: portrait ? 34 : 50, span: portrait ? 12 : 15 };
     }
     function renderFx(g, mood) {
       const [top, mid, bottom] = skyColours(mood);
@@ -4274,12 +4317,12 @@ void main() {
     function renderScene(g, t, mood) {
       var _a2, _b2, _c, _d;
       const f = state2.forecast;
-      const { W, hz, pad: pad6, span } = g;
+      const { W, hz, pad: pad7, span } = g;
       const { from, to } = horizonWindow(t, { span });
-      const sea = on().boat ? boatSummary(state2.extras.boat, t, parseWarnings(state2.warnings.json, t), state2.forecast) : null;
-      const boatW = sea ? g.portrait ? 104 : 124 : 0;
-      const padR = sea ? boatW + 26 : pad6;
-      const x = (d2) => pad6 + (d2 - from) / (to - from) * (W - pad6 - padR);
+      const sea2 = on().boat ? boatSummary(state2.extras.boat, t, parseWarnings(state2.warnings.json, t), state2.forecast) : null;
+      const boatW = sea2 ? g.portrait ? 104 : 124 : 0;
+      const padR = sea2 ? boatW + 26 : pad7;
+      const x = (d2) => pad7 + (d2 - from) / (to - from) * (W - pad7 - padR);
       const { lat, lon } = place();
       const textBottom = Math.max(0, ...[".v3-left", ".v3-right", ".v4-action:not([hidden])"].map((sel) => {
         var _a3, _b3;
@@ -4325,7 +4368,7 @@ void main() {
       s += path(moonAlt, yMoon, (d2) => sunAlt(d2) < -4, "rgba(225,232,245,.75)", "rgba(225,232,245,.3)");
       const aSun = sunAlt(t), aMoon = moonAlt(t);
       const disc = aSun > 0 ? [x(t), ySun(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yMoon(aMoon)] : null;
-      s += `<line x1="0" y1="${hz}" x2="${sea ? W - boatW + 4 : W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
+      s += `<line x1="0" y1="${hz}" x2="${sea2 ? W - boatW + 4 : W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
       if ((_a2 = f == null ? void 0 : f.hourly) == null ? void 0 : _a2.length) {
         const hours = f.hourly.filter((h) => h.time >= new Date(from.getTime() - 36e5) && h.time <= new Date(to.getTime() + 36e5) && h.temp != null);
         const inside = hours.filter((h) => h.time >= from && h.time <= to);
@@ -4393,14 +4436,14 @@ void main() {
       }
       s += `<text x="${x(t)}" y="${hz + (glance ? 50 : 44)}" text-anchor="middle" class="v3-s-now">ahora</text>`;
       const look = f ? sunsetFor(f, t) : null;
-      for (const day of (_d = f == null ? void 0 : f.daily) != null ? _d : []) {
-        for (const [when, rise] of [[day.sunrise, true], [day.sunset, false]]) {
+      for (const day2 of (_d = f == null ? void 0 : f.daily) != null ? _d : []) {
+        for (const [when, rise] of [[day2.sunrise, true], [day2.sunset, false]]) {
           if (!when || when < from || when > to) continue;
           const px2 = x(when);
           s += `<path d="M${px2 - 9} ${hz} a9 9 0 0 1 18 0" fill="${rise ? "rgba(255,220,160,.75)" : "#f2b84b"}"/><text x="${px2}" y="${hz - 16}" text-anchor="middle" class="${rise ? "v3-s-rise" : "v3-s-set"}">${fmtTime(when)}</text>`;
           if (!rise && look && look.time.getTime() === when.getTime()) {
             const vis = visibilityText(look.visibility);
-            const right = px2 + 150 < W - padR + pad6;
+            const right = px2 + 150 < W - padR + pad7;
             const dots = [0, 1, 2, 3].map((i) => {
               var _a3;
               return `<circle cx="${right ? (vis ? 70 : 0) + i * 10 : -36 + i * 10}" cy="-4" r="3.3" fill="${i < ((_a3 = look.score) != null ? _a3 : 0) ? "#f2b84b" : "rgba(246,244,239,.25)"}"/>`;
@@ -4411,14 +4454,14 @@ void main() {
         }
       }
       const boat = $2("v3Boat");
-      boat.hidden = !sea;
-      if (sea) {
+      boat.hidden = !sea2;
+      if (sea2) {
         const h = Math.round(boatW * 56 / 76);
         boat.style.cssText = `left:${W - boatW}px;top:${hz - Math.round(h * 48 / 56)}px;width:${boatW}px;height:${h}px`;
-        const key = `${sea.level}`;
+        const key = `${sea2.level}`;
         if (boat.dataset.key !== key) {
           boat.dataset.key = key;
-          boat.innerHTML = boatArt(sea.level, null).replace('viewBox="0 0 120 72"', 'viewBox="22 6 76 56"');
+          boat.innerHTML = boatArt(sea2.level, null).replace('viewBox="0 0 120 72"', 'viewBox="22 6 76 56"');
         }
       }
       $2("v3Scene").setAttribute("width", W);
@@ -4466,14 +4509,14 @@ void main() {
     function findAction(t) {
       var _a2, _b2, _c;
       const today = on().prices ? priceSeries(state2.extras.prices).filter((x) => sameDay5(x.time, t)) : [];
-      const sea = on().boat ? boatSummary(state2.extras.boat, t, parseWarnings(state2.warnings.json, t), state2.forecast) : null;
+      const sea2 = on().boat ? boatSummary(state2.extras.boat, t, parseWarnings(state2.warnings.json, t), state2.forecast) : null;
       return actionFor({
         t,
         forecast: state2.forecast,
         warnings: parseWarnings(state2.warnings.json, t),
         next: scriptUrl() && v22 ? v22.nextInfo(t) : null,
         prices: today,
-        sea,
+        sea: sea2,
         lists: (_b2 = (_a2 = v22 == null ? void 0 : v22.listData) == null ? void 0 : _a2.call(v22)) != null ? _b2 : null,
         events: (_c = state2.agenda.events) != null ? _c : []
         // all of them: the agenda column leaves out the one in Próximo
@@ -4713,7 +4756,7 @@ void main() {
       const { lat, lon } = place();
       const alt = sunAltitude(t, lat, lon);
       const mood = skyMood((_c = (_b2 = (_a2 = state2.forecast) == null ? void 0 : _a2.current) == null ? void 0 : _b2.code) != null ? _c : null, alt, alt > sunAltitude(new Date(t.getTime() - 6e5), lat, lon));
-      root.classList.toggle("resting", !!((_d = ctx.isDark) == null ? void 0 : _d.call(ctx)));
+      root.classList.toggle("resting", !!((_d = ctx2.isDark) == null ? void 0 : _d.call(ctx2)));
       if (glance) {
         root.dataset.mode = modeAt(t);
         try {
@@ -4861,91 +4904,12 @@ void main() {
     const s = plain(title);
     return (_b2 = (_a2 = EVENT_ICONS.find(([re]) => re.test(s))) == null ? void 0 : _a2[1]) != null ? _b2 : null;
   }
-  function actionEnd(action, nextTitle = null) {
-    var _a2;
-    if (!action) return null;
-    const s = plain(action.text);
-    switch (action.kind) {
-      case "power":
-        return "wash-machine";
-      case "sea":
-        return "sailboat";
-      case "go":
-        return (_a2 = eventIcon(nextTitle)) != null ? _a2 : action.icon === "umbrella" ? "car" : null;
-      case "reminder":
-        return /basura|reciclar|contenedor/.test(s) ? "trash" : /compra|super|mercadona/.test(s) ? "shopping-cart" : /llama|telefon/.test(s) ? "phone" : eventIcon(action.text);
-      case "warning":
-        return /viento/.test(s) ? "wind" : /lluvia|tormenta|precipitac/.test(s) ? "cloud-rain" : /costero|oleaje|mar\b/.test(s) ? "ripple" : /nieve|nevada/.test(s) ? "snowflake" : /temperatura|calor|frio/.test(s) ? "temperature" : null;
-      default:
-        return null;
-    }
-  }
   function tint(hex2, dark = false) {
     const m = /^#?([0-9a-f]{6})$/i.exec(String(hex2 != null ? hex2 : "").trim());
     const [r2, g, b] = m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : [128, 128, 128];
-    const mix2 = (c, to, k) => Math.round(c + (to - c) * k);
-    const rgb = (a) => `rgb(${a.join(", ")})`;
-    return dark ? { fill: rgb([r2, g, b].map((c) => mix2(c, 24, 0.72))), edge: rgb([r2, g, b]), ink: rgb([r2, g, b].map((c) => mix2(c, 255, 0.45))) } : { fill: rgb([r2, g, b].map((c) => mix2(c, 255, 0.82))), edge: rgb([r2, g, b]), ink: rgb([r2, g, b].map((c) => mix2(c, 0, 0.45))) };
-  }
-  function dayLine(events, t, gap = 0.06, daily = null, holdUntil = null) {
-    const tomorrow = new Date(t);
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    const timed = (d2) => events.filter((e) => !e.allDay && sameDay6(e.start, d2)).sort((a, b) => a.start - b.start);
-    const left = timed(t).filter((e) => e.end > t);
-    const which = !left.length && t.getHours() >= 19 && !(holdUntil && t < holdUntil) ? "ma\xF1ana" : "hoy";
-    const day = which === "hoy" ? t : tomorrow;
-    const list = timed(day);
-    const ymd6 = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, "0")}-${String(day.getDate()).padStart(2, "0")}`;
-    const allDay = events.filter((e) => e.allDay && e.day === ymd6);
-    const at = (h) => {
-      const d2 = new Date(day);
-      d2.setHours(0, 0, 0, 0);
-      return new Date(d2.getTime() + h * H2);
-    };
-    const sunDay = daily == null ? void 0 : daily.find((x) => sameDay6(x.date, day));
-    const rise = (sunDay == null ? void 0 : sunDay.sunrise) && sameDay6(sunDay.sunrise, day) ? sunDay.sunrise : null;
-    const set = (sunDay == null ? void 0 : sunDay.sunset) && sameDay6(sunDay.sunset, day) ? sunDay.sunset : null;
-    const startH = Math.min(7, ...list.map((e) => e.start.getHours()), ...rise ? [rise.getHours()] : []);
-    const endOf = (e) => sameDay6(e.end, day) ? e.end.getHours() + (e.end.getMinutes() ? 1 : 0) : 24;
-    const endH = Math.max(23, ...list.map(endOf), ...set ? [set.getHours() + 1] : []);
-    const from = at(startH), to = at(endH);
-    const pos = (d2) => Math.max(0, Math.min(1, (d2 - from) / (to - from)));
-    const stops = [];
-    for (const e of list) {
-      const p = pos(e.start);
-      const last = stops[stops.length - 1];
-      if (last && p - last.at < gap) last.events.push(e);
-      else stops.push({ at: p, events: [e] });
-    }
-    for (const s of stops) s.past = s.events.every((e) => e.end <= t);
-    const sun2 = rise || set ? { rise: rise ? { time: rise, at: pos(rise) } : null, set: set ? { time: set, at: pos(set) } : null } : null;
-    return { which, day, from, to, now: which === "hoy" && t >= from && t <= to ? pos(t) : null, allDay, stops, sun: sun2 };
-  }
-  function hourCols(f, t, n = 8) {
-    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
-    if (!((_a2 = f == null ? void 0 : f.hourly) == null ? void 0 : _a2.length)) return [];
-    const wet = (h) => {
-      var _a3, _b3;
-      return ((_a3 = h.prob) != null ? _a3 : 0) >= 50 || ((_b3 = h.precip) != null ? _b3 : 0) >= 0.3;
-    };
-    const hourStart = new Date(t);
-    hourStart.setMinutes(0, 0, 0);
-    const cur = f.hourly.find((x) => x.time.getTime() === hourStart.getTime());
-    const cols = [{
-      label: "Ahora",
-      time: t,
-      code: (_c = (_b2 = f.current) == null ? void 0 : _b2.code) != null ? _c : cur == null ? void 0 : cur.code,
-      isDay: (_e = (_d = f.current) == null ? void 0 : _d.isDay) != null ? _e : true,
-      temp: (_g = (_f = f.current) == null ? void 0 : _f.temp) != null ? _g : cur == null ? void 0 : cur.temp,
-      prob: (_h = cur == null ? void 0 : cur.prob) != null ? _h : 0,
-      wet: ((_j = (_i = f.current) == null ? void 0 : _i.precip) != null ? _j : 0) >= 0.1 || (cur ? wet(cur) : false)
-    }];
-    for (const h of f.hourly) {
-      if (cols.length >= n) break;
-      if (h.time.getHours() % 2 || h.time - t < 40 * 6e4) continue;
-      cols.push({ label: String(h.time.getHours()).padStart(2, "0"), time: h.time, code: h.code, isDay: h.isDay !== false, temp: h.temp, prob: (_k = h.prob) != null ? _k : 0, wet: wet(h) });
-    }
-    return cols;
+    const mix3 = (c, to, k) => Math.round(c + (to - c) * k);
+    const rgb2 = (a) => `rgb(${a.join(", ")})`;
+    return dark ? { fill: rgb2([r2, g, b].map((c) => mix3(c, 24, 0.72))), edge: rgb2([r2, g, b]), ink: rgb2([r2, g, b].map((c) => mix3(c, 255, 0.45))) } : { fill: rgb2([r2, g, b].map((c) => mix3(c, 255, 0.82))), edge: rgb2([r2, g, b]), ink: rgb2([r2, g, b].map((c) => mix3(c, 0, 0.45))) };
   }
   var ymdOf2 = (d2) => `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, "0")}-${String(d2.getDate()).padStart(2, "0")}`;
   var hm2 = (d2) => `${String(d2.getHours()).padStart(2, "0")}:${String(d2.getMinutes()).padStart(2, "0")}`;
@@ -4966,11 +4930,11 @@ void main() {
     return `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}`;
   }
   function eventWhen(e, t) {
-    const day = dayName(e.allDay ? /* @__PURE__ */ new Date(`${e.day}T12:00`) : e.start, t);
-    if (e.allDay) return { day, time: "Todo el d\xEDa", rel: "" };
+    const day2 = dayName(e.allDay ? /* @__PURE__ */ new Date(`${e.day}T12:00`) : e.start, t);
+    if (e.allDay) return { day: day2, time: "Todo el d\xEDa", rel: "" };
     const time = `${hm2(e.start)} \u2013 ${hm2(e.end)}${e.end > e.start ? ` \xB7 ${duration(e.end - e.start)}` : ""}`;
     const rel = e.end <= t ? "Ya ha terminado" : e.start <= t ? `Ahora \xB7 termina en ${duration(e.end - t)}` : e.start - t < 12 * H2 ? `Dentro de ${duration(e.start - t)}` : "";
-    return { day, time, rel };
+    return { day: day2, time, rel };
   }
   function agendaDays(events, t, days2 = 7) {
     const out = [];
@@ -4991,48 +4955,17 @@ void main() {
     const today = pick2(t), next = pick2(tomorrow);
     return { today, tomorrow: next.length >= 20 ? next : null };
   }
-  function seaHours(boat, day) {
+  function seaHours(boat, day2) {
     var _a2;
     if (!((_a2 = boat == null ? void 0 : boat.wind) == null ? void 0 : _a2.length)) return [];
     const waveAt = (time) => {
       var _a3, _b2;
       return (_b2 = (_a3 = boat.waves) == null ? void 0 : _a3.find((w) => w.time.getTime() === time.getTime())) != null ? _b2 : {};
     };
-    return boat.wind.filter((x) => sameDay6(x.time, day) && x.time.getHours() >= 9 && x.time.getHours() <= 19).map((x) => {
+    return boat.wind.filter((x) => sameDay6(x.time, day2) && x.time.getHours() >= 9 && x.time.getHours() <= 19).map((x) => {
       var _a3, _b2, _c;
       return { time: x.time, wind: Math.round(x.wind), gust: Math.round(x.gust), dir: (_a3 = x.dir) != null ? _a3 : 0, wave: (_b2 = waveAt(x.time).wave) != null ? _b2 : null, sst: (_c = waveAt(x.time).sst) != null ? _c : null };
     });
-  }
-  function priceWindow(series, t, before = 11, after = 12) {
-    var _a2, _b2;
-    const hourStart = new Date(t);
-    hourStart.setMinutes(0, 0, 0);
-    const byTime = new Map(series.map((x) => [x.time.getTime(), x]));
-    const dayOf = (d2) => series.filter((x) => sameDay6(x.time, d2));
-    const levels = /* @__PURE__ */ new Map();
-    const bars = [];
-    for (let k = -before; k <= after; k++) {
-      const time = new Date(hourStart.getTime() + k * H2);
-      const x = (_a2 = byTime.get(time.getTime())) != null ? _a2 : null;
-      const key = ymdOf2(time);
-      if (x && !levels.has(key)) levels.set(key, dayOf(time));
-      const lvl = x ? priceLevelIn(x.value, levels.get(key)) : null;
-      bars.push({ time, value: x ? x.value : null, level: lvl, past: k < 0, cur: k === 0, midnight: time.getHours() === 0 && k !== -before });
-    }
-    const ahead = bars.filter((b) => !b.past && b.value != null);
-    let cheap = null;
-    for (let i = 0; i + 1 < ahead.length; i++) {
-      if (ahead[i + 1].time - ahead[i].time !== H2) continue;
-      const avg = (ahead[i].value + ahead[i + 1].value) / 2;
-      if (!cheap || avg < cheap.avg) cheap = { start: ahead[i].time, end: new Date(ahead[i].time.getTime() + 2 * H2), avg };
-    }
-    return { bars, cur: (_b2 = bars.find((b) => b.cur && b.value != null)) != null ? _b2 : null, cheap };
-  }
-  function priceLevelIn(value, list) {
-    const v = list.map((x) => x.value).sort((a, b) => a - b);
-    if (!v.length) return null;
-    const q2 = (p) => v[Math.min(v.length - 1, Math.floor(v.length * p))];
-    return value < q2(1 / 3) ? "barata" : value > q2(2 / 3) ? "cara" : "media";
   }
 
   // js/voice.js
@@ -5103,7 +5036,7 @@ void main() {
       }
       return out;
     };
-    let day = null, part = null, hour = null, minute = 0, inMs = null, dayGiven = false;
+    let day2 = null, part = null, hour2 = null, minute = 0, inMs = null, dayGiven = false;
     const rel = cut(new RegExp(`\\b(?:en|dentro de)\\s+(?:${NUM}|media)\\s*(minutos?|min|horas?)(\\s+y\\s+media)?\\b`, "g"))[0];
     if (rel) {
       const amount = rel[1] ? (_a2 = num2(rel[1])) != null ? _a2 : 1 : 0.5;
@@ -5111,20 +5044,20 @@ void main() {
       inMs = (amount + (rel[3] ? 0.5 : 0)) * unit2;
     }
     if (cut(/\bpasado manana\b/g).length) {
-      day = 2;
+      day2 = 2;
       dayGiven = true;
     } else if (cut(/(?<!\b(?:la|esta) )\bmanana\b/g).length) {
-      day = 1;
+      day2 = 1;
       dayGiven = true;
     }
     if (cut(/\bhoy\b/g).length) {
-      day = 0;
+      day2 = 0;
       dayGiven = true;
     }
     const wd = cut(new RegExp(`\\b(?:(?:el|este|el proximo|el siguiente|el que viene)\\s+)?(${DAYS.join("|")})(?:\\s+que viene)?\\b`, "g"))[0];
     if (wd) {
       const d2 = DAYS.indexOf(wd[1]);
-      day = (d2 - now2.getDay() + 7) % 7 || 7;
+      day2 = (d2 - now2.getDay() + 7) % 7 || 7;
       dayGiven = true;
     }
     const date = cut(new RegExp(`\\b(?:el\\s+(?:dia\\s+)?|dia\\s+)(\\d{1,2})(?:\\s+de\\s+(${MONTHS.join("|")}))?\\b|\\b(\\d{1,2})\\s+de\\s+(${MONTHS.join("|")})\\b`, "g"))[0];
@@ -5133,34 +5066,34 @@ void main() {
       const target = new Date(now2.getFullYear(), mm ? MONTHS.indexOf(mm) : now2.getMonth(), dd);
       if (!mm && target < new Date(now2.getFullYear(), now2.getMonth(), now2.getDate())) target.setMonth(target.getMonth() + 1);
       if (mm && target < new Date(now2.getFullYear(), now2.getMonth(), now2.getDate())) target.setFullYear(target.getFullYear() + 1);
-      day = Math.round((target - new Date(now2.getFullYear(), now2.getMonth(), now2.getDate())) / (24 * H3));
+      day2 = Math.round((target - new Date(now2.getFullYear(), now2.getMonth(), now2.getDate())) / (24 * H3));
       dayGiven = true;
     }
     const pm = cut(/\b(?:(?:por|de|a) la (manana|tarde|noche|madrugada)|(esta) (manana|tarde|noche)|(?:al|a|a la hora de)l? ?(medio ?dia))\b/g)[0];
     if (pm) {
       part = (_e = (_d = pm[1]) != null ? _d : pm[3]) != null ? _e : "mediodia";
       if (part === "medio dia" || part === "mediodia" || pm[4]) part = "mediodia";
-      if (pm[2] === "esta" && day == null) {
-        day = 0;
+      if (pm[2] === "esta" && day2 == null) {
+        day2 = 0;
         dayGiven = true;
       }
     }
     const at = cut(new RegExp(`\\b(?:a|sobre|hacia|para|antes de)\\s+las?\\s+${NUM}(?:[:.h](\\d{2}))?(?:\\s+y\\s+(cuarto|media|${NUM.slice(1, -1)})|\\s+menos\\s+(cuarto|${NUM.slice(1, -1)}))?(?:\\s*(?:h|horas|en punto))?\\b`, "g"))[0];
     if (at) {
-      hour = num2(at[1]);
+      hour2 = num2(at[1]);
       minute = at[2] ? Number(at[2]) : at[3] === "cuarto" ? 15 : at[3] === "media" ? 30 : at[3] ? (_f = num2(at[3])) != null ? _f : 0 : 0;
       if (at[4]) {
-        hour -= 1;
+        hour2 -= 1;
         minute = 60 - (at[4] === "cuarto" ? 15 : (_g = num2(at[4])) != null ? _g : 0);
       }
     }
     let when = null;
     if (inMs != null) when = new Date(now2.getTime() + inMs);
-    else if (hour != null || part || dayGiven) {
+    else if (hour2 != null || part || dayGiven) {
       const base = new Date(now2);
       base.setHours(0, 0, 0, 0);
-      base.setDate(base.getDate() + (day != null ? day : 0));
-      let h = hour;
+      base.setDate(base.getDate() + (day2 != null ? day2 : 0));
+      let h = hour2;
       if (h == null) h = (_h = { manana: 9, madrugada: 7, mediodia: 14, tarde: 17, noche: 21 }[part]) != null ? _h : 9;
       else if ((part === "tarde" || part === "noche") && h < 12) h += 12;
       else if (part === "mediodia" && h < 6) h += 12;
@@ -5168,17 +5101,17 @@ void main() {
       when = new Date(base);
       when.setHours(h % 24, minute, 0, 0);
       const late = now2.getHours() >= 20 || now2.getHours() < 6;
-      if (!part && hour === 12 && day == null && late) {
+      if (!part && hour2 === 12 && day2 == null && late) {
         const night = new Date(now2);
         night.setHours(0, minute, 0, 0);
         if (night <= now2) night.setDate(night.getDate() + 1);
         when = night;
-      } else if (!part && hour != null && hour < 12 && h === hour && day == null && when <= now2) {
+      } else if (!part && hour2 != null && hour2 < 12 && h === hour2 && day2 == null && when <= now2) {
         const later = new Date(when);
         later.setHours(h + 12);
         if (later > now2) when = later;
         else when.setDate(when.getDate() + 1);
-      } else if (day == null && when <= now2) when.setDate(when.getDate() + 1);
+      } else if (day2 == null && when <= now2) when.setDate(when.getDate() + 1);
     }
     cut(REMIND);
     const generic = cut(GENERIC).length > 0;
@@ -5255,10 +5188,10 @@ void main() {
   var timeValue = (d2) => `${pad4(d2.getHours())}:${pad4(d2.getMinutes())}`;
   var DAY = 864e5;
   var canEdit = (e) => !!(e == null ? void 0 : e.id) && e.editable !== false;
-  function fromForm(e, { title, day, from, to }) {
+  function fromForm(e, { title, day: day2, from, to }) {
     const t = String(title != null ? title : "").trim().slice(0, 120);
     if (!t) return { error: "Falta el t\xEDtulo." };
-    const [y, m, d2] = String(day != null ? day : "").split("-").map(Number);
+    const [y, m, d2] = String(day2 != null ? day2 : "").split("-").map(Number);
     if (!y || !m || !d2) return { error: "Falta el d\xEDa." };
     if (e.allDay) {
       const days2 = Math.max(1, Math.round((e.end - e.start) / DAY));
@@ -5370,8 +5303,8 @@ void main() {
     return m === 11 && d2 === 31 && h >= 23 || m === 0 && d2 === 1 && h === 0 && t.getMinutes() < 30;
   }
   var fireworksNow = (t) => t.getMonth() === 0 && t.getDate() === 1 && t.getHours() === 0 && t.getMinutes() < 5;
-  function festMark(day) {
-    const m = day.getMonth(), d2 = day.getDate();
+  function festMark(day2) {
+    const m = day2.getMonth(), d2 = day2.getDate();
     if (m === 11 && d2 === 24) return { hour: 21, icon: "star", label: "Nochebuena" };
     if (m === 11 && d2 === 31) return { hour: 24, icon: "sparkles", label: "Campanadas" };
     return null;
@@ -5454,16 +5387,970 @@ void main() {
     fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${rays}</svg>`).join("");
   }
 
-  // js/v5.js
-  var esc3 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var sameDay7 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  var ymd4 = (d2) => `${d2.getFullYear()}-${String(d2.getMonth() + 1).padStart(2, "0")}-${String(d2.getDate()).padStart(2, "0")}`;
-  var comma3 = (n) => String(n).replace(".", ",");
-  var euro3 = (v) => v.toFixed(2).replace(".", ",");
-  var WEEKDAY3 = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
+  // js/board.js
+  var MIN2 = 6e4;
+  var H4 = 60 * MIN2;
+  var LEAVE_WINDOW = 60;
+  var GREY = "#8e9bb3";
+  var WD = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
+  var WEEK2 = ["Domingo", "Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"];
   var MONTH = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  var shortDate = (d2) => `${WEEKDAY3[d2.getDay()]} ${d2.getDate()} ${MONTH[d2.getMonth()]}`;
-  var ACTION_ICON = { umbrella: "umbrella", car: "car", alert: "alert-triangle", bolt: "bolt", boat: "sailboat", calendar: "calendar-event", cart: "shopping-cart", shirt: "shirt", sun: "sun", bell: "bell" };
+  var pad5 = (n) => String(n).padStart(2, "0");
+  var sameDay7 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  var ymd4 = (d2) => `${d2.getFullYear()}-${pad5(d2.getMonth() + 1)}-${pad5(d2.getDate())}`;
+  var dayAfter = (t, n) => {
+    const d2 = new Date(t);
+    d2.setHours(0, 0, 0, 0);
+    d2.setDate(d2.getDate() + n);
+    return d2;
+  };
+  var hoursIn = (d2, day2) => (d2 - dayAfter(day2, 0)) / H4;
+  function inText(ms) {
+    const m = Math.max(1, Math.round(ms / MIN2));
+    return m < 60 ? `en ${m} min` : m % 60 ? `en ${Math.floor(m / 60)} h ${m % 60} min` : `en ${m / 60} h`;
+  }
+  function shortPlace(s) {
+    const p = String(s != null ? s : "").split(",").map((x) => x.trim()).filter(Boolean);
+    if (!p.length) return "";
+    return p[1] && /^\d+\s?[a-z]?$/i.test(p[1]) ? `${p[0]}, ${p[1]}` : p[0];
+  }
+  function backdrop(h, rise, set, sky = null) {
+    var _a2;
+    const day2 = (_a2 = { storm: "tormenta", rain: "lluvia", cloud: "nublado" }[sky]) != null ? _a2 : null;
+    const key = day2 ? [[rise - 1, "noche"], [rise + 0.3, day2], [set - 0.3, day2], [set + 1, "noche"]] : [[rise - 1, "noche"], [rise - 0.1, "amanecer"], [rise + 0.5, "amanecer"], [rise + 1.8, "sol"], [set - 2, "sol"], [set - 0.4, "atardecer"], [set + 0.2, "atardecer"], [set + 1.1, "noche"]];
+    const wet = sky === "rain" || sky === "storm";
+    if (h <= key[0][0] || h >= key[key.length - 1][0]) return { a: "noche", b: wet ? day2 : "noche", t: wet ? 0.35 : 0 };
+    const i = key.findIndex((k2) => k2[0] > h);
+    const [x, a] = key[i - 1], [y, b] = key[i];
+    const k = (h - x) / (y - x), t = a === b ? 0 : Math.round(k * k * (3 - 2 * k) * 1e3) / 1e3;
+    if (wet && a !== b) return a === "noche" ? { a, b, t: 0.35 + 0.65 * t } : { a: b, b: a, t: 1 - 0.65 * t };
+    return { a, b, t };
+  }
+  var isWet = (x) => {
+    var _a2, _b2;
+    return ((_a2 = x.prob) != null ? _a2 : 0) >= 50 || ((_b2 = x.precip) != null ? _b2 : 0) >= 0.3;
+  };
+  function hourKind(x) {
+    const k = weatherKind(x.code, true);
+    if (k === "snow") return "snow";
+    if (k === "storm") return "storm";
+    if (isWet(x)) return "rain";
+    return k === "sun" || k === "partly" ? "sun" : "cloud";
+  }
+  var isRainy = (k) => k === "rain" || k === "storm" || k === "snow";
+  function stretches(hours) {
+    const out = [];
+    for (const h of hours) {
+      const last = out[out.length - 1];
+      if (last && last.k === h.k) last.n++;
+      else out.push({ k: h.k, from: h.h, n: 1 });
+    }
+    const join = (i) => {
+      const a = out[i - 1], b = out[i + 1], into = !a ? b : !b ? a : a.n >= b.n ? a : b;
+      if (into === b) b.from = out[i].from;
+      into.n += out[i].n;
+      out.splice(i, 1);
+      for (let j = 1; j < out.length; j++) if (out[j].k === out[j - 1].k) {
+        out[j - 1].n += out[j].n;
+        out.splice(j, 1);
+        j--;
+      }
+    };
+    for (let i = 1; i < out.length; i++) if (out[i].n < 2 && !isRainy(out[i].k) && out.length > 1) {
+      join(i);
+      i = 0;
+    }
+    while (out.length > 3) {
+      let k = -1;
+      out.forEach((s, i) => {
+        if (i && (k < 0 || s.n + (isRainy(s.k) ? 100 : 0) < out[k].n + (isRainy(out[k].k) ? 100 : 0))) k = i;
+      });
+      join(k);
+    }
+    return out;
+  }
+  var SAY = { sun: "sol", partly: "sol y nubes", cloud: "nublado", fog: "niebla", rain: "lluvia", storm: "tormentas", snow: "nieve" };
+  function weather(f, t, set, triedFetch) {
+    var _a2, _b2, _c, _d, _e, _f;
+    if (!(f == null ? void 0 : f.current)) return { empty: triedFetch ? "Sin datos del tiempo" : "Cargando el tiempo\u2026" };
+    const c = f.current, kind = weatherKind(c.code, c.isDay);
+    const start2 = new Date(t);
+    start2.setMinutes(0, 0, 0);
+    const rest = ((_a2 = f.hourly) != null ? _a2 : []).filter((x) => x.time >= start2 && sameDay7(x.time, t));
+    const feels = Math.abs(((_b2 = c.feels) != null ? _b2 : c.temp) - c.temp) >= 3 ? c.feels : null;
+    const w = { kind, temp: c.temp, text: weatherText(c.code), feels, soon: null, rest: null, wet: false, segs: null, air: null, days: [] };
+    const r2 = rainOutlook(f, t);
+    const stop = /Parará hacia las (\d{1,2}:\d\d)/.exec(r2), begin = /^Empezará a llover en unos (\d+) min/.exec(r2);
+    if (stop) w.soon = `parar\xE1 hacia las ${stop[1]}`;
+    else if (begin) w.soon = `llover\xE1 en unos ${begin[1]} min`;
+    if (t.getHours() >= 20) {
+      const d2 = ((_c = f.daily) != null ? _c : []).find((x) => sameDay7(x.date, dayAfter(t, 1)));
+      if (d2) {
+        const k = ((_d = d2.prob) != null ? _d : 0) >= 50 ? "rain" : weatherKind(d2.code, true);
+        w.wet = isRainy(k);
+        w.rest = `Ma\xF1ana ${(_e = SAY[k]) != null ? _e : "nublado"}, de ${d2.min}\xB0 a ${d2.max}\xB0`;
+      }
+    } else if (rest.length) {
+      const hours = rest.map((x, i) => ({ h: x.time.getHours(), k: i === 0 && isRainy(weatherKind(c.code, true)) ? weatherKind(c.code, true) : hourKind(x) }));
+      const segs2 = stretches(hours), temps = rest.map((x) => x.temp).filter((x) => x != null);
+      if (segs2.length > 1) w.segs = segs2;
+      else if (segs2[0].k === "sun") w.rest = hoursIn(t, t) > set - 1.5 ? `Sin cambios, m\xEDnima ${Math.min(...temps)}\xB0` : `Sol todo el d\xEDa, m\xE1xima ${Math.max(...temps, c.temp)}\xB0`;
+      else {
+        w.rest = `${isRainy(segs2[0].k) ? "Lluvia" : "Sin cambios"} hasta la noche`;
+        w.wet = isRainy(segs2[0].k);
+      }
+    }
+    w.days = ((_f = f.daily) != null ? _f : []).filter((d2) => d2.date >= dayAfter(t, 1)).slice(0, 5).map((d2) => {
+      var _a3;
+      const k = weatherKind(d2.code, true);
+      return { name: WD[d2.date.getDay()], k: ((_a3 = d2.prob) != null ? _a3 : 0) >= 50 && !isRainy(k) ? "rain" : k, max: d2.max, min: d2.min };
+    });
+    return w;
+  }
+  var WARN_ICON = [[/viento/, "wind"], [/nieve|hielo|frío/, "snowflake"], [/lluvia|inundac/, "cloud-rain"], [/torment/, "bolt"], [/coster|oleaje/, "ripple"], [/calor/, "temperature"]];
+  var hour = (d2) => d2.getHours() === 23 && d2.getMinutes() >= 55 ? "24" : d2.getMinutes() ? fmtTime(d2) : String(d2.getHours());
+  function warnWhen(w, t) {
+    const word = (d2) => sameDay7(d2, t) ? "hoy" : sameDay7(d2, dayAfter(t, 1)) ? "ma\xF1ana" : `el ${WEEK2[d2.getDay()].toLowerCase()}`;
+    const cap4 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    const at = (d2) => {
+      const h = hour(d2);
+      return h === "24" || h === "0" ? "medianoche" : `las ${h}${h.includes(":") ? "" : " h"}`;
+    };
+    const end = w.to.getHours() === 0 && w.to.getMinutes() === 0 ? new Date(w.to - MIN2) : w.to;
+    if (w.from <= t) return sameDay7(end, t) ? `Hoy hasta ${at(end)}` : `Hasta ${word(end)} a ${at(end)}`;
+    if (!sameDay7(w.from, end)) return `Desde ${word(w.from)} a ${at(w.from)}`;
+    const a = hour(w.from), b = hour(end);
+    return `${cap4(word(w.from))} de ${a} a ${b}${b.includes(":") || a.includes(":") ? "" : " h"}`;
+  }
+  var warnView = (w, t) => {
+    var _a2;
+    return { level: w.level, what: w.type, icon: ((_a2 = WARN_ICON.find(([re]) => re.test(w.type))) != null ? _a2 : [0, "alert-triangle"])[1], when: warnWhen(w, t) };
+  };
+  function dayLine(name, day2, list, t, sun2, { dusk = null, fest = null } = {}) {
+    const hs = (d2) => Math.max(0, Math.min(24, hoursIn(d2, day2)));
+    const h = t ? hoursIn(t, day2) : 0, rise = sun2.rise, set = sun2.set;
+    const from = Math.max(0, Math.min(7, ...t ? [Math.floor(h)] : [], ...list.map((e) => Math.floor(hs(e.start)))));
+    const to = Math.min(24, Math.max(from + 10, set + 0.8, h + 3, fest ? fest.hour + 0.5 : 0, ...list.map((e) => sameDay7(e.start, e.end) ? hs(e.end) + 0.4 : 24)));
+    const cut = t ? Math.min(0.13, Math.max(0, (h - from) / (to - from))) : 0, start2 = t ? Math.max(from, h) : from;
+    const at = (x) => {
+      const p = x <= start2 && t ? (x - from) / Math.max(0.01, start2 - from) * cut : cut + (x - start2) / (to - start2) * (1 - cut);
+      return Math.round(Math.max(0, Math.min(1, p)) * 1e4) / 1e4;
+    };
+    let next = true;
+    const stops = list.map((e) => {
+      var _a2;
+      const past = !!t && e.end <= t, s = { ref: e.ref, title: e.title, time: fmtTime(e.start), icon: e.icon, color: e.color, at: at(hs(e.start)), past, next: !past && next, leave: (_a2 = e.leave) != null ? _a2 : null, walk: !!e.walk };
+      if (!past) next = false;
+      return s;
+    });
+    const marks = [];
+    const hhmm = (x) => `${pad5(Math.floor(x))}:${pad5(Math.round(x % 1 * 60) % 60)}`;
+    if (!t || h < rise) marks.push({ at: at(rise), text: hhmm(rise), icon: "sunrise" });
+    if (!t || h < set) marks.push({ at: at(set), text: hhmm(set), icon: "sunset-2", dusk });
+    if (fest && (!t || h < fest.hour)) marks.push({ at: at(fest.hour), text: fest.label, icon: fest.icon, fest: true });
+    return { name, sub: t ? null : `${WD[day2.getDay()]} ${day2.getDate()}`, stops, marks, now: t ? Math.round(cut * 1e4) / 1e4 : null, light: [at(Math.max(rise, from)), at(Math.min(set, to))] };
+  }
+  function power(series, t) {
+    const start2 = new Date(t);
+    start2.setMinutes(0, 0, 0);
+    const days2 = /* @__PURE__ */ new Map();
+    const dayOf = (d2) => {
+      const k = ymd4(d2);
+      if (!days2.has(k)) days2.set(k, series.filter((x) => sameDay7(x.time, d2)));
+      return days2.get(k);
+    };
+    const bars = series.filter((x) => x.time - start2 >= -3 * H4 && x.time - start2 <= 20 * H4).sort((a, b) => a.time - b.time).map((x) => ({ v: x.value, h: x.time.getHours(), l: priceLevel(x.value, dayOf(x.time)), past: x.time < start2, cur: x.time.getTime() === start2.getTime(), tomorrow: !sameDay7(x.time, t) }));
+    const i = bars.findIndex((b) => b.cur);
+    if (i < 0) return null;
+    const cur = bars[i], fut = bars.slice(i), end = (b) => (b.h + 1) % 24;
+    const until = (h) => h === 0 ? "medianoche" : `las ${h} h`, span = (a, b) => `de ${a} a ${b === 0 ? 24 : b} h`;
+    const block = (from) => {
+      var _a2;
+      let n = from;
+      while (((_a2 = fut[n + 1]) == null ? void 0 : _a2.l) === "cara") n++;
+      return n;
+    };
+    const day2 = (b) => b.tomorrow && t.getHours() < 20 ? "ma\xF1ana " : "";
+    let note2;
+    if (cur.l === "cara") note2 = { tone: "cara", text: `Cara hasta ${until(end(fut[block(0)]))}` };
+    else {
+      const j = fut.findIndex((b) => b.l === "cara");
+      let best = null;
+      for (let x = 0; x + 2 < fut.length; x++) {
+        const s = fut[x].v + fut[x + 1].v + fut[x + 2].v;
+        if (fut[x].l === "barata" && fut[x + 2].l === "barata" && (!best || s < best.s - 1e-9)) best = { s, x };
+      }
+      if (j > 0 && j <= 2) note2 = { tone: "cara", text: `Cara ${span(fut[j].h, end(fut[block(j)]))}` };
+      else if (best) note2 = { tone: "barata", text: best.x === 0 ? `Barata hasta ${until(end(fut[2]))}` : `M\xE1s barata ${day2(fut[best.x])}${span(fut[best.x].h, end(fut[best.x + 2]))}` };
+      else note2 = { tone: "media", text: "Lo barato ya pas\xF3" };
+    }
+    return { now: cur.v, level: cur.l, bars, note: note2 };
+  }
+  function sea(boat, t, warnings, forecast) {
+    const s = boatSummary(boat, t, warnings, forecast, { today: t.getHours() < 12 });
+    if (!s) return null;
+    const wd = (s.which === "Hoy" ? t : dayAfter(t, 1)).getDay(), out = wd === 5 || wd === 6 || wd === 0;
+    const word = (out ? { verde: "Buen d\xEDa para salir", ambar: "Con precauci\xF3n", rojo: "Mejor no salir" } : { verde: "Mar tranquilo", ambar: "Algo movido", rojo: "Mar revuelto" })[s.level];
+    return {
+      level: s.level,
+      sky: s.sky,
+      gust: s.gust,
+      dir: s.dir,
+      wave: s.wave,
+      water: s.sstDay == null ? null : Math.round(s.sstDay),
+      best: out ? s.best : null,
+      when: s.which,
+      word,
+      out,
+      warn: s.coastal ? { level: s.coastal.level, when: warnWhen(s.coastal, t) } : null
+    };
+  }
+  function board(x) {
+    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+    const { t, forecast: f = null, xmas = false } = x;
+    const h = hoursIn(t, t);
+    const daily = (n) => {
+      var _a3;
+      return ((_a3 = f == null ? void 0 : f.daily) != null ? _a3 : []).find((d2) => sameDay7(d2.date, dayAfter(t, n)));
+    };
+    const sunOf = (n) => {
+      const d2 = daily(n), day2 = dayAfter(t, n);
+      return { rise: (d2 == null ? void 0 : d2.sunrise) ? hoursIn(d2.sunrise, day2) : 7.5, set: (d2 == null ? void 0 : d2.sunset) ? hoursIn(d2.sunset, day2) : 19 };
+    };
+    const sun2 = sunOf(0);
+    const events = ((_a2 = x.events) != null ? _a2 : []).map((e, ref) => {
+      var _a3, _b3;
+      return { ...e, ref, icon: (_a3 = eventIcon(e.title)) != null ? _a3 : "calendar-event", color: /^#[0-9a-f]{6}$/i.test((_b3 = e.color) != null ? _b3 : "") ? e.color : GREY, place: shortPlace(e.place) };
+    });
+    const timed = events.filter((e) => !e.allDay).sort((a, b) => a.start - b.start);
+    const today = timed.filter((e) => sameDay7(e.start, t));
+    const ahead = timed.filter((e) => e.end > t && (sameDay7(e.start, t) || e.start < t));
+    let hero2 = null;
+    const trip = x.trip, out = trip ? timed.find((e) => e.start > t && e.start.getTime() === trip.start.getTime()) : null;
+    if (out) {
+      const leave = leaveAt(out.start, trip.min), wait = Math.ceil((leave - t) / MIN2);
+      out.leave = fmtTime(leave);
+      out.walk = trip.mode === "walk";
+      if (wait <= LEAVE_WINDOW) {
+        const go = wait > 0 ? leave : t, slow = trip.free ? trip.min / trip.free : null;
+        hero2 = {
+          kind: "leave",
+          walk: out.walk,
+          wait,
+          ref: out.ref,
+          title: out.title,
+          time: fmtTime(out.start),
+          place: out.place,
+          min: trip.min,
+          arrive: fmtTime(new Date(+go + trip.min * MIN2)),
+          traffic: out.walk || slow == null ? null : slow < 1.2 ? "fluido" : slow < 1.5 ? "denso" : "atasco",
+          wet: rainBetween(f, t, out.end > out.start ? out.end : new Date(+out.start + H4)),
+          map: !out.walk && !!trip.map
+        };
+      }
+    }
+    const land = ((_b2 = x.warnings) != null ? _b2 : []).filter((w2) => !w2.coastal || w2.rank >= 4);
+    const big = land.find((w2) => w2.rank >= 3 && w2.from - t <= 12 * H4);
+    if (!hero2 && big) hero2 = { kind: "warn", warn: warnView(big, t) };
+    const due = timed.find((e) => e.end - e.start <= 30 * MIN2 && e.start - t <= 10 * MIN2 && t - e.start <= 15 * MIN2);
+    if (!hero2 && due) hero2 = { kind: "remind", ref: due.ref, title: due.title, icon: due.icon === "calendar-event" ? "bell" : due.icon, time: fmtTime(due.start), when: due.start > t ? inText(due.start - t) : "ahora" };
+    const strip2 = land.find((w2) => !((hero2 == null ? void 0 : hero2.kind) === "warn" && w2 === big) && w2.from - t <= 30 * H4);
+    const rest = ahead.filter((e) => e.ref !== (hero2 == null ? void 0 : hero2.ref));
+    const hold = xmas ? holdToday(t) : null;
+    let line = null;
+    if (x.calendar !== "off") {
+      const sunset = f ? sunsetFor(f, t) : null;
+      const tomorrow = dayAfter(t, 1), next = timed.filter((e) => sameDay7(e.start, tomorrow));
+      if (rest.some((e) => sameDay7(e.start, t)) || hold && t < hold) line = dayLine("Hoy", dayAfter(t, 0), today, t, sun2, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
+      else if (!hero2 && h >= 19 && next.length) line = dayLine("Ma\xF1ana", tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
+    }
+    const row = (e) => ({ ref: e.ref, title: e.title, color: e.color, place: e.place, from: e.allDay ? null : fmtTime(e.start), to: e.allDay ? null : fmtTime(e.end), when: e.allDay ? "todo el d\xEDa" : e.start <= t ? "ahora" : inText(e.start - t) });
+    const groups = [];
+    for (let i = 1; i < 9; i++) {
+      const d2 = dayAfter(t, i), key = ymd4(d2);
+      const list = events.filter((e) => e.allDay ? e.day === key : sameDay7(e.start, d2)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+      if (list.length) groups.push({ name: i === 1 ? "Ma\xF1ana" : `${WEEK2[d2.getDay()]} ${d2.getDate()}`, list: list.map(row) });
+    }
+    const lists2 = x.lists && (x.lists.compra.length || x.lists.pared.length) ? { compra: x.lists.compra, notas: x.lists.pared } : null;
+    const lit = ((_d = (_c = x.lights) == null ? void 0 : _c.list) != null ? _d : []).filter((l) => l.on).length;
+    const action = (hero2 == null ? void 0 : hero2.kind) === "leave" ? ["Me voy", "door-exit"] : h >= 22 || h < 5 ? ["Buenas noches", "moon"] : lit ? ["Apagar todo", "power"] : ["Me voy", "door-exit"];
+    const pills = events.filter((e) => e.allDay && e.day === ymd4(t)).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
+    const sign = xmas ? countdown(t) : null;
+    if (sign) pills.push({ text: sign.text, short: sign.short, icon: sign.icon, color: "#ff8a80", xmas: true });
+    if (f && staleNote(x.fetchedAt, t)) pills.unshift({ text: "Sin conexi\xF3n", icon: "alert-triangle", color: "#ffb25e" });
+    const kind = (f == null ? void 0 : f.current) ? weatherKind(f.current.code, true) : null;
+    const w = weather(f, t, sun2.set, x.triedFetch);
+    if (f && !strip2 && h >= 9 && h < 18) w.air = airLine(x.air, f, t);
+    return {
+      clock: fmtTime(t),
+      date: `${WD[t.getDay()]} ${t.getDate()} ${MONTH[t.getMonth()]}`,
+      pills,
+      bg: backdrop(h, sun2.rise, sun2.set, (_e = { storm: "storm", rain: "rain", snow: "cloud", cloud: "cloud", fog: "cloud" }[kind]) != null ? _e : null),
+      hero: hero2,
+      line,
+      today: rest.map(row),
+      groups,
+      calendar: x.calendar,
+      lists: lists2,
+      music: x.song ? { title: x.song.title, artist: x.song.artist, art: (_f = x.song.art) != null ? _f : null, playing: !!x.song.playing } : null,
+      weather: w,
+      warn: strip2 ? warnView(strip2, t) : null,
+      sea: x.boat ? sea(x.boat, t, (_g = x.warnings) != null ? _g : [], f) : null,
+      power: ((_h = x.prices) == null ? void 0 : _h.length) ? power(x.prices, t) : null,
+      lights: ((_j = (_i = x.lights) == null ? void 0 : _i.list) == null ? void 0 : _j.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1] } } : null
+    };
+  }
+
+  // js/boarddraw.js
+  var S = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+  var BULB = '<path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>';
+  var MORE = {
+    walk: S('<path d="M12 4a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 21l3 -4"/><path d="M16 21l-2 -4l-3 -3l1 -6"/><path d="M6 12l2 -3l4 -1l3 3l3 1"/>'),
+    on: S(`<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/>${BULB}`),
+    off: S(BULB),
+    power: S('<path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/>'),
+    moon: S('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454"/>'),
+    "door-exit": S('<path d="M13 12v.01"/><path d="M3 21h18"/><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5"/><path d="M14 7h7m-3 -3l3 3l-3 3"/>'),
+    next: S('<path fill="currentColor" d="M4 5v14l11 -7z"/><path d="M19 5v14"/>'),
+    play: S('<path fill="currentColor" d="M7 4.5v15l12 -7.5z"/>'),
+    pause: S('<path fill="currentColor" d="M7 5h3v14h-3z"/><path fill="currentColor" d="M14 5h3v14h-3z"/>')
+  };
+  var ti2 = (n) => {
+    var _a2;
+    return (_a2 = MORE[n]) != null ? _a2 : ti(n);
+  };
+  var esc3 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var rgb = (hex2) => {
+    const n = parseInt(hex2.slice(1), 16);
+    return [n >> 16, n >> 8 & 255, n & 255];
+  };
+  var mix2 = (hex2, to, k) => `rgb(${rgb(hex2).map((c, i) => Math.round(c + (to[i] - c) * k)).join(",")})`;
+  var WHITE2 = [255, 255, 255];
+  var CARD = [22, 27, 44];
+  var euro3 = (v) => v.toFixed(2).replace(".", ",");
+  var comma3 = (v) => String(v).replace(".", ",");
+  var ctx = null;
+  var widthOf = (text, font) => {
+    ctx = ctx != null ? ctx : document.createElement("canvas").getContext("2d");
+    ctx.font = `${font} Archivo, system-ui, sans-serif`;
+    return ctx.measureText(text).width;
+  };
+  function clock(m) {
+    const pill = (p) => `<span class="pill${p.xmas ? " v5-xmas" : ""}"${p.xmas ? ` role="button" title="${esc3(p.text)}"` : ""}${p.ref != null ? ` data-open="event" data-ref="${p.ref}"` : ""}${p.short ? ` data-short="${esc3(p.short)}"` : ""}><span class="pi" style="color:${mix2(p.color, WHITE2, 0.35)}">${ti2(p.icon)}</span><span class="pt">${esc3(p.text)}</span></span>`;
+    const song = m.mini ? `<span class="pill" data-open="music"><span class="pi" style="color:#ffc38a">${ti2("music")}</span><span class="pt">${esc3(m.music.title)}</span></span>` : "";
+    return `<b class="w-time">${m.clock}</b><p class="w-date"><span class="day">${m.date}</span>${song}${m.pills.map(pill).join("")}</p>`;
+  }
+  var tone = (k) => k === "rain" || k === "storm" ? " wet" : k === "sun" || k === "partly" ? "" : " dull";
+  var segIcon = (k) => icon(k);
+  function segs(list, short2) {
+    const end = (i) => {
+      var _a2;
+      return (_a2 = list[i + 1]) == null ? void 0 : _a2.from;
+    };
+    if (short2 && list.length > 2) return `<div class="segs"><p class="bar">${list.map((s) => `<i class="k-${s.k}" style="flex:${s.n}"></i>`).join("")}</p><p class="keys">${list.map((s, i) => `<span class="k-${s.k}">${segIcon(s.k)}${i === 0 ? `hasta ${end(0)} h` : end(i) ? `${s.from}\u2013${end(i)} h` : `desde ${s.from} h`}</span>`).join("")}</p></div>`;
+    return `<div class="segs"><p class="bar">${list.map((s) => `<i class="k-${s.k}" style="flex:${s.n}"></i>`).join("")}</p><p class="keys">${list.map((s, i) => `<span class="k-${s.k}">${segIcon(s.k)}${i === 0 ? `hasta las ${end(0)}` : end(i) ? `${s.from} a ${end(i)} h` : `desde las ${s.from}`}</span>`).join("")}</p></div>`;
+  }
+  function wx(m, g) {
+    const v = m.weather;
+    if (v.empty) return `<div class="w-now"><p class="rest"><b>${v.empty}</b></p></div>`;
+    const first = `<b>${esc3(v.text)}</b>${v.soon ? `<em class="wet">, ${v.soon}</em>` : v.feels != null ? `, sensaci\xF3n ${v.feels}\xB0` : ""}`;
+    const now2 = `<div class="w-now" data-open="hours"><div class="now-main${tone(v.kind)}">${icon(v.kind)}<b class="w-temp">${v.temp}\xB0</b></div><p class="rest">${first}${v.segs || !v.rest ? "" : `<br><span${v.wet ? ' class="wet"' : ""}>${v.rest}</span>`}</p>${v.segs ? segs(v.segs, g.name !== "tv") : ""}${v.air ? `<p class="rest air">${esc3(v.air)}</p>` : ""}</div>`;
+    const warn = m.warn ? `<div class="strip ${m.warn.level}">${ti2(m.warn.icon)}<p><b>Aviso ${m.warn.level} por ${esc3(m.warn.what)}</b><span>${m.warn.when}</span></p></div>` : "";
+    const days2 = v.days.length ? `<div class="w-days" data-open="week" style="grid-template-columns:repeat(${v.days.length}, 1fr)">${v.days.map((d2) => `<div class="k-${d2.k}"><p class="n">${d2.name}</p>${icon(d2.k)}<p class="t">${d2.max}\xB0<span>${d2.min}\xB0</span></p></div>`).join("")}</div>` : "";
+    return `${now2}${warn}${days2}${m.sea ? `<div class="seabox${m.sea.out ? " out" : ""}" data-open="sea" data-sea></div>` : ""}`;
+  }
+  function seaBox(m, g, w, h, xmas) {
+    const s = m.sea, tall = h > w * 0.72, room = tall ? h - g.seaText - 26 : Math.min(h - 24, 236);
+    const aw = tall ? Math.min(room * 1.58, w * 0.72) : Math.min(room * 1.56, w * (s.out ? 0.42 : 0.455));
+    const bw = Math.round(tall ? w : aw), art = aw > 70 ? `<div class="boat ${s.level}" style="width:${bw}px;height:${Math.round(aw / 1.58)}px"><div class="hold" style="width:${Math.round(aw)}px;left:${Math.round((bw - aw) / 2)}px">${boatLayers(s.level, s.sky, { lights: xmas })}</div></div>` : "";
+    const more = s.warn ? `<p class="best bad">Aviso ${s.warn.level}: ${s.warn.when.toLowerCase()}</p>` : s.best && h > 170 ? `<p class="best">${s.best}</p>` : "";
+    return { tall, html: `${art}<div class="say${h < 126 ? " low" : ""}"><p class="nh"><span class="tag">${s.when}</span></p><h3><i class="${s.level}"></i>${s.word}</h3><p class="nums"><span>${ti2("wind")}${s.gust} kn ${s.dir}</span>${s.wave != null ? `<span>${ti2("ripple")}${comma3(s.wave)} m</span>` : ""}${s.out && s.water != null && h > 200 ? `<span>${ti2("droplet")}agua ${s.water}\xB0</span>` : ""}</p>${more}</div>` };
+  }
+  function hero(m) {
+    const x = m.hero;
+    if (x.kind === "warn") return `<div class="info w-row"><p class="go">${ti2(x.warn.icon)}<b class="fit">Aviso ${x.warn.level} por ${esc3(x.warn.what)}</b></p><div class="w-side"><p class="what">${x.warn.when}</p></div></div>`;
+    if (x.kind === "remind") return `<div class="info w-row" data-open="event" data-ref="${x.ref}"><p class="go">${ti2(x.icon)}<b class="fit">${esc3(x.title)}</b></p><div class="w-side"><p class="what">${x.time}</p><p class="how"><span>${x.when}</span></p></div></div>`;
+    const go = x.wait > 0 ? `Sal en ${x.wait} min` : "Sal ya", wet = x.wet ? `<span class="wet">${ti2("umbrella")}coge paraguas</span>` : "";
+    if (x.walk || !x.map) {
+      return `<div class="info w-row" data-open="event" data-ref="${x.ref}"><p class="go">${ti2(x.walk ? "walk" : "car")}<b>${go}</b></p><div class="w-side"><p class="what">${esc3(x.title)} a las ${x.time}</p><p class="how"><span>${x.min} min ${x.walk ? "andando" : "en coche"}</span>${wet || (x.walk ? "" : `<span>llegas a las ${x.arrive}</span>`)}</p></div></div>`;
+    }
+    const jam = { fluido: ["ok", "tr\xE1fico fluido"], denso: ["mid", "tr\xE1fico denso"], atasco: ["bad", "mucho tr\xE1fico"] }[x.traffic];
+    return `<div class="info" data-open="event" data-ref="${x.ref}"><p class="go">${ti2("car")}<b>${go}</b></p><p class="what">${esc3(x.title)} a las ${x.time}${x.place ? ` <span>en ${esc3(x.place)}</span>` : ""}</p>
+    <p class="how"><span>${x.min} min en coche</span>${jam ? `<span class="${jam[0]}"><i></i>${jam[1]}</span>` : ""}<span>llegas a las ${x.arrive}</span>${wet}</p></div><div class="map" data-map></div>`;
+  }
+  var LINK = /^(con|de|del|en|y|a|al|la|el|los|las|para|por)$/i;
+  function shorter(title) {
+    const w = title.split(" "), out = [];
+    for (let n = w.length; n > 0; n--) {
+      const c = w.slice(0, n);
+      while (c.length > 1 && LINK.test(c[c.length - 1])) c.pop();
+      const s = c.join(" ");
+      if (out[out.length - 1] !== s) out.push(s);
+    }
+    return [...out, ""];
+  }
+  function dayPlan(m, g, w) {
+    const L = m.line, big = !m.hero, r1 = big ? 42 : 34, r0 = big ? 32 : 28, cy = big ? 100 : 83, nameW = L.sub ? 142 : 88;
+    const beside = m.powerAt === "line", x0 = g.dayPad + nameW + 22, tw = w - (beside ? g.powerW + 1 : 0) - x0 - (beside ? 38 : 52);
+    const stops = [];
+    for (const s of L.stops) {
+      const last = stops[stops.length - 1];
+      const x = s.past || L.now == null ? s.at * tw : Math.max(s.at * tw, L.now * tw + (s.next ? r1 : r0) + 12);
+      if (last && !s.past && !last.past && x - last.x < (last.next ? r1 : r0) + r0 + 8) {
+        last.refs.push(s.ref);
+        continue;
+      }
+      stops.push({ ...s, x, refs: [s.ref] });
+    }
+    const lab = stops.filter((s) => !s.past).map((s) => ({ s, x: s.x, opts: shorter(s.title), i: 0 }));
+    const wide = (l) => Math.ceil(Math.max(widthOf(l.s.time, l.s.next ? "700 31px" : "700 27px"), widthOf(l.opts[l.i], l.s.next ? "600 27px" : "400 25px"))) + 6;
+    for (const l of lab) while (l.i < l.opts.length - 2 && wide(l) > 300) l.i++;
+    for (let again = true, n = 0; again && n < 80; n++) {
+      again = false;
+      for (let i = 0; i + 1 < lab.length; i++) {
+        const a = lab[i], b = lab[i + 1];
+        if ((wide(a) + wide(b)) / 2 + 14 <= b.x - a.x) continue;
+        const c = [a, b].filter((l) => l.i < l.opts.length - 1).sort((p, q2) => wide(q2) - wide(p))[0];
+        if (c) {
+          c.i++;
+          again = true;
+        }
+      }
+    }
+    for (const l of lab) {
+      l.w = wide(l);
+      const over = l.x + l.w / 2 - (tw + 26);
+      l.cx = over > 0 ? l.x - over : Math.max(l.x, l.w / 2 - x0 + 40);
+    }
+    const ly = cy + r1 + 9;
+    const h = ly + 35 + (lab.some((l) => l.opts[l.i]) ? 30 : 0) + (big && lab.some((l) => l.s.next && l.s.leave) ? 31 : 0) + (big ? 20 : 16);
+    return { L, big, r1, r0, cy, x0, tw, stops, lab, ly, h: lab.length ? h : cy + 46 };
+  }
+  var dayHeight = (m, g, w) => dayPlan(m, g, w).h;
+  function day(m, g, w) {
+    const { L, big, r1, r0, cy, x0, tw, stops, lab, ly } = dayPlan(m, g, w), px2 = (a) => Math.round(a * tw * 10) / 10;
+    let last = -Infinity;
+    const marks = L.marks.slice().sort((a, b) => a.at - b.at).map((s) => {
+      const mw = widthOf(s.text, "650 24px") + 34 + (s.dusk != null ? 58 : 0), x = Math.max(mw / 2 - x0 + 20, Math.min(tw + 30 - mw / 2, px2(s.at)));
+      if (x - mw / 2 < last + 12) return "";
+      last = x + mw / 2;
+      return `<span class="mark${s.fest ? " fest" : ""}" style="left:${Math.round(x)}px">${ti2(s.icon)}${esc3(s.text)}${s.dusk != null ? [1, 2, 3, 4].map((n) => `<i class="${n <= s.dusk ? "on" : ""}"></i>`).join("") : ""}</span>`;
+    }).join("");
+    const dots = stops.map((s) => {
+      const r2 = s.past ? 8 : s.next ? r1 : r0, more = s.refs.length - 1;
+      return `<i class="stop${s.past ? " past" : ""}${s.next ? " w-next" : ""}" data-open="event" data-ref="${s.refs.join(",")}" style="left:${Math.round(s.x) - r2}px;top:${cy - r2}px;width:${2 * r2}px;height:${2 * r2}px;border-color:${s.color};background:${s.past ? "#e8ecf4" : mix2(s.color, CARD, 0.62)}">${s.past ? "" : `<span style="width:${Math.round(r2 * 1.02)}px;height:${Math.round(r2 * 1.02)}px">${ti2(s.icon)}</span>`}${more && !s.past ? `<b class="more">+${more}</b>` : ""}</i>`;
+    }).join("");
+    const labels = lab.map((l) => `<p class="lab${l.s.next ? " w-next" : ""}" style="left:${Math.round(l.cx)}px;top:${ly}px;width:${Math.ceil(l.w) + 2}px"><b>${l.s.time}</b>${l.opts[l.i] ? `<span>${esc3(l.opts[l.i])}</span>` : ""}${big && l.s.next && l.s.leave ? `<em>${ti2(l.s.walk ? "walk" : "car")}sal ${l.s.leave}</em>` : ""}</p>`).join("");
+    return `<div class="w-hours" data-open="agenda"><p class="name" style="top:${cy - (L.sub ? 34 : 18)}px;left:${g.dayPad}px">${L.name}${L.sub ? `<small>${L.sub}</small>` : ""}</p>
+    <div class="track" style="left:${x0}px;width:${tw}px"><i class="rail" style="top:${cy - 5}px"></i><i class="light" style="top:${cy - 5}px;left:${px2(L.light[0])}px;width:${Math.max(0, px2(L.light[1] - L.light[0]))}px"></i>${L.now != null ? `<i class="gone" style="top:${cy - 5}px;width:${px2(L.now)}px"></i><i class="nowm" style="top:${cy - 23}px;left:${px2(L.now)}px"></i>` : ""}${marks}${dots}${labels}</div></div>${m.powerAt === "line" ? `<i class="sep"></i>${luz(m, g.powerW)}` : ""}`;
+  }
+  function luz(m, w = 0, h = 0) {
+    const p = m.power, top = Math.max(...p.bars.map((b) => b.v)), axis = h >= 236;
+    const hours = axis ? `<p class="axis">${p.bars.map((b, i) => b.cur ? '<span class="cur"><b>ahora</b></span>' : b.h % 6 === 0 && !p.bars.slice(Math.max(0, i - 2), i + 3).some((q2) => q2.cur) && i < p.bars.length - 1 ? `<span><b>${b.h} h</b></span>` : "<span></span>").join("")}</p>` : "";
+    return `<div class="luz" data-open="power"${w ? ` style="width:${w}px"` : ""}><p class="head">${ti2("bolt")}<b>${euro3(p.now)} \u20AC</b><span>el kWh, <em class="${p.level}">${p.level}</em></span></p><div class="pbars">${p.bars.map((b) => `<i class="${b.l}${b.past ? " past" : ""}${b.cur ? " cur" : ""}" style="height:${Math.max(14, Math.round(b.v / top * 100))}%"></i>`).join("")}</div>${hours}<p class="note ${p.note.tone}">${p.note.text}</p></div>`;
+  }
+  function agenda(m, rows) {
+    const today = m.today.map((e, i) => `<div class="ev${i ? "" : " first"}" data-open="event" data-ref="${e.ref}"><i class="c" style="background:${e.color}"></i><div><p class="tt">${esc3(e.title)}</p><p class="tm">${e.from} \u2013 ${e.to}</p>${e.place ? `<p class="sub">${ti2("map-pin")}<span>${esc3(e.place)}</span></p>` : ""}</div><span class="when" style="background:rgba(${rgb(e.color).join(",")},.38);color:${mix2(e.color, WHITE2, 0.72)}">${e.when}</span></div>`).join("");
+    let left = rows, out = "";
+    for (const g of m.groups) {
+      if (left <= 0) break;
+      const list = g.list.slice(0, left);
+      left -= list.length;
+      out += `<p class="sub-h">${g.name}</p>${list.map((e, i) => {
+        var _a2;
+        return `<div class="ev later${i ? "" : " first"}" data-open="event" data-ref="${e.ref}"><i class="c" style="background:${e.color}"></i><div><p class="tt">${esc3(e.title)}</p></div><span class="when">${(_a2 = e.from) != null ? _a2 : "todo el d\xEDa"}</span></div>`;
+      }).join("")}`;
+    }
+    return `<h4>${ti2("calendar-event")}Agenda</h4>${today}${m.more ? `<p class="sub-h">y ${m.more} m\xE1s hoy</p>` : ""}${out}`;
+  }
+  var note = (text) => `<h4>${ti2("calendar-event")}Agenda</h4><p class="msg">${text}</p>`;
+  function lists(m, rows) {
+    const col = (key, name, ic, list) => {
+      if (!list.length) return "";
+      const cut = list.length > rows ? rows - 1 : list.length;
+      return `<div><h4>${ti2(ic)}${name}<span>${list.length}</span></h4><ul data-list="${key}">${list.slice(0, cut).map((x) => `<li data-id="${esc3(x.id)}"><i></i><span>${esc3(x.title)}</span></li>`).join("")}${cut < list.length ? `<li class="more"><i></i><span>y ${list.length - cut} m\xE1s</span></li>` : ""}</ul></div>`;
+    };
+    return col("compra", "Compra", "shopping-cart", m.lists.compra) + col("pared", "Notas", "notes", m.lists.notas);
+  }
+  function lights(m, g, w, h) {
+    const x = m.lights, cells = x.list.length + 1, cols = cells > 4 ? 3 : Math.min(cells, 4), rows = Math.ceil(cells / cols), head2 = h >= g.lightsHead;
+    const c = Math.max(40, Math.min(g.roundMax, (w - 40) / cols - 18, Math.floor((h - (head2 ? 90 : 24)) / rows - (head2 ? 33 : 31))));
+    const cell = (cls, attrs, ic, label) => `<button type="button" class="rd${cls}" ${attrs}><i>${ti2(ic)}</i><span>${esc3(label)}</span></button>`;
+    return `${head2 ? `<h4>Luces<span>${x.off ? "sin conexi\xF3n" : x.lit ? `${x.lit} encendida${x.lit > 1 ? "s" : ""}` : "apagadas"}</span></h4>` : ""}<div class="rounds${x.off ? " off" : ""}" style="--c:${Math.floor(c)}px;grid-template-columns:repeat(${cols}, 1fr)">${x.list.map((l) => cell(`${l.on ? " on" : ""}${l.ok === false ? " gone" : ""}`, `data-light="${esc3(l.id)}" aria-pressed="${!!l.on}"`, l.on ? "on" : "off", l.name)).join("")}${cell(" act", 'data-light="all"', x.action.icon, x.action.label)}</div>`;
+  }
+  function music(m, w, h) {
+    const c = Math.round(h >= 168 ? h - 44 : Math.min(h - 36, 112)), s = m.music;
+    return `<div class="cover${s.art ? " art" : ""}" style="width:${c}px;height:${c}px${s.art ? `;background-image:url('${esc3(s.art)}')` : ""}">${s.art ? "" : ti2("music")}</div><div class="talk"><p class="t"><b>${esc3(s.title)}</b><span>${esc3(s.artist)}</span></p><p class="ctl"><button type="button" class="main" data-music="toggle" aria-label="${s.playing ? "Pausar" : "Reproducir"}">${ti2(s.playing ? "pause" : "play")}</button><button type="button" data-music="next" aria-label="Siguiente">${ti2("next")}</button></p></div>`;
+  }
+
+  // js/boardlayout.js
+  var WIDE = {
+    name: "tv",
+    W: 1920,
+    PAD: 44,
+    GAP: 24,
+    LEFT: 600,
+    TOP: 236,
+    AW: 676,
+    KMIN: 1.27,
+    KMAX: 1.6,
+    LMIN: 1.05,
+    LMAX: 1.5,
+    // at KMIN the smallest letter of the agenda is 24: the least that reads well from the sofa
+    calm: 640,
+    heroCar: 264,
+    heroRow: 158,
+    powerW: 380,
+    dayPad: 32,
+    seaText: 190,
+    lightsHead: 300,
+    roundMax: 118,
+    size: { music: [122, 148, 196], luz: [178, 206, 380], lights: [220, 290, 428] }
+  };
+  var PAD43 = {
+    name: "pad",
+    W: 1500,
+    PAD: 32,
+    GAP: 18,
+    LEFT: 440,
+    TOP: 204,
+    AW: 566,
+    KMIN: 1.06,
+    KMAX: 1.5,
+    LMIN: 0.98,
+    LMAX: 1.4,
+    calm: 820,
+    heroCar: 240,
+    heroRow: 142,
+    powerW: 340,
+    dayPad: 26,
+    seaText: 170,
+    lightsHead: 280,
+    roundMax: 112,
+    size: { music: [112, 136, 186], luz: [168, 196, 360], lights: [206, 280, 410] }
+  };
+  var UPRIGHT = { ...PAD43, name: "pad upright", W: 1125, AW: 610 };
+  function geometry(w, h) {
+    const g = w < h ? UPRIGHT : w / h >= 1.55 ? WIDE : PAD43, k = w / g.W;
+    return { ...g, k, H: Math.round(h / k) };
+  }
+  var TONE = { amanecer: [142, 83, 64], sol: [250, 230, 180], atardecer: [152, 82, 72], noche: [29, 36, 78], lluvia: [37, 83, 120], tormenta: [39, 57, 98], nublado: [81, 93, 109] };
+  var lin = (v) => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  var sum = (a) => a.reduce((s, x) => s + x, 0);
+  var Stage = class {
+    constructor(root) {
+      this.root = root;
+      this.cards = /* @__PURE__ */ new Map();
+      this.known = /* @__PURE__ */ new Map();
+      this.still = false;
+      this.g = null;
+      root.innerHTML = '<div class="w-clock"></div>';
+      this.lab = document.createElement("div");
+      this.lab.className = "lab-bench still";
+      this.lab.setAttribute("aria-hidden", "true");
+      root.append(this.lab);
+    }
+    /**
+     * The height a card needs at a given size. Kept, because measuring is what costs on the TV: from one minute to the next
+     * only a few figures change ("en 3 h 25 min"), and all the figures are measured as zeros, the widest one.
+     */
+    need(cls, html, w, k = 1) {
+      html = html.replace(/>([^<]+)</g, (_, x) => `>${x.replace(/(&#?\w+;)|\d/g, (c, sign) => sign || "0")}<`);
+      const key = `${this.g.name}|${cls}|${w}|${k}|${html}`, had = this.known.get(key);
+      if (had) {
+        this.cut = had.cut;
+        return had.h;
+      }
+      const e = document.createElement("div");
+      e.className = `w-card ${cls}`;
+      e.style.cssText = `width:${w}px;--k:${k}`;
+      e.innerHTML = `<div class="in" style="height:auto">${html}</div>`;
+      this.lab.append(e);
+      const h = e.firstChild.offsetHeight + 1;
+      this.cut = [...e.querySelectorAll("h4")].some((x) => x.scrollWidth > x.clientWidth + 1) || [...e.querySelectorAll(".tt, li span")].some((x) => x.offsetHeight > 1.7 * parseFloat(getComputedStyle(x).fontSize));
+      e.remove();
+      if (this.known.size > 600) this.known.clear();
+      this.known.set(key, { h, cut: this.cut });
+      return h;
+    }
+    /** The letters have arrived: what was measured with others is no use. */
+    forget() {
+      this.known.clear();
+    }
+    /** The biggest size between lo and hi at which it fits the height and wraps nothing; null if not even the smallest fits. */
+    fit(cls, html, w, room, lo, hi) {
+      if (this.need(cls, html, w, lo) > room) return null;
+      if (this.cut) return lo;
+      const ok = (k) => this.need(cls, html, w, k) <= room && !this.cut;
+      if (ok(hi)) return hi;
+      let a = lo, b = hi;
+      for (let i = 0; i < 6; i++) {
+        const c = (a + b) / 2;
+        if (ok(c)) a = c;
+        else b = c;
+      }
+      return a;
+    }
+    /** The agenda for a given height: as many days as read well, then as big as they fit. Null when there is nothing in it. */
+    agenda(m, w, room, maxRows = 9) {
+      const { KMIN, KMAX } = this.g;
+      if (m.calendar === "off" || !m.today.length && !m.groups.length) {
+        const text = m.calendar === "off" ? "Conecta tu Google Calendar en Ajustes." : m.calendar === "loading" ? "Cargando la agenda\u2026" : null;
+        if (!text) return null;
+        const html = note(text), k = Math.min(KMAX, KMIN + 0.15);
+        return { html, k, rows: 0, x: 0, h: this.need("w-agenda", html, w, k) };
+      }
+      const total = sum(m.groups.map((g) => g.list.length));
+      let best = null;
+      for (let rows = Math.min(maxRows, total); rows >= (m.today.length ? 0 : 1) && !best; rows--) {
+        const html = agenda(m, rows), k = this.fit("w-agenda", html, w, room, KMIN, KMAX);
+        if (k) best = { html, k, rows };
+      }
+      for (let n2 = m.today.length - 1; !best && n2 > 0; n2--) {
+        const html = agenda({ ...m, today: m.today.slice(0, n2), more: m.today.length - n2 }, 0), k = this.fit("w-agenda", html, w, room, KMIN, KMAX);
+        if (k) best = { html, k, rows: 0 };
+      }
+      if (!best) best = { html: agenda({ ...m, today: m.today.slice(0, 1) }, m.today.length ? 0 : 1), k: KMIN, rows: 0 };
+      best.h = this.need("w-agenda", best.html, w, best.k);
+      const n = (best.html.match(/class="ev/g) || []).length + (best.html.match(/sub-h/g) || []).length;
+      best.x = Math.min(16, Math.max(0, (room - best.h) / (2 * Math.max(1, n))));
+      return best;
+    }
+    /** Some cards sharing one column: { parts, hs, L, h, ok }. `fill`: up to the last pixel. */
+    column(m, w, room, parts, fill) {
+      const { GAP, LMIN, LMAX } = this.g, size = { ...this.g.size };
+      parts = parts.slice();
+      let L = null, ok = true;
+      const bar = (n) => GAP * (n - 1);
+      if (parts.includes("lists")) {
+        const one = !m.lists.compra.length || !m.lists.notas.length ? " one" : "", cls = `w-lists${one}`, most = Math.max(m.lists.compra.length, m.lists.notas.length);
+        const others = (i) => sum(parts.filter((p) => p !== "lists").map((p) => size[p][i])), space = room - bar(parts.length) - others(0), comfy = room - bar(parts.length) - others(1);
+        for (let rows = Math.min(most, 12); rows >= Math.min(2, most) && !L; rows--) {
+          const html = lists(m, rows);
+          let k = this.fit(cls, html, w, Math.max(comfy, 0), LMIN, LMAX);
+          if (k == null) k = this.fit(cls, html, w, space, LMIN, LMIN + 0.07);
+          if (k != null) L = { html, k, cls, rows, whole: rows >= most };
+        }
+        if (!L) {
+          parts.splice(parts.indexOf("lists"), 1);
+          ok = false;
+        } else {
+          L.h = this.need(L.cls, L.html, w, L.k);
+          size.lists = [L.h, L.h, Math.round(L.h * (parts.includes("lights") ? 1.2 : 1.4))];
+          if (!L.whole && L.rows < 4) ok = false;
+        }
+      }
+      const hs = {}, g = bar(parts.length), slack = () => room - g - sum(parts.map((p) => hs[p]));
+      for (const p of parts) hs[p] = size[p][1];
+      for (let pass = 0; pass < 6 && Math.abs(slack()) > 0.5; pass++) {
+        const diff = slack(), lim = diff > 0 ? 2 : 0, open = parts.filter((p) => Math.abs(size[p][lim] - hs[p]) > 0.5);
+        if (!open.length) break;
+        const tot = sum(open.map((p) => Math.abs(size[p][lim] - hs[p])));
+        for (const p of open) {
+          const cap4 = size[p][lim] - hs[p];
+          hs[p] += Math.sign(diff) * Math.min(Math.abs(cap4), Math.abs(diff) * Math.abs(cap4) / tot);
+        }
+      }
+      if (slack() < -1) ok = false;
+      if (fill && slack() > 0.5 && parts.length) {
+        const last = ["lights", "luz", "lists", "music"].find((p) => parts.includes(p));
+        hs[last] += slack();
+      }
+      return { parts, hs, L, w, h: g + sum(parts.map((p) => hs[p])), ok };
+    }
+    /** Every card with its place: [{ id, cls, x, y, w, h, html, k }]. */
+    compose(m, xmas) {
+      const g = this.g, { W, H: H5, PAD, GAP, LEFT, TOP } = g, upright = g.name.includes("upright"), out = [];
+      const put = (id, cls, x, y2, w, h, html, k = 1, extra = {}) => out.push({ id, cls, x: Math.round(x), y: Math.round(y2), w: Math.round(w), h: Math.round(h), html, k, ...extra });
+      const bottom = H5 - PAD;
+      const wxX = upright ? PAD + LEFT + GAP : PAD, wxW = upright ? W - PAD - wxX : LEFT, wxY = upright ? PAD : PAD + TOP + GAP, wxRoom = upright ? 560 : bottom - wxY;
+      const wxCls = `wx${m.warn ? "" : " roomy"}`, wxHtml = wx(m, g), used = this.need(wxCls, wxHtml, wxW);
+      const seaH = wxRoom - used, sea2 = m.sea && seaH > 90 ? seaBox(m, g, wxW, seaH, xmas) : null;
+      const full = sea2 || m.sea && !upright;
+      put("wx", `${wxCls}${sea2 || !full ? "" : " spread"}`, wxX, wxY, wxW, full ? wxRoom : used, sea2 ? wxHtml.replace(/(<div class="seabox[^"]*)("[^>]*) data-sea><\/div>/, (_, a, b) => `${a}${sea2.tall ? " tall" : ""}${b}>${sea2.html}</div>`) : wxHtml.replace(/<div class="seabox[^>]*><\/div>/, ""));
+      const extras = ["lists", "music", "luz", "lights"].filter((p) => ({ lists: m.lists, music: m.music, luz: m.power, lights: m.lights })[p]);
+      const ZX = upright ? PAD : PAD + LEFT + GAP, ZW = W - PAD - ZX;
+      let top = PAD, side = null;
+      if (upright) {
+        const parts = extras.filter((p) => p === "lights" || p === "lists" || p === "luz" && !(m.lights && m.lists)), y2 = PAD + TOP + GAP, room = PAD + wxRoom - y2;
+        side = this.column(m, LEFT, room, parts, true);
+        this.stack(put, m, side, PAD, y2);
+        top = PAD + wxRoom + GAP;
+      }
+      const taken = side ? side.parts : [];
+      const compact = !!m.hero && !!m.line;
+      m.mini = !!m.music && compact && (!!m.lists || !!m.lights || !m.hero.walk) && !(upright && !m.lists);
+      const inCol = extras.filter((p) => !taken.includes(p) && !(p === "music" && m.mini));
+      const heroH = m.hero ? m.hero.kind === "leave" && m.hero.map ? g.heroCar : g.heroRow : 0;
+      const plan = (at) => {
+        m.powerAt = m.power && !taken.includes("luz") ? at : null;
+        const lineH = m.line ? dayHeight(m, g, ZW) : 0, y2 = top + (heroH ? heroH + GAP : 0) + (lineH ? lineH + GAP : 0), room = bottom - y2;
+        const parts = inCol.filter((p) => p !== "luz" || at === "col");
+        return { at, lineH, y: y2, room, parts };
+      };
+      const order = !m.line ? ["col"] : g.name === "tv" ? m.lists && m.lights ? ["line", "col"] : ["col", "line"] : ["col", "line"];
+      let P2 = null, A = null, R = null;
+      const calm = !m.hero && !m.line;
+      for (const at of order) {
+        const p = plan(at), two = p.parts.length > 0;
+        const cap4 = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
+        let a = this.agenda(m, two ? g.AW : ZW, cap4, calm ? 6 : 9), r2 = null;
+        if (two && a) {
+          const rw = ZW - g.AW - GAP;
+          if (calm) {
+            r2 = this.column(m, rw, Math.min(p.room, Math.max(a.h, 560)), p.parts, false);
+            const body = Math.min(p.room, Math.max(a.h, r2.h));
+            a = this.agenda(m, g.AW, body, Math.max(1, a.rows));
+            r2 = this.column(m, rw, body, p.parts, true);
+            p.y = bottom - body;
+            p.room = body;
+          } else r2 = this.column(m, rw, p.room, p.parts, true);
+        } else if (!a && two) {
+          const first = p.parts[0], restParts = p.parts.slice(1), lw = restParts.length ? g.AW : ZW;
+          const l = this.column(m, lw, Math.min(p.room, 520), [first], false), q2 = restParts.length ? this.column(m, ZW - g.AW - GAP, Math.min(p.room, 640), restParts, false) : null;
+          const body = Math.max(l.h, q2 ? q2.h : 0);
+          a = { cards: this.column(m, lw, body, [first], true) };
+          r2 = q2 ? this.column(m, ZW - g.AW - GAP, body, restParts, true) : null;
+          p.y = calm ? bottom - body : p.y;
+          p.room = body;
+        }
+        const good = !r2 || r2.ok;
+        if (!P2 || good) {
+          P2 = p;
+          A = a;
+          R = r2;
+        }
+        if (good) break;
+      }
+      m.powerAt = m.power && !taken.includes("luz") ? P2.at : null;
+      let y = top;
+      if (heroH) {
+        put("hero", `hero h-${m.hero.kind}${m.hero.wait <= 0 ? " late" : ""}`, ZX, y, ZW, heroH, hero(m));
+        y += heroH + GAP;
+      }
+      if (P2.lineH) {
+        put("day", "day", ZX, y, ZW, P2.lineH, day(m, g, ZW));
+        y += P2.lineH + GAP;
+      }
+      y = P2.y;
+      if (A == null ? void 0 : A.cards) this.stack(put, m, A.cards, ZX, y);
+      else if (A) put("agenda", "w-agenda", ZX, y, R ? g.AW : ZW, R || !calm ? P2.room : A.h, A.html, A.k, { gap: A.x });
+      if (R) this.stack(put, m, R, ZX + g.AW + GAP, y);
+      return out;
+    }
+    stack(put, m, c, x, y) {
+      const { GAP } = this.g;
+      for (const p of c.parts) {
+        const h = c.hs[p];
+        if (p === "lists") {
+          const n = Math.max(1, ...(c.L.html.match(/<ul.*?<\/ul>/g) || []).map((u) => (u.match(/<li/g) || []).length));
+          put(p, c.L.cls, x, y, c.w, h, c.L.html, c.L.k, { gap: Math.min(26, Math.max(0, h - c.L.h) / n) });
+        } else if (p === "music") put(p, h >= 168 ? "w-music big" : "w-music", x, y, c.w, h, music(m, c.w, h));
+        else if (p === "luz") put(p, "price", x, y, c.w, h, luz(m, 0, h));
+        else put(p, "lights", x, y, c.w, h, lights(m, this.g, c.w, h));
+        y += h + GAP;
+      }
+    }
+    /** `w`, `h`: the room on the screen in px. `mapSrc`: the picture of the route, kept as one element so it never blinks. */
+    render(m, { w, h, mapSrc = null, xmas = false }) {
+      var _a2, _b2;
+      this.g = geometry(w, h);
+      const { W, H: H5, k, name } = this.g, r2 = this.root;
+      const cls = `stage ${name}${this.still ? " still" : ""}`;
+      if (this.base !== cls) {
+        this.base = cls;
+        r2.className = cls;
+      }
+      Object.assign(r2.style, { width: `${W}px`, height: `${H5}px`, transform: `scale(${k})` });
+      this.mood(m.bg);
+      const cards = this.compose(m, xmas), seen = /* @__PURE__ */ new Set();
+      const ck = r2.querySelector(".w-clock"), html = clock(m);
+      if (ck.dataset.h !== `${name}${html}`) {
+        ck.innerHTML = html;
+        ck.dataset.h = `${name}${html}`;
+        this.fitDate(ck.querySelector(".w-date"));
+      }
+      for (const c of cards) {
+        seen.add(c.id);
+        let e = this.cards.get(c.id);
+        const fresh = !e;
+        if (fresh) {
+          e = document.createElement("div");
+          e.style.opacity = 0;
+          e.innerHTML = '<div class="in"></div>';
+          r2.append(e);
+          this.cards.set(c.id, e);
+        }
+        e.className = `w-card ${c.cls}`;
+        e.dataset.card = c.id;
+        const open = { agenda: "agenda", lists: "lists", music: "music" }[c.id];
+        if (open) e.dataset.open = open;
+        Object.assign(e.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
+        const body = e.firstChild;
+        const set = () => {
+          var _a3;
+          e.style.setProperty("--k", c.k.toFixed(3));
+          e.style.setProperty("--x", `${((_a3 = c.gap) != null ? _a3 : 0).toFixed(1)}px`);
+          body.innerHTML = c.html;
+          e.classList.remove("swap");
+          const map = body.querySelector("[data-map]");
+          if (map && mapSrc) map.append(this.mapImage(mapSrc));
+          this.shrink(body);
+          this.sail(body);
+        };
+        const key = `${c.html}|${c.k.toFixed(2)}|${(_a2 = c.gap) != null ? _a2 : ""}|${c.id === "hero" && ((_b2 = m.hero) == null ? void 0 : _b2.map) ? String(mapSrc).length : ""}`, box = [c.x, c.y, c.w, c.h, c.cls].join();
+        const calm = e.dataset.box === box && Math.abs(c.k - (parseFloat(e.style.getPropertyValue("--k")) || c.k)) < 0.09;
+        e.dataset.box = box;
+        if (e.dataset.k !== key) {
+          e.dataset.k = key;
+          clearTimeout(e.swapTimer);
+          if (fresh || calm || this.still) set();
+          else {
+            e.classList.add("swap");
+            e.swapTimer = setTimeout(set, 240);
+          }
+        }
+        if (fresh) {
+          if (this.still) e.style.opacity = 1;
+          else requestAnimationFrame(() => {
+            e.style.opacity = 1;
+          });
+        }
+      }
+      for (const [id, e] of this.cards) if (!seen.has(id)) {
+        this.cards.delete(id);
+        clearTimeout(e.swapTimer);
+        if (this.still) e.remove();
+        else {
+          e.style.opacity = 0;
+          setTimeout(() => e.remove(), 420);
+        }
+      }
+    }
+    mapImage(src) {
+      if (!this.map || this.map.src !== src) {
+        this.map = new Image();
+        this.map.alt = "";
+        this.map.src = src;
+      }
+      return this.map;
+    }
+    /** The date's line: a sign that does not fit uses its short words, then the last ones go. */
+    fitDate(d2) {
+      const over = () => d2.scrollWidth > d2.clientWidth + 1, pills = [...d2.querySelectorAll(".pill")];
+      for (const p of pills.slice().reverse()) {
+        if (!over()) return;
+        if (p.dataset.short) p.querySelector(".pt").textContent = p.dataset.short;
+      }
+      while (pills.length > 1 && over()) pills.pop().remove();
+      if (over() && pills[0]) pills[0].classList.add("squeeze");
+    }
+    /** One-line titles of the top slot: smaller until they fit. */
+    shrink(body) {
+      for (const e of body.querySelectorAll(".fit")) {
+        let s = parseFloat(getComputedStyle(e).fontSize);
+        while (e.scrollWidth > e.clientWidth + 1 && s > 34) {
+          s -= 3;
+          e.style.fontSize = `${s}px`;
+        }
+      }
+    }
+    /** A new drawing of the boat carries on where the clock says the sea is, so it never jumps. */
+    sail(body) {
+      const now2 = /* @__PURE__ */ new Date(), T2 = now2.getHours() * 3600 + now2.getMinutes() * 60 + now2.getSeconds() + now2.getMilliseconds() / 1e3;
+      for (const e of body.querySelectorAll(".bo")) e.style.animationDelay = `${(-T2 - (e.classList.contains("r1") ? 0.45 : 0)).toFixed(2)}s`;
+    }
+    /** Behind the cards: two still pictures of soft colour, the second one more or less see-through. Moving along the day only changes that. */
+    mood({ a, b, t }) {
+      const pair = `${a}|${b}`, old = this.back;
+      if (pair !== this.pair) {
+        const e = document.createElement("div");
+        e.className = "mood";
+        e.innerHTML = [a, b].map((n) => `<i style="background-image:url(img/fondo-${n}.jpg)"></i>`).join("");
+        e.lastChild.style.opacity = t;
+        if (old) old.after(e);
+        else this.root.prepend(e);
+        this.back = e;
+        this.pair = pair;
+        if (old && !this.still) {
+          e.style.opacity = 0;
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            e.style.opacity = 1;
+          }));
+          setTimeout(() => old.remove(), 2200);
+        } else if (old) old.remove();
+      } else old.lastChild.style.opacity = t;
+      const c = TONE[a].map((v, i) => v * (1 - t) + TONE[b][i] * t), L = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
+      this.root.classList.toggle("light", (L + 0.05) / 0.063 > 1.05 / (L + 0.05));
+      this.root.classList.toggle("dark", a === "noche" && t < 0.5 || b === "noche" && t >= 0.5);
+    }
+  };
+
+  // js/lights.js
+  var LIGHTS_EVERY = 2e4;
+  var EVERY_DARK = 5 * 6e4;
+  var EVERY_NONE = 30 * 6e4;
+  var HOLD = 8e3;
+  var MAX = 5;
+  function parseLights(json) {
+    if (!Array.isArray(json == null ? void 0 : json.luces)) return null;
+    return json.luces.filter((l) => l && l.id).slice(0, MAX).map((l) => ({ id: String(l.id), name: String(l.nombre || l.id).trim(), on: !!l.on, ok: l.ok !== false }));
+  }
+  function createLights({ scriptUrl, isDark = () => false, changed: changed2 = () => {
+  }, fetchJson = async (u) => (await fetch(u, { cache: "no-store" })).json(), clock: clock2 = () => Date.now() }) {
+    const s = { list: null, off: false, at: 0, busy: false, held: /* @__PURE__ */ new Map() };
+    const mine = () => {
+      for (const [id, h] of s.held) if (h.until < clock2()) s.held.delete(id);
+      return s.list.map((l) => s.held.has(l.id) ? { ...l, on: s.held.get(l.id).on } : l);
+    };
+    async function refresh() {
+      if (!scriptUrl() || s.busy) return;
+      s.busy = true;
+      s.at = clock2();
+      try {
+        const list = parseLights(await fetchJson(`${scriptUrl()}?luces=1`));
+        if (list) {
+          s.list = list;
+          s.off = false;
+        } else if (s.list) s.off = true;
+      } catch {
+        if (s.list) s.off = true;
+      } finally {
+        s.busy = false;
+      }
+      changed2();
+    }
+    async function tap(id) {
+      var _a2;
+      if (!s.list || s.off) return;
+      const now2 = mine(), ids = id === "all" ? now2.filter((l) => l.on).map((l) => l.id) : [id], one = now2.find((l) => l.id === id);
+      if (id !== "all" && (!one || !one.ok)) return;
+      const on = id === "all" ? false : !one.on;
+      for (const i of ids) s.held.set(i, { on, until: clock2() + HOLD });
+      changed2();
+      let ok = false;
+      try {
+        ok = ((_a2 = await fetchJson(`${scriptUrl()}?luz=${encodeURIComponent(id === "all" ? "todas" : id)}&pon=${on ? "on" : "off"}`)) == null ? void 0 : _a2.ok) === true;
+      } catch {
+        ok = false;
+      }
+      if (ok) s.list = s.list.map((l) => ids.includes(l.id) ? { ...l, on } : l);
+      else for (const i of ids) s.held.delete(i);
+      changed2();
+    }
+    function tick() {
+      const every = !s.list ? EVERY_NONE : isDark() || typeof document !== "undefined" && document.hidden ? EVERY_DARK : LIGHTS_EVERY;
+      if (clock2() - s.at >= every) refresh();
+    }
+    return { refresh, tap, tick, data: () => s.list && s.list.length ? { list: mine(), off: s.off } : null };
+  }
+
+  // js/v5.js
+  var esc4 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  var sameDay8 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  var comma4 = (n) => String(n).replace(".", ",");
+  var euro4 = (v) => v.toFixed(2).replace(".", ",");
+  var WEEKDAY3 = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
   var BTN3 = {
     prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5 9 12l9 7zM6 5h2v14H6z"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15L19.5 12z"/></svg>',
@@ -5471,15 +6358,14 @@ void main() {
     next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l9 7-9 7zM16 5h2v14h-2z"/></svg>'
   };
   var kindTone = (kind) => kind === "sun" || kind === "partly" ? "sunny" : kind === "rain" || kind === "storm" ? "wet" : "grey";
-  function createV5(ctx) {
+  function createV5(ctx2) {
     var _a2;
-    const { $: $2, state: state2, now: now2, v2: v22, marina: marina2 } = ctx;
+    const { $: $2, state: state2, now: now2, v2: v22, marina: marina2 } = ctx2;
     const root = $2("v5");
     root.hidden = false;
     let queued = 0;
-    let merge = "";
-    let lastStops = [];
-    const detail = { kind: null, events: null, stop: null, day: "today", timer: 0, closing: 0, edit: null };
+    const TV = window.__tvScale || 0;
+    const detail = { kind: null, events: null, day: "today", timer: 0, closing: 0, edit: null };
     const holding = () => {
       var _a3;
       return ["edit", "delete", "busy"].includes((_a3 = detail.edit) == null ? void 0 : _a3.mode);
@@ -5490,17 +6376,15 @@ void main() {
       var _a3;
       return (_a3 = state2.settings.cards) != null ? _a3 : {};
     };
-    const fits = (el) => el.scrollHeight <= el.clientHeight + 1;
-    const dark = () => root.classList.contains("dark");
+    const dark = () => true;
     const xmas = (t) => {
       var _a3;
-      return ((_a3 = ctx.xmasOn) == null ? void 0 : _a3.call(ctx)) !== false ? season(t) : null;
+      return ((_a3 = ctx2.xmasOn) == null ? void 0 : _a3.call(ctx2)) !== false ? season(t) : null;
     };
     const snow = document.createElement("div");
     snow.className = "v5-snow";
     snow.setAttribute("aria-hidden", "true");
     root.append(snow);
-    (_a2 = document.fonts) == null ? void 0 : _a2.ready.then(() => render());
     let flightTimer = 0;
     function fly(kind) {
       if (matchMedia("(prefers-reduced-motion: reduce)").matches || root.classList.contains("resting")) return false;
@@ -5530,25 +6414,6 @@ void main() {
       flightTimer = setTimeout(flights, FLIGHT_GAP);
     }
     flightTimer = setTimeout(flights, 1e3);
-    function fitXmasSign() {
-      const sign = root.querySelector(".v5-xmas");
-      if (!sign || document.fonts && document.fonts.status !== "loaded") return;
-      const row = root.querySelector(".v5-date-row");
-      const head3 = root.querySelector(".v5-head");
-      const oneLine = () => row.getBoundingClientRect().height <= $2("v5Date").getBoundingClientRect().height + 14;
-      sign.remove();
-      const headH = head3.getBoundingClientRect().height;
-      $2("v5Pills").prepend(sign);
-      if (oneLine()) return;
-      const label = sign.querySelector("span");
-      label.textContent = sign.dataset.short;
-      if (oneLine()) return;
-      label.textContent = sign.title;
-      sign.classList.add("in-next");
-      $2("v5Next").append(sign);
-      if (head3.getBoundingClientRect().height <= headH + 0.5) return;
-      sign.remove();
-    }
     function christmas(t) {
       const s = xmas(t);
       root.classList.toggle("xmas", !!s);
@@ -5564,277 +6429,51 @@ void main() {
         }
       } else fw == null ? void 0 : fw.remove();
     }
-    function renderHead(t) {
-      var _a3, _b2, _c, _d;
-      $2("v5Clock").textContent = fmtTime(t);
-      $2("v5Date").textContent = shortDate(t);
-      const d2 = scriptUrl() ? dayLine((_a3 = state2.agenda.events) != null ? _a3 : [], t) : null;
-      const cd = xmas(t) ? countdown(t) : null;
-      $2("v5Pills").innerHTML = (cd ? `<span class="v5-pill v5-xmas" role="button" data-short="${esc3(cd.short)}" title="${esc3(cd.text)}">${ti(cd.icon)}<span>${esc3(cd.text)}</span></span>` : "") + ((_b2 = d2 == null ? void 0 : d2.allDay) != null ? _b2 : []).map((e) => {
-        const c = tint(e.color, dark());
-        return `<span class="v5-pill" style="background:${c.fill};color:${c.ink}">${d2.which === "ma\xF1ana" ? "Ma\xF1ana: " : ""}${esc3(e.title)}</span>`;
-      }).join("");
-      const f = state2.forecast;
-      if (f) {
-        const c = f.current;
-        const kind = weatherKind(c.code, c.isDay);
-        const feels = Math.abs(((_c = c.feels) != null ? _c : c.temp) - c.temp) >= 3 ? ` \xB7 sensaci\xF3n ${c.feels}\xB0` : "";
-        const look = sunsetFor(f, t);
-        const dots = look ? [0, 1, 2, 3].map((i) => {
-          var _a4;
-          return `<i class="${i < ((_a4 = look.score) != null ? _a4 : 0) ? "on" : ""}"></i>`;
-        }).join("") : "";
-        $2("v5Now").innerHTML = `<p class="v5-now-main"><span class="v5-wx ${kindTone(kind)}">${icon(kind)}</span><b>${c.temp}\xB0</b></p>
-        <p class="v5-now-text">${esc3(weatherText(c.code))}${feels}</p>
-        ${look ? `<p class="v5-sunset">${ti("sunset-2")}<span>${look.tomorrow ? "ma\xF1ana " : ""}${fmtTime(look.time)}</span><span class="v5-dots" aria-label="Atardecer ${(_d = look.score) != null ? _d : 0} de 4">${dots}</span></p>` : ""}`;
-      } else {
-        $2("v5Now").innerHTML = `<p class="v5-now-text">${state2.triedFetch ? "Sin datos del tiempo" : "Cargando el tiempo\u2026"}</p>`;
-      }
-    }
-    function renderNext(t, action) {
-      const el = $2("v5Next");
-      if (!scriptUrl() || !v22) {
-        el.innerHTML = "";
-        return;
-      }
-      const info = v22.nextInfo(t);
-      if (!info) {
-        el.innerHTML = state2.agenda.at ? '<p class="v5-label">Pr\xF3ximo</p><p class="v5-next-none">Nada en las pr\xF3ximas 24 horas</p>' : "";
-        return;
-      }
-      const { ev, go, after } = info;
-      const c = tint(ev.color, dark());
-      el.innerHTML = `<p class="v5-label">Pr\xF3ximo \xB7 ${esc3(dayWord2(ev, t).toLowerCase())}</p>
-      <p class="v5-next-main"><i class="v5-dot" style="background:${c.edge}"></i><span class="v5-next-time">${fmtTime(ev.start)}</span><span class="v5-next-title">${esc3(ev.title)}</span></p>
-      ${info.place ? `<p class="v5-next-sub">${esc3(info.place)}</p>` : ""}
-      ${go && go.state !== "place" && (action == null ? void 0 : action.kind) !== "go" ? `<p class="v5-next-sub">${ti("car")}<span>${esc3(go.text)}</span></p>` : ""}
-      ${after ? `<p class="v5-next-sub">Despu\xE9s <i class="v5-dot small" style="background:${tint(after.color, dark()).edge}"></i><b>${fmtTime(after.start)}</b> ${esc3(after.title)}</p>` : ""}`;
-    }
-    function findAction(t) {
-      var _a3, _b2, _c, _d;
-      const warns = parseWarnings(state2.warnings.json, t);
-      const today = on().prices ? priceSeries(state2.extras.prices).filter((x) => sameDay7(x.time, t)) : [];
-      const sea = on().boat && sailingDay(t) ? boatSummary(state2.extras.boat, t, warns, state2.forecast) : null;
-      const next = scriptUrl() && v22 ? v22.nextInfo(t) : null;
-      const a = actionFor({ t, forecast: state2.forecast, warnings: warns, next, prices: today, sea, lists: (_b2 = (_a3 = v22 == null ? void 0 : v22.listData) == null ? void 0 : _a3.call(v22)) != null ? _b2 : null, events: (_c = state2.agenda.events) != null ? _c : [] });
-      if (a) {
-        if (a.kind === "sea") a.icon = "sun";
-        return { ...a, end: actionEnd(a, (_d = next == null ? void 0 : next.ev) == null ? void 0 : _d.title) };
-      }
-      const air = on().air ? airLine(state2.extras.air, state2.forecast, t) : null;
-      return air ? { kind: "air", tone: "soon", icon: "sun", text: air } : null;
-    }
-    function placeMic(action) {
-      const mic = $2("v5Mic");
-      $2("v5ActRow").hidden = !action;
-      const home = action ? $2("v5ActRow") : root.querySelector(".v5-date-row");
-      if (mic.parentElement !== home) home.append(mic);
-      const mode = action ? "round" : "pill";
-      if (mic.dataset.mode !== mode) {
-        mic.dataset.mode = mode;
-        mic.className = `v5-mic ${mode}`;
-        mic.innerHTML = action ? ti("microphone") : `${ti("microphone")}<span>Apuntar</span>`;
-      }
-    }
-    function renderAction(action) {
+    const stage = new Stage($2("v5Stage"));
+    const lights2 = createLights({ scriptUrl, isDark: () => {
       var _a3;
-      const el = $2("v5Action");
-      placeMic(action);
-      el.hidden = !action;
-      if (!action) {
-        el.innerHTML = "";
-        return;
-      }
-      el.className = `v5-action tone-${action.tone}`;
-      const right = action.end ? ti(action.end, "v5-action-end") : "";
-      el.innerHTML = `${ti((_a3 = ACTION_ICON[action.icon]) != null ? _a3 : "alert-triangle", "v5-action-icon")}<span class="v5-action-text">${esc3(action.text)}</span>${right}`;
-      const text = el.querySelector(".v5-action-text");
-      el.classList.remove("wrap");
-      for (let size = 30 * window.__tvScale; size >= 24 * window.__tvScale; size -= 2 * window.__tvScale) {
-        text.style.fontSize = `${size}px`;
-        if (text.scrollWidth <= text.clientWidth + 1) return;
-      }
-      el.classList.add("wrap");
-    }
-    function renderHours2(t) {
-      const cols = hourCols(state2.forecast, t, root.classList.contains("portrait") ? 7 : 8);
-      $2("v5Hours").innerHTML = cols.map((c) => {
-        const kind = weatherKind(c.code, c.isDay);
-        return `<div class="v5-hour${c.wet ? " wet" : ""}${c.label === "Ahora" ? " is-now" : ""}"><span class="v5-hour-label">${c.label}</span>
-        <span class="v5-wx ${c.wet ? "wet" : kindTone(kind)}">${icon(kind)}</span><b>${c.temp}\xB0</b>
-        <span class="v5-hour-p">${c.wet || c.prob >= 30 ? `${c.prob} %` : ""}</span></div>`;
-      }).join("");
-    }
-    function renderDay(t) {
-      var _a3, _b2;
-      const el = $2("v5Day");
-      if (!scriptUrl()) {
-        el.innerHTML = '<p class="v5-day-none">Conecta tu Google Calendar en Ajustes para ver el d\xEDa.</p>';
-        return;
-      }
-      const d2 = dayLine((_a3 = state2.agenda.events) != null ? _a3 : [], t, 0.06, (_b2 = state2.forecast) == null ? void 0 : _b2.daily, xmas(t) ? holdToday(t) : null);
-      const x = (p) => `${(p * 100).toFixed(2)}%`;
-      const sun2 = d2.sun;
-      const festOn = (line) => {
-        const f = xmas(t) ? festMark(line.day) : null;
-        if (!f) return "";
-        const at = new Date(line.day);
-        at.setHours(0, 0, 0, 0);
-        at.setTime(at.getTime() + f.hour * 36e5);
-        const p = Math.max(0, Math.min(1, (at - line.from) / (line.to - line.from)));
-        return `<span class="v5-sunmark fest" style="left:${x(p)}">${ti(f.icon)}<span>${esc3(f.label)}</span></span>`;
-      };
-      const light = (sun2 == null ? void 0 : sun2.rise) && (sun2 == null ? void 0 : sun2.set) ? `<i class="v5-rail-light" style="left:${x(sun2.rise.at)};width:${x(sun2.set.at - sun2.rise.at)}"></i>` : "";
-      const mark = (s, ic, cls) => s ? `<span class="v5-sunmark ${cls}" style="left:${x(s.at)}">${ti(ic)}<span>${fmtTime(s.time)}</span></span>` : "";
-      const fromH = d2.from.getHours(), toH = d2.to.getHours() || 24;
-      lastStops = d2.stops;
-      const stops = d2.stops.map((s, si) => {
-        const e = s.events[0], c = s.past ? { fill: "var(--tile)", edge: "var(--faint)", ink: "var(--soft)" } : tint(e.color, dark());
-        const ic = eventIcon(e.title);
-        const more = s.events.length - 1;
-        const title = `${e.title}${more ? ` y ${more} m\xE1s` : ""}`;
-        return `<div class="v5-stop${s.past ? " past" : ""}${detail.kind === "event" && detail.stop === si ? " picked" : ""}" data-i="${si}" style="left:${x(s.at)}">
-        <span class="v5-stop-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc3(e.title.trim().charAt(0).toUpperCase())}</b>`}${more ? `<i class="v5-stop-more">+${more}</i>` : ""}</span>
-        <span class="v5-stop-time">${fmtTime(e.start)}</span><span class="v5-stop-title">${esc3(title)}</span></div>`;
-      }).join("");
-      const free = !d2.stops.length && state2.agenda.at ? `<span class="v5-day-free">${d2.allDay.length ? "Solo eventos de todo el d\xEDa" : "Nada en el calendario"}</span>` : "";
-      el.innerHTML = `<div class="v5-day-side"><b>${d2.which === "hoy" ? "Hoy" : "Ma\xF1ana"}</b><span>${fromH} h</span></div>
-      <div class="v5-track">
-        <i class="v5-rail"></i>${light}${mark(sun2 == null ? void 0 : sun2.rise, "sunrise", "rise")}${mark(sun2 == null ? void 0 : sun2.set, "sunset-2", "set")}${festOn(d2)}${d2.now != null ? `<i class="v5-rail-done" style="width:${x(d2.now)}"></i><i class="v5-nowmark" style="left:${x(d2.now)}"></i>` : ""}
-        ${free}${stops}
-      </div>
-      <div class="v5-day-side end"><span>${toH} h</span></div>`;
-      const track = el.querySelector(".v5-track");
-      const W = track.clientWidth;
-      const els = [...el.querySelectorAll(".v5-stop")];
-      const lefts = els.map((s) => s.offsetLeft);
-      els.forEach((s, i) => {
-        const room = Math.min(i ? lefts[i] - lefts[i - 1] : Infinity, i < els.length - 1 ? lefts[i + 1] - lefts[i] : Infinity, 2 * lefts[i] + 40, 2 * (W - lefts[i]) + 40) - 10;
-        const title = s.querySelector(".v5-stop-title");
-        title.style.maxWidth = `${Math.max(0, room)}px`;
-        if (room < 60) title.hidden = true;
-        if (room < 46) s.querySelector(".v5-stop-time").hidden = true;
+      return !!((_a3 = ctx2.isDark) == null ? void 0 : _a3.call(ctx2));
+    }, changed: () => render() });
+    let events = [];
+    let shown = { sig: "", clock: "" };
+    const born = Date.now();
+    function renderBoard(t) {
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+      const on5 = on(), url = scriptUrl();
+      const trip = url ? (_b2 = (_a3 = v22 == null ? void 0 : v22.tripNow) == null ? void 0 : _a3.call(v22, t)) != null ? _b2 : null : null;
+      events = url ? (_c = state2.agenda.events) != null ? _c : [] : [];
+      const m = board({
+        t,
+        forecast: state2.forecast,
+        triedFetch: state2.triedFetch,
+        fetchedAt: state2.fetchedAt,
+        events,
+        trip,
+        calendar: !url ? "off" : state2.agenda.at ? "ok" : "loading",
+        lists: url ? (_e = (_d = v22 == null ? void 0 : v22.listData) == null ? void 0 : _d.call(v22)) != null ? _e : null : null,
+        song: (_g = (_f = v22 == null ? void 0 : v22.songNow) == null ? void 0 : _f.call(v22)) != null ? _g : null,
+        warnings: parseWarnings(state2.warnings.json, t),
+        prices: on5.prices ? priceSeries(state2.extras.prices) : null,
+        boat: on5.boat ? state2.extras.boat : null,
+        air: on5.air ? state2.extras.air : null,
+        lights: lights2.data(),
+        xmas: !!xmas(t)
       });
-      const clash = (mx, w) => lefts.some((l) => Math.abs(l - mx) < 27 + w / 2 + 4);
-      for (const m of el.querySelectorAll(".v5-sunmark")) {
-        const mx = m.offsetLeft, w = m.offsetWidth;
-        if (!clash(mx, w)) continue;
-        const near = lefts.reduce((a, l) => Math.abs(l - mx) < Math.abs(a - mx) ? l : a, Infinity);
-        const to = mx <= near ? near - 27 - w / 2 - 6 : near + 27 + w / 2 + 6;
-        if (to - w / 2 < 0 || to + w / 2 > W || clash(to, w)) {
-          m.hidden = true;
-          continue;
-        }
-        m.style.left = `${to}px`;
-        m.classList.add("moved");
-      }
+      const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4e3;
+      const sig = JSON.stringify([m, w, h, still, (_i = (_h = trip == null ? void 0 : trip.map) == null ? void 0 : _h.length) != null ? _i : 0]);
+      if (sig === shown.sig) return;
+      shown = { sig, clock: m.clock };
+      stage.still = still;
+      stage.render(m, { w, h, mapSrc: (_j = trip == null ? void 0 : trip.map) != null ? _j : null, xmas: !!xmas(t) });
+      placeMic();
     }
-    function renderPower(t) {
-      const el = $2("v5Power");
-      const series = on().prices ? priceSeries(state2.extras.prices) : [];
-      const w = series.length ? priceWindow(series, t) : null;
-      el.hidden = !w || !w.bars.some((b) => b.value != null);
-      if (el.hidden) {
-        el.innerHTML = "";
-        return;
-      }
-      const max = Math.max(...w.bars.filter((b) => b.value != null).map((b) => b.value));
-      const bars = w.bars.map((b) => b.value == null ? `<i class="none${b.past ? " past" : ""}${b.midnight ? " midnight" : ""}"></i>` : `<i class="lvl-${b.level}${b.past ? " past" : ""}${b.cur ? " cur" : ""}${b.midnight ? " midnight" : ""}" style="height:${Math.max(10, Math.round(b.value / max * 100))}%"></i>`).join("");
-      const n = w.bars.length;
-      const at = (i) => `${((i + 0.5) / n * 100).toFixed(2)}%`;
-      const marks = [[0, `${w.bars[0].time.getHours()} h`], [w.bars.findIndex((b) => b.cur), "ahora", "now"], [n - 1, `${w.bars[n - 1].time.getHours()} h`]];
-      const mid = w.bars.findIndex((b) => b.midnight);
-      if (mid > 3 && mid < n - 4 && Math.abs(mid - marks[1][0]) > 2) marks.push([mid, "ma\xF1ana"]);
-      const axis = marks.map(([i, s, cls = ""]) => `<span class="${cls}" style="left:${at(i)}">${s}</span>`).join("");
-      const tomorrow = (d2) => !sameDay7(d2, t);
-      const cheap = w.cheap ? `M\xE1s barata ${tomorrow(w.cheap.start) ? "ma\xF1ana " : ""}${w.cheap.start.getHours()}\u2013${w.cheap.end.getHours() || 24} h` : w.bars.some((b) => b.value == null) ? "Ma\xF1ana, precios sobre las 20:15" : "Lo barato ya pas\xF3";
-      const curDay = w.cur ? series.filter((x) => sameDay7(x.time, w.cur.time)) : [];
-      el.innerHTML = `${ti("bolt", "v5-power-icon")}
-      <div class="v5-bars-wrap"><div class="v5-bars" aria-hidden="true">${bars}</div><p class="v5-axis">${axis}</p></div>
-      <div class="v5-price">${w.cur ? `<b>${euro3(w.cur.value)} \u20AC</b><span>kWh ahora, ${priceLevel(w.cur.value, curDay)}</span>` : ""}
-        <span class="v5-cheap">${cheap}</span></div>`;
-    }
-    function renderMusic() {
-      var _a3;
-      const el = $2("v5Music");
-      const song = (_a3 = v22 == null ? void 0 : v22.songNow) == null ? void 0 : _a3.call(v22);
-      el.hidden = !song;
-      if (!song) {
-        el.innerHTML = "";
-        return;
-      }
-      el.innerHTML = `<i class="v5-art"${song.art ? ` style="background-image:url('${esc3(song.art)}')"` : ""}></i>
-      <p class="v5-song"><b>${esc3(song.title)}</b>${song.artist ? `<span>${esc3(song.artist)}</span>` : ""}</p>
-      <button type="button" data-act="prev" aria-label="Anterior">${BTN3.prev}</button>
-      <button type="button" data-act="toggle" aria-label="${song.playing ? "Pausar" : "Reproducir"}">${song.playing ? BTN3.pause : BTN3.play}</button>
-      <button type="button" data-act="next" aria-label="Siguiente">${BTN3.next}</button>`;
-    }
-    const head2 = (ic, title, cls = "") => `<h3><span class="v5-tile ${cls}">${ti(ic)}</span><span>${title}</span></h3>`;
-    const corner = (ic) => `<span class="v5-tile v5-corner" aria-hidden="true">${ti(ic)}</span>`;
-    function agendaEvents(t) {
-      var _a3, _b2;
-      const d2 = dayLine((_a3 = state2.agenda.events) != null ? _a3 : [], t);
-      const after = ymd4(d2.day);
-      const base = v22 ? v22.agendaEvents(state2.agenda.events, t) : (_b2 = state2.agenda.events) != null ? _b2 : [];
-      return base.filter((e) => e.allDay ? e.day > after : ymd4(e.start) > after);
-    }
-    function renderAgenda2(t) {
-      const el = $2("v5Agenda");
-      if (!scriptUrl()) {
-        el.innerHTML = `${corner("calendar-event")}<p class="v5-empty">Conecta tu calendario en Ajustes.</p>`;
-        el.dataset.empty = "";
-        return;
-      }
-      const events = agendaEvents(t);
-      el.dataset.empty = !events.length && state2.agenda.at ? "1" : "";
-      const tomorrow = new Date(t);
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      if (!events.length) {
-        el.innerHTML = merge === "both" ? `${corner("notes")}<p class="v5-empty">Nada en los pr\xF3ximos d\xEDas ni en Compra o Pared.</p>` : `${corner("calendar-event")}<p class="v5-empty">${state2.agenda.at ? "Nada en los pr\xF3ximos d\xEDas." : ""}</p>`;
-        return;
-      }
-      const label = (e) => {
-        const d2 = e.allDay ? /* @__PURE__ */ new Date(`${e.day}T12:00`) : e.start;
-        return sameDay7(d2, tomorrow) ? "Ma\xF1ana" : WEEKDAY3[d2.getDay()];
-      };
-      const tail = merge === "lists" ? '<p class="v5-none-line">Compra y Pared: nada apuntado</p>' : "";
-      const rows = (n, end) => {
-        let last = "";
-        const html = events.slice(0, n).map((e) => {
-          const l = label(e), show = l !== last;
-          last = l;
-          const time = `<span class="v5-row-time">${e.allDay ? "todo" : fmtTime(e.start)}</span>`;
-          const title = `<span class="v5-row-title"><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i><span>${esc3(e.title)}</span></span>`;
-          return `<div class="v5-row"><span class="v5-row-day">${show ? l : ""}</span>${time}${title}</div>`;
-        }).join("");
-        const more = events.length - n;
-        return `${corner("calendar-event")}${html}${more > 0 ? `<p class="v5-more">y ${more} m\xE1s</p>` : ""}${end}`;
-      };
-      for (let n = Math.min(events.length, 8); n >= 1; n--) {
-        for (const end of tail ? [tail, ""] : [""]) {
-          el.innerHTML = rows(n, end);
-          if (fits(el)) return;
-        }
-      }
-    }
-    function renderLists() {
-      var _a3;
-      const el = $2("v5Lists");
-      const data = (_a3 = v22 == null ? void 0 : v22.listData) == null ? void 0 : _a3.call(v22);
-      el.hidden = !data;
-      if (!data) {
-        el.innerHTML = "";
-        return;
-      }
-      const list = (key, name, items, n) => `<p class="v5-sub">${name}${items.length ? ` \xB7 ${items.length}` : ""}</p>` + (items.length ? `<ul data-list="${key}">${items.slice(0, n).map((i) => `<li data-id="${esc3(i.id)}"><i></i><span>${esc3(i.title)}</span></li>`).join("")}</ul>${items.length > n ? `<p class="v5-more">y ${items.length - n} m\xE1s</p>` : ""}` : '<p class="v5-empty">Nada apuntado.</p>');
-      const paint = (c, p, end = "") => {
-        el.innerHTML = corner("shopping-cart") + (data.compra.length ? list("compra", "Compra", data.compra, c) : "") + (data.pared.length ? list("pared", "Pared", data.pared, p) : "") + end;
-        return fits(el);
-      };
-      if (merge === "agenda" && paint(data.compra.length, Math.min(data.pared.length, 3), '<p class="v5-none-line">Agenda: nada en los pr\xF3ximos d\xEDas</p>')) return;
-      for (let c = data.compra.length; c >= 0; c--) {
-        for (let p = Math.min(data.pared.length, 3); p >= 0; p--) if (paint(c, p)) return;
-      }
+    function placeMic() {
+      const mic = $2("v5Mic"), g = stage.g;
+      mic.hidden = !!TV || !scriptUrl();
+      if (mic.hidden) return;
+      if (!mic.firstElementChild) mic.innerHTML = ti("microphone");
+      mic.style.left = `${Math.round((g.PAD + g.LEFT) * g.k - 48)}px`;
+      mic.style.top = `${Math.round((g.PAD + g.TOP - 20) * g.k - 28)}px`;
     }
     function onListTap(e) {
       const li = e.target.closest("li[data-id]");
@@ -5842,75 +6481,6 @@ void main() {
       const key = li.closest("ul").dataset.list;
       li.classList.add("done");
       setTimeout(() => v22.completeItem(key, li.dataset.id), 700);
-    }
-    function renderSea(t) {
-      var _a3, _b2;
-      const el = $2("v5Sea");
-      const warns = parseWarnings(state2.warnings.json, t);
-      const s = on().boat ? boatSummary(state2.extras.boat, t, warns, state2.forecast) : null;
-      el.hidden = !s;
-      el.classList.remove("c1", "c2", "c3");
-      if (!s) {
-        el.innerHTML = "";
-        return;
-      }
-      el.innerHTML = `<h3 class="v5-sea-h"><span class="v5-tile lvl-${s.level}">${ti("sailboat")}</span><span class="v5-sea-day lvl-${s.level}">${esc3(s.which)}</span></h3>
-      <p class="v5-sea-wind"><span>${ti("wind")}${s.gust} kn ${s.dir}</span>${s.wave != null ? `<span>${ti("ripple")}${comma3(s.wave)} m</span>` : ""}</p>
-      ${s.coastal ? `<p class="v5-detail v5-warn">${esc3(warningText(s.coastal, t))}</p>` : ""}
-      <div class="v5-sea-foot"><p class="v5-lights">${s.days.map((d2) => {
-        var _a4;
-        return `<span><i class="lvl-${d2.level}"></i><b class="long">${d2.label}</b><b class="short">${(_a4 = d2.short) != null ? _a4 : d2.label}</b></span>`;
-      }).join("")}</p>${boatArt(s.level, s.sky, /* @__PURE__ */ new Date(), { lights: !!xmas(t), tight: true })}</div>`;
-      for (const sel of [".v5-warn", ".v5-detail", ".v5-lights"]) if (!fits(el)) (_a3 = el.querySelector(sel)) == null ? void 0 : _a3.remove();
-      if (!fits(el)) (_b2 = el.querySelector(".v5-sea-foot")) == null ? void 0 : _b2.remove();
-    }
-    function renderWeek(t) {
-      const el = $2("v5Week");
-      const days2 = weekRow(state2.forecast, t, 7).filter((d2) => d2.label !== "Hoy").slice(0, 6);
-      el.hidden = !days2.length;
-      el.classList.remove("no-min", "no-p");
-      el.innerHTML = `<div class="v5-wdays">${days2.map((d2) => {
-        const wet = d2.prob != null && d2.prob >= 50;
-        return `<div class="v5-wday${wet ? " wet" : ""}"><span class="v5-wday-name">${d2.label}</span><span class="v5-wx ${wet ? "wet" : kindTone(d2.kind)}">${icon(d2.kind)}</span><b>${d2.max}\xB0</b><span class="v5-min">${d2.min}\xB0</span><span class="v5-wday-p">${d2.prob != null ? `${d2.prob}%` : ""}</span></div>`;
-      }).join("")}</div>`;
-      const box2 = el.querySelector(".v5-wdays");
-      while (box2.children.length > 3 && box2.clientWidth / box2.children.length < 40) box2.lastElementChild.remove();
-      box2.style.gridTemplateColumns = `repeat(${box2.children.length}, 1fr)`;
-      if (!fits(el)) el.classList.add("no-min");
-      if (!fits(el)) el.classList.add("no-p");
-    }
-    const WIDTHS = {
-      "": [["v5Agenda", "1.45fr"], ["v5Lists", "0.9fr"], ["v5Sea", "0.95fr"], ["v5Week", "1.3fr"]],
-      both: [["v5Agenda", "0.8fr"], ["v5Sea", "1.05fr"], ["v5Week", "1.5fr"]],
-      agenda: [["v5Lists", "1fr"], ["v5Sea", "1fr"], ["v5Week", "1.5fr"]],
-      lists: [["v5Agenda", "1.3fr"], ["v5Sea", "1fr"], ["v5Week", "1.45fr"]]
-    };
-    function renderCards(t) {
-      var _a3;
-      merge = "";
-      $2("v5Agenda").hidden = false;
-      renderAgenda2(t);
-      renderLists();
-      renderSea(t);
-      renderWeek(t);
-      const data = (_a3 = v22 == null ? void 0 : v22.listData) == null ? void 0 : _a3.call(v22);
-      const agendaEmpty = $2("v5Agenda").dataset.empty === "1";
-      const listsEmpty = !!data && !data.compra.length && !data.pared.length;
-      merge = agendaEmpty && listsEmpty ? "both" : agendaEmpty && data ? "agenda" : listsEmpty ? "lists" : "";
-      const order = WIDTHS[merge];
-      for (const id of ["v5Agenda", "v5Lists", "v5Sea", "v5Week"]) {
-        const i = order.findIndex(([x]) => x === id);
-        $2(id).style.order = String(i);
-        if (i < 0) $2(id).hidden = true;
-      }
-      const cols = order.filter(([id]) => !$2(id).hidden);
-      $2("v5Cards").style.gridTemplateColumns = root.classList.contains("portrait") ? "" : cols.map(([, w]) => w).join(" ");
-      $2("v5Cards").classList.toggle("roomy", !!merge);
-      renderLists();
-      if (!order.some(([x]) => x === "v5Lists")) $2("v5Lists").hidden = true;
-      renderAgenda2(t);
-      renderSea(t);
-      renderWeek(t);
     }
     const sheet = { rec: null, timer: 0, undo: null, busy: false };
     const btn = (act, label, cls = "") => `<button type="button" class="v5-btn ${cls}" data-act="${act}">${label}</button>`;
@@ -6005,7 +6575,7 @@ void main() {
     function nothingHeard() {
       showSheet("error", '<p class="v5-sheet-big">No te he o\xEDdo.</p>', btn("again", "Otra vez", "primary") + btn("type", "Escribir") + btn("close", "Cerrar"));
     }
-    function typeIt(note = "Escr\xEDbelo, o toca el micro del teclado y d\xEDctalo.") {
+    function typeIt(note2 = "Escr\xEDbelo, o toca el micro del teclado y d\xEDctalo.") {
       if (sheet.rec) {
         const r2 = sheet.rec;
         sheet.rec = null;
@@ -6016,7 +6586,7 @@ void main() {
       }
       showSheet(
         "typing",
-        `<p class="v5-sheet-lead">${esc3(note)}</p><input class="v5-type" id="v5Type" type="text" enterkeyhint="done" autocomplete="off" placeholder="recu\xE9rdame sacar la basura a las nueve">`,
+        `<p class="v5-sheet-lead">${esc4(note2)}</p><input class="v5-type" id="v5Type" type="text" enterkeyhint="done" autocomplete="off" placeholder="recu\xE9rdame sacar la basura a las nueve">`,
         btn("save", "Guardar", "primary") + btn("close", "Cancelar")
       );
       const input = $2("v5Type");
@@ -6037,12 +6607,12 @@ void main() {
         sheet.busy = false;
         showSheet(
           "error",
-          `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc3(said)}\xBB</p><p class="v5-sheet-got">No s\xE9 qu\xE9 apuntar. Di tambi\xE9n qu\xE9: \xABcompra ajo y cebolla\xBB.</p>`,
+          `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">No s\xE9 qu\xE9 apuntar. Di tambi\xE9n qu\xE9: \xABcompra ajo y cebolla\xBB.</p>`,
           btn("again", "Otra vez", "primary") + btn("close", "Cerrar")
         );
         return;
       }
-      showSheet("busy", `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc3(said)}\xBB</p><p class="v5-sheet-got">Guardando\u2026</p>`, "");
+      showSheet("busy", `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">Guardando\u2026</p>`, "");
       let r2 = { ok: false };
       try {
         r2 = await save(scriptUrl(), it);
@@ -6059,13 +6629,13 @@ void main() {
         return;
       }
       sheet.undo = r2.undo;
-      const got = it.kind === "recordatorio" ? `Recordatorio <i>${esc3(whenText(it.when, now2()))} \xB7 ${esc3(it.title)}</i>` : it.kind === "compra" ? `En Compra <i>${esc3(it.items.join(", "))}</i>` : `En Pared <i>${esc3(it.title)}</i>`;
+      const got = it.kind === "recordatorio" ? `Recordatorio <i>${esc4(whenText(it.when, now2()))} \xB7 ${esc4(it.title)}</i>` : it.kind === "compra" ? `En Compra <i>${esc4(it.items.join(", "))}</i>` : `En Pared <i>${esc4(it.title)}</i>`;
       showSheet(
         "done",
-        `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc3(said)}\xBB</p><p class="v5-sheet-got">${got}</p>`,
+        `<p class="v5-sheet-lead">Has dicho</p><p class="v5-sheet-big said">\xAB${esc4(said)}\xBB</p><p class="v5-sheet-got">${got}</p>`,
         (r2.undo ? btn("undo", "Deshacer") : "") + btn("close", "Listo", "primary")
       );
-      if (it.kind === "recordatorio") (_a3 = ctx.refreshAgenda) == null ? void 0 : _a3.call(ctx);
+      if (it.kind === "recordatorio") (_a3 = ctx2.refreshAgenda) == null ? void 0 : _a3.call(ctx2);
       else (_b2 = v22 == null ? void 0 : v22.refreshTasks) == null ? void 0 : _b2.call(v22);
       sheet.timer = setTimeout(closeSheet, 9e3);
     }
@@ -6084,7 +6654,7 @@ void main() {
       }
       sheet.busy = false;
       showSheet(ok ? "done" : "error", `<p class="v5-sheet-big">${ok ? "Quitado." : "No se ha podido quitar."}</p>`, btn("close", "Cerrar"));
-      if (u.kind === "evento") (_a3 = ctx.refreshAgenda) == null ? void 0 : _a3.call(ctx);
+      if (u.kind === "evento") (_a3 = ctx2.refreshAgenda) == null ? void 0 : _a3.call(ctx2);
       else (_b2 = v22 == null ? void 0 : v22.refreshTasks) == null ? void 0 : _b2.call(v22);
       sheet.timer = setTimeout(closeSheet, 2500);
     }
@@ -6102,9 +6672,22 @@ void main() {
     }
     const OPEN_FOR = 15e3;
     const zone = () => {
-      const strip2 = root.querySelector(".v5-strip"), cards = $2("v5Cards");
-      const top = Math.min(strip2.offsetTop, cards.offsetTop);
-      return { left: cards.offsetLeft, top, width: cards.offsetWidth, height: cards.offsetTop + cards.offsetHeight - top };
+      const g = stage.g, top = (g.PAD + g.TOP + g.GAP) * g.k, h = (g.H - g.PAD) * g.k - top;
+      return { left: g.PAD * g.k, top, width: (g.W - 2 * g.PAD) * g.k, height: innerHeight > innerWidth ? Math.min(h, 640) : h };
+    };
+    const room = () => {
+      const z = zone(), u = TV || 1, el = $2("v5Detail"), body = $2("v5DetailBody"), cap4 = { week: 400, hours: 380 }[detail.kind];
+      if (cap4) return { ...z, height: Math.min(z.height, cap4 * u) };
+      if (detail.kind !== "event" && detail.kind !== "lists") return z;
+      const css = el.style.cssText, hid = el.hidden;
+      el.hidden = false;
+      el.style.cssText = `left:0;top:0;width:${z.width}px;height:auto;visibility:hidden;transition:none`;
+      body.style.height = "auto";
+      const h = el.offsetHeight;
+      el.hidden = hid;
+      el.style.cssText = css;
+      body.style.height = "";
+      return { ...z, height: Math.min(z.height, Math.max(h + 14 * u, 230 * u)) };
     };
     const box = (r2) => `left:${r2.left}px;top:${r2.top}px;width:${r2.width}px;height:${r2.height}px`;
     function openDetail(kind, from, extra = {}) {
@@ -6112,9 +6695,9 @@ void main() {
       const wasOpen = !el.hidden && !detail.closing;
       clearTimeout(detail.closing);
       detail.closing = 0;
-      Object.assign(detail, { kind, events: null, stop: null, day: "today", edit: null }, extra);
+      Object.assign(detail, { kind, events: null, day: "today", edit: null }, extra);
       renderDetail();
-      const z = zone();
+      const z = room();
       if (!wasOpen && from) {
         const rr = root.getBoundingClientRect(), f = from.getBoundingClientRect();
         el.className = "v5-open opening";
@@ -6130,7 +6713,6 @@ void main() {
         el.hidden = false;
       }
       restartTimer();
-      if (kind === "event") renderDay(now2());
     }
     function closeDetail() {
       const el = $2("v5Detail");
@@ -6141,10 +6723,8 @@ void main() {
         el.hidden = true;
         el.className = "v5-open";
         detail.closing = 0;
-        const wasEvent = detail.kind === "event";
         detail.kind = null;
         detail.edit = null;
-        if (wasEvent) renderDay(now2());
       }, 180);
     }
     function restartTimer() {
@@ -6180,22 +6760,22 @@ void main() {
       const list = (_a3 = detail.events) != null ? _a3 : [];
       const ed = detail.edit;
       if (ed && ed.mode !== "menu") return editView(list[ed.i], ed, t);
-      const info = (_b2 = v22 == null ? void 0 : v22.nextInfo) == null ? void 0 : _b2.call(v22, t);
+      const trip = (_b2 = v22 == null ? void 0 : v22.tripNow) == null ? void 0 : _b2.call(v22, t);
       const one = (e, big, i) => {
         var _a4, _b3;
         const c = tint(e.color, dark());
         const ic = eventIcon(e.title);
         const w = eventWhen(e, t);
-        const go = (info == null ? void 0 : info.ev) && ((_a4 = info.ev.start) == null ? void 0 : _a4.getTime()) === ((_b3 = e.start) == null ? void 0 : _b3.getTime()) && info.ev.title === e.title && info.go && info.go.state !== "place" ? info.go.text : "";
-        const row = (icon2, text) => text ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc3(text)}</span></p>` : "";
+        const go = trip && trip.ev.start.getTime() === ((_a4 = e.start) == null ? void 0 : _a4.getTime()) && trip.ev.title === e.title ? (_b3 = trip.text) != null ? _b3 : "" : "";
+        const row = (icon2, text) => text ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc4(text)}</span></p>` : "";
         const more = canEdit(e) ? `<button class="v5-ev-more" data-act="evmore" data-i="${i}" aria-label="Editar o eliminar">${ti("dots")}</button>
         ${(ed == null ? void 0 : ed.mode) === "menu" && ed.i === i ? `<div class="v5-ev-menu"><button data-act="evedit" data-i="${i}">${ti("pencil")}Editar</button><button class="danger" data-act="evdel" data-i="${i}">${ti("trash")}Eliminar</button></div>` : ""}` : "";
         return `<article class="v5-ev${big ? " big" : ""}${more ? " has-more" : ""}">${more}
-        <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc3(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
-        <div class="v5-ev-text"><h3>${esc3(e.title)}</h3>
-          <p class="v5-ev-when">${esc3(w.day)} \xB7 ${esc3(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc3(w.rel)}</p>` : ""}
-          ${row("map-pin", e.place)}${row("car", go)}${row("calendar-event", e.calendar ? `Calendario ${e.calendar}` : "")}
-          ${e.notes ? `<p class="v5-ev-row notes">${ti("notes")}<span>${esc3(e.notes)}</span></p>` : ""}
+        <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc4(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
+        <div class="v5-ev-text"><h3>${esc4(e.title)}</h3>
+          <p class="v5-ev-when">${esc4(w.day)} \xB7 ${esc4(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc4(w.rel)}</p>` : ""}
+          ${row("map-pin", e.place)}${row((trip == null ? void 0 : trip.mode) === "walk" ? "run" : "car", go)}${row("calendar-event", e.calendar ? `Calendario ${e.calendar}` : "")}
+          ${e.notes ? `<p class="v5-ev-row notes">${ti("notes")}<span>${esc4(e.notes)}</span></p>` : ""}
         </div></article>`;
       };
       if (!list.length) return dhead(ti("calendar-event"), "Pr\xF3ximo", "Nada en el calendario en las pr\xF3ximas 24 horas.");
@@ -6203,29 +6783,29 @@ void main() {
     }
     function editView(e, ed, t) {
       var _a3, _b2, _c;
-      if (ed.mode === "done") return `<div class="v5-done">${ti("check")}<h2>${esc3(ed.msg)}</h2><p>${esc3((_a3 = ed.title) != null ? _a3 : "")}</p></div>`;
+      if (ed.mode === "done") return `<div class="v5-done">${ti("check")}<h2>${esc4(ed.msg)}</h2><p>${esc4((_a3 = ed.title) != null ? _a3 : "")}</p></div>`;
       if (!e) return dhead(ti("calendar-event"), "Evento", "Ya no est\xE1.");
       const c = tint(e.color, dark());
       const busy = ed.mode === "busy";
       const deleting = ed.mode === "delete" || busy && ed.back === "delete";
-      const msg = `<p class="v5-form-msg${ed.error ? " bad" : ""}">${esc3((_b2 = ed.msg) != null ? _b2 : "")}</p>`;
+      const msg = `<p class="v5-form-msg${ed.error ? " bad" : ""}">${esc4((_b2 = ed.msg) != null ? _b2 : "")}</p>`;
       const btns = (okAct, okText, cls) => `<div class="v5-form-btns">
       <button class="ghost" data-act="evcancel"${busy ? " disabled" : ""}>Cancelar</button>
       <button class="${cls}" data-act="${okAct}"${busy ? " disabled" : ""}>${okText}</button></div>`;
-      const dot4 = `<span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${eventIcon(e.title) ? ti(eventIcon(e.title)) : `<b>${esc3(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>`;
+      const dot4 = `<span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${eventIcon(e.title) ? ti(eventIcon(e.title)) : `<b>${esc4(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>`;
       if (deleting) {
         const w = eventWhen(e, t);
         return `${dhead(ti("trash"), "\xBFEliminar este evento?", e.recurring ? "Se repite: solo se quita este d\xEDa." : "Se borra de tu Google Calendar.", "", "danger")}
-        <div class="v5-ev big">${dot4}<div class="v5-ev-text"><h3>${esc3(e.title)}</h3><p class="v5-ev-when">${esc3(w.day)} \xB7 ${esc3(w.time)}</p></div></div>
+        <div class="v5-ev big">${dot4}<div class="v5-ev-text"><h3>${esc4(e.title)}</h3><p class="v5-ev-when">${esc4(w.day)} \xB7 ${esc4(w.time)}</p></div></div>
         <div class="v5-form-foot">${msg}${btns("evconfirm", busy ? "Eliminando\u2026" : "Eliminar", "danger")}</div>`;
       }
       const v = (_c = ed.values) != null ? _c : { title: e.title, day: dateValue(e.start), from: timeValue(e.start), to: timeValue(e.end) };
-      return `${dhead(ti("pencil"), "Editar evento", [e.calendar ? `Calendario ${esc3(e.calendar)}` : "", e.recurring ? "se repite: solo cambia este d\xEDa" : ""].filter(Boolean).join(" \xB7 "))}
+      return `${dhead(ti("pencil"), "Editar evento", [e.calendar ? `Calendario ${esc4(e.calendar)}` : "", e.recurring ? "se repite: solo cambia este d\xEDa" : ""].filter(Boolean).join(" \xB7 "))}
       <form class="v5-form${e.allDay ? " allday" : ""}" autocomplete="off">
-        <label><span>T\xEDtulo</span><input name="title" maxlength="120" value="${esc3(v.title)}"${busy ? " disabled" : ""}></label>
-        <label><span>D\xEDa</span><input type="date" name="day" value="${esc3(v.day)}"${busy ? " disabled" : ""}></label>
-        ${e.allDay ? "" : `<label><span>Empieza</span><input type="time" name="from" value="${esc3(v.from)}"${busy ? " disabled" : ""}></label>
-        <label><span>Acaba</span><input type="time" name="to" value="${esc3(v.to)}"${busy ? " disabled" : ""}></label>`}
+        <label><span>T\xEDtulo</span><input name="title" maxlength="120" value="${esc4(v.title)}"${busy ? " disabled" : ""}></label>
+        <label><span>D\xEDa</span><input type="date" name="day" value="${esc4(v.day)}"${busy ? " disabled" : ""}></label>
+        ${e.allDay ? "" : `<label><span>Empieza</span><input type="time" name="from" value="${esc4(v.from)}"${busy ? " disabled" : ""}></label>
+        <label><span>Acaba</span><input type="time" name="to" value="${esc4(v.to)}"${busy ? " disabled" : ""}></label>`}
       </form><div class="v5-form-foot">${msg}${btns("evsave", busy ? "Guardando\u2026" : "Guardar", "primary")}</div>`;
     }
     function formValues() {
@@ -6246,9 +6826,9 @@ void main() {
       const el = $2("v5Detail");
       const ed = detail.edit;
       const typing = ed && (ed.mode === "edit" || ed.mode === "busy" && ed.back === "edit");
-      const z = zone();
+      const z = typing ? zone() : room();
       if (anim) el.classList.add("grow");
-      el.style.cssText = box(typing ? { left: z.left, top: z.left, width: z.width, height: 260 } : z);
+      el.style.cssText = box(typing ? { left: z.left, top: z.left, width: z.width, height: 260 * (TV || 1) } : z);
       el.classList.toggle("hold", holding());
     }
     function sameEv(a, b) {
@@ -6263,7 +6843,7 @@ void main() {
         state2.agenda.events = evs.filter((x) => !sameEv(x, e));
         detail.events = ((_b2 = detail.events) != null ? _b2 : []).filter((x) => !sameEv(x, e));
       }
-      (_c = ctx.refreshAgenda) == null ? void 0 : _c.call(ctx);
+      (_c = ctx2.refreshAgenda) == null ? void 0 : _c.call(ctx2);
       render();
     }
     function finish(msg, title) {
@@ -6344,9 +6924,9 @@ void main() {
       return `${dhead(ti("bolt"), `Luz ${showTomorrow ? "de ma\xF1ana" : "de hoy"}`, "C\xE9ntimos por kWh cada hora, tarifa regulada (PVPC)", tabs)}
       <div class="v5-power-big"><div class="v5-phs">${cols}</div>
         <aside class="v5-power-side">
-          ${cur ? `<p><span>Ahora</span><b>${euro3(cur.value)} \u20AC</b><small>${priceLevel(cur.value, list)}</small></p>` : ""}
-          ${cheap ? `<p class="good"><span>M\xE1s barata</span><b>${hh(cheap)}</b><small>${euro3(cheap.avg)} \u20AC de media</small></p>` : "<p><span>M\xE1s barata</span><small>Ya ha pasado</small></p>"}
-          ${dear ? `<p class="bad"><span>M\xE1s cara</span><b>${hh(dear)}</b><small>${euro3(dear.avg)} \u20AC de media \xB7 el d\xEDa, ${euro3(avg)} \u20AC</small></p>` : ""}
+          ${cur ? `<p><span>Ahora</span><b>${euro4(cur.value)} \u20AC</b><small>${priceLevel(cur.value, list)}</small></p>` : ""}
+          ${cheap ? `<p class="good"><span>M\xE1s barata</span><b>${hh(cheap)}</b><small>${euro4(cheap.avg)} \u20AC de media</small></p>` : "<p><span>M\xE1s barata</span><small>Ya ha pasado</small></p>"}
+          ${dear ? `<p class="bad"><span>M\xE1s cara</span><b>${hh(dear)}</b><small>${euro4(dear.avg)} \u20AC de media \xB7 el d\xEDa, ${euro4(avg)} \u20AC</small></p>` : ""}
         </aside></div>`;
     }
     function agendaDetail(t) {
@@ -6354,9 +6934,9 @@ void main() {
       const days2 = agendaDays((_a3 = state2.agenda.events) != null ? _a3 : [], t, 7);
       const tools = `<button type="button" class="v5-btn small" data-act="gcal">${ti("external-link")}<span>Google Calendar</span></button>`;
       if (!days2.length) return dhead(ti("calendar-event"), "Agenda", "Nada en los pr\xF3ximos 7 d\xEDas.", tools);
-      const groups = days2.map((g) => `<section class="v5-ag-day"><h4>${esc3(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
+      const groups = days2.map((g) => `<section class="v5-ag-day"><h4>${esc4(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
         <span class="v5-ag-time">${e.allDay ? "todo" : fmtTime(e.start)}</span><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i>
-        <span class="v5-ag-title">${esc3(e.title)}${e.place ? `<small>${esc3(e.place)}</small>` : ""}</span></p>`).join("")}</section>`).join("");
+        <span class="v5-ag-title">${esc4(e.title)}${e.place ? `<small>${esc4(e.place)}</small>` : ""}</span></p>`).join("")}</section>`).join("");
       return `${dhead(ti("calendar-event"), "Agenda", "Los pr\xF3ximos 7 d\xEDas", tools)}<div class="v5-ag">${groups}</div>`;
     }
     function listsDetail() {
@@ -6365,16 +6945,16 @@ void main() {
       const tools = `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti("microphone")}<span>Apuntar</span></button>`;
       if (!data) return dhead(ti("shopping-cart"), "Listas", "Las listas salen con el script de Google conectado.");
       const col = (key, name, items) => `<section class="v5-ls"><h4>${name}${items.length ? ` \xB7 ${items.length}` : ""}</h4>
-      ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc3(i.id)}"><i></i><span>${esc3(i.title)}</span></li>`).join("")}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
+      ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc4(i.id)}"><i></i><span>${esc4(i.title)}</span></li>`).join("")}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
       return `${dhead(ti("shopping-cart"), "Listas", "Toca una cosa para tacharla", tools)}<div class="v5-lists-big v5-lists">${col("compra", "Compra", data.compra)}${col("pared", "Pared", data.pared)}</div>`;
     }
     function seaDetail(t) {
       const warns = parseWarnings(state2.warnings.json, t);
-      const s = on().boat ? boatSummary(state2.extras.boat, t, warns, state2.forecast) : null;
+      const s = on().boat ? boatSummary(state2.extras.boat, t, warns, state2.forecast, { today: t.getHours() < 12 }) : null;
       if (!s) return dhead(ti("sailboat"), "Mar", "Sin previsi\xF3n del mar ahora mismo.");
-      const day = new Date(t);
-      if (s.which !== "Hoy") day.setDate(day.getDate() + 1);
-      const hours = seaHours(state2.extras.boat, day);
+      const day2 = new Date(t);
+      if (s.which !== "Hoy") day2.setDate(day2.getDate() + 1);
+      const hours = seaHours(state2.extras.boat, day2);
       const skyAt = (time) => {
         var _a3, _b2;
         return (_b2 = (_a3 = state2.forecast) == null ? void 0 : _a3.hourly) == null ? void 0 : _b2.find((x) => x.time.getTime() === time.getTime());
@@ -6388,15 +6968,15 @@ void main() {
         return `<div class="v5-sh lvl-${lvl}"><span class="v5-sh-h">${h.time.getHours()}</span>
         <span class="v5-sh-sky v5-wx ${wet ? "wet" : kindTone(kind)}">${kind ? icon(kind) : ""}</span>
         <span class="v5-sh-arrow" style="transform:rotate(${(h.dir + 180) % 360}deg)">${ti("arrow-narrow-up")}</span>
-        <b>${h.wind}</b><span class="v5-sh-g">${h.gust}</span><span class="v5-sh-w">${h.wave != null ? `${comma3(Math.round(h.wave * 10) / 10)} m` : ""}</span><i class="lvl-${lvl}"></i></div>`;
+        <b>${h.wind}</b><span class="v5-sh-g">${h.gust}</span><span class="v5-sh-w">${h.wave != null ? `${comma4(Math.round(h.wave * 10) / 10)} m` : ""}</span><i class="lvl-${lvl}"></i></div>`;
       }).join("");
       const facts = [s.best, s.sstDay != null ? `Agua a ${Math.round(s.sstDay)}\xB0` : null].filter(Boolean);
-      return `${dhead(ti("sailboat"), `Mar \xB7 ${esc3(dayName(day, t).toLowerCase())} \xB7 ${esc3(marina2().short)}`, `<b class="lvl-${s.level}">${esc3(s.words)}</b>`, "", `lvl-${s.level}`)}
+      return `${dhead(ti("sailboat"), `Mar \xB7 ${esc4(dayName(day2, t).toLowerCase())} \xB7 ${esc4(marina2().short)}`, `<b class="lvl-${s.level}">${esc4(s.words)}</b>`, "", `lvl-${s.level}`)}
       <div class="v5-sea-big">
         <div class="v5-sea-hours"><p class="v5-sea-legend"><span>hora</span><span>tiempo</span><span>viento</span><span>nudos</span><span>rachas</span><span>olas</span></p><div class="v5-shs">${cols}</div></div>
         <aside class="v5-sea-side">${boatArt(s.level, s.sky, /* @__PURE__ */ new Date(), { lights: !!xmas(t) })}
-          ${facts.map((f) => `<p>${esc3(f)}</p>`).join("")}
-          ${s.coastal ? `<p class="v5-warn">${esc3(warningText(s.coastal, t))}</p>` : ""}
+          ${facts.map((f) => `<p>${esc4(f)}</p>`).join("")}
+          ${s.coastal ? `<p class="v5-warn">${esc4(warningText(s.coastal, t))}</p>` : ""}
           <p class="v5-lights">${s.days.map((d2) => `<span><i class="lvl-${d2.level}"></i>${d2.label}</span>`).join("")}</p>
         </aside></div>`;
     }
@@ -6412,7 +6992,7 @@ void main() {
         var _a4, _b3;
         const kind = weatherKind(d2.code, true);
         const wet = ((_a4 = d2.prob) != null ? _a4 : 0) >= 50;
-        const name = sameDay7(d2.date, t) ? "Hoy" : WEEKDAY3[d2.date.getDay()];
+        const name = sameDay8(d2.date, t) ? "Hoy" : WEEKDAY3[d2.date.getDay()];
         return `<div class="v5-wd${wet ? " wet" : ""}"><span class="v5-wd-name">${name} <small>${d2.date.getDate()}</small></span>
         <span class="v5-wx ${wet ? "wet" : kindTone(kind)}">${icon(kind)}</span><p class="v5-wd-t"><b>${d2.max}\xB0</b> <span class="v5-min">${d2.min}\xB0</span></p>
         <p>${ti("droplet")}<span>${(_b3 = d2.prob) != null ? _b3 : 0}%</span></p><p>${ti("wind")}<span>${d2.windMax != null ? `${d2.windMax} km/h` : "\u2013"}</span></p>
@@ -6432,12 +7012,12 @@ void main() {
         var _a4, _b3, _c, _d;
         const kind = weatherKind(h.code, h.isDay !== false);
         const wet = ((_a4 = h.prob) != null ? _a4 : 0) >= 50 || ((_b3 = h.precip) != null ? _b3 : 0) >= 0.3;
-        const newDay = i > 0 && h.time.getHours() < 2 && !sameDay7(h.time, hours[i - 1].time);
+        const newDay = i > 0 && h.time.getHours() < 2 && !sameDay8(h.time, hours[i - 1].time);
         const label = i === 0 ? "Ahora" : String(h.time.getHours()).padStart(2, "0");
         return `<div class="v5-wd${wet ? " wet" : ""}"><span class="v5-wd-name">${label}${newDay ? ` <small>${WEEKDAY3[h.time.getDay()]}</small>` : ""}</span>
         <span class="v5-wx ${wet ? "wet" : kindTone(kind)}">${icon(kind)}</span><p class="v5-wd-t"><b>${h.temp}\xB0</b></p>
         <p>${ti("droplet")}<span>${(_c = h.prob) != null ? _c : 0}%</span></p>
-        <p>${ti("umbrella")}<span>${((_d = h.precip) != null ? _d : 0) >= 0.1 ? `${comma3(Math.round(h.precip * 10) / 10)} mm` : "\u2013"}</span></p>
+        <p>${ti("umbrella")}<span>${((_d = h.precip) != null ? _d : 0) >= 0.1 ? `${comma4(Math.round(h.precip * 10) / 10)} mm` : "\u2013"}</span></p>
         <p>${ti("sun")}<span>${h.uv != null && h.isDay !== false ? `UV ${Math.round(h.uv)}` : "\u2013"}</span></p></div>`;
       }).join("");
       return `${dhead(icon("partly"), "Tiempo por horas", "Las pr\xF3ximas 24 horas", weatherTabs("hours"))}<div class="v5-wds" style="grid-template-columns:repeat(${hours.length}, minmax(0, 1fr))">${cols}</div>`;
@@ -6465,15 +7045,15 @@ void main() {
       const x = musicExtra;
       const p = v22.progressAt(song, Date.now());
       const art = (x == null ? void 0 : x.artBig) || song.art;
-      const from = (x == null ? void 0 : x.from) ? `${(_b2 = FROM[x.from.type]) != null ? _b2 : "De"}${x.from.name ? ` ${esc3(x.from.name)}` : ""}` : "";
-      const album = [x == null ? void 0 : x.album, x == null ? void 0 : x.year].filter(Boolean).map(esc3).join(" \xB7 ");
+      const from = (x == null ? void 0 : x.from) ? `${(_b2 = FROM[x.from.type]) != null ? _b2 : "De"}${x.from.name ? ` ${esc4(x.from.name)}` : ""}` : "";
+      const album = [x == null ? void 0 : x.album, x == null ? void 0 : x.year].filter(Boolean).map(esc4).join(" \xB7 ");
       const next = ((_c = x == null ? void 0 : x.next) != null ? _c : []).slice(0, 5);
       return `<div class="v5-mu${next.length ? "" : " alone"}">
-      <i class="v5-mu-art"${art ? ` style="background-image:url('${esc3(art)}')"` : ""}></i>
+      <i class="v5-mu-art"${art ? ` style="background-image:url('${esc4(art)}')"` : ""}></i>
       <div class="v5-mu-main">
         ${from ? `<p class="v5-mu-from">${ti("playlist")}<span>${from}</span></p>` : ""}
-        <h2>${esc3(song.title)}</h2>
-        ${song.artist ? `<p class="v5-mu-artist">${esc3(song.artist)}</p>` : ""}
+        <h2>${esc4(song.title)}</h2>
+        ${song.artist ? `<p class="v5-mu-artist">${esc4(song.artist)}</p>` : ""}
         ${album ? `<p class="v5-mu-album">${album}</p>` : ""}
         <div class="v5-mu-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div>
         <p class="v5-mu-times"><span class="v5-mu-pos">${mmss(p * song.duration)}</span><span>${mmss(song.duration)}</span></p>
@@ -6482,9 +7062,9 @@ void main() {
           <button type="button" data-mact="toggle" class="main" aria-label="${song.playing ? "Pausar" : "Reproducir"}">${song.playing ? BTN3.pause : BTN3.play}</button>
           <button type="button" data-mact="next" aria-label="Siguiente">${BTN3.next}</button>
         </div>
-        ${(x == null ? void 0 : x.device) ? `<p class="v5-mu-dev">${ti("device-speaker")}<span>En ${esc3(x.device)}</span></p>` : ""}
+        ${(x == null ? void 0 : x.device) ? `<p class="v5-mu-dev">${ti("device-speaker")}<span>En ${esc4(x.device)}</span></p>` : ""}
       </div>
-      ${next.length ? `<aside class="v5-mu-next"><p class="v5-label">A continuaci\xF3n</p><ol>${next.map((n) => `<li><i${n.art ? ` style="background-image:url('${esc3(n.art)}')"` : ""}></i><span><b>${esc3(n.title)}</b><small>${esc3(n.artist)}</small></span></li>`).join("")}</ol></aside>` : ""}
+      ${next.length ? `<aside class="v5-mu-next"><p class="v5-label">A continuaci\xF3n</p><ol>${next.map((n) => `<li><i${n.art ? ` style="background-image:url('${esc4(n.art)}')"` : ""}></i><span><b>${esc4(n.title)}</b><small>${esc4(n.artist)}</small></span></li>`).join("")}</ol></aside>` : ""}
     </div>`;
     }
     setInterval(() => {
@@ -6568,67 +7148,37 @@ void main() {
       if (e.target.closest("li[data-id]")) onListTap(e);
     }
     function tapTarget(e) {
-      var _a3;
-      const stop = e.target.closest(".v5-stop");
-      if (stop) {
-        const s = lastStops[+stop.dataset.i];
-        return s ? ["event", stop.querySelector(".v5-stop-dot"), { events: s.events, stop: +stop.dataset.i }] : null;
+      var _a3, _b2;
+      const el = e.target.closest("#v5Stage [data-open]");
+      if (!el) return null;
+      const kind = el.dataset.open, from = (_a3 = el.closest(".w-card")) != null ? _a3 : el;
+      if (kind === "event") {
+        const list = String((_b2 = el.dataset.ref) != null ? _b2 : "").split(",").map((i) => events[+i]).filter(Boolean);
+        return list.length ? ["event", from, { events: list }] : null;
       }
-      if (e.target.closest("#v5Next")) {
-        const info = (_a3 = v22 == null ? void 0 : v22.nextInfo) == null ? void 0 : _a3.call(v22, now2());
-        return ["event", $2("v5Next"), { events: (info == null ? void 0 : info.ev) ? [info.ev] : [] }];
-      }
-      if (e.target.closest("#v5Power")) return ["power", $2("v5Power")];
-      if (e.target.closest("#v5Agenda")) return [merge === "both" ? "lists" : "agenda", $2("v5Agenda")];
-      if (e.target.closest("#v5Lists")) return ["lists", $2("v5Lists")];
-      if (e.target.closest("#v5Sea")) return ["sea", $2("v5Sea")];
-      if (e.target.closest("#v5Week")) return ["week", $2("v5Week")];
-      if (e.target.closest("#v5Hours")) return ["hours", $2("v5Hours")];
-      if (e.target.closest("#v5Music")) {
-        loadMusicExtra(true);
-        return ["music", $2("v5Music")];
-      }
-      return null;
+      if (kind === "agenda" && !scriptUrl()) return null;
+      if (kind === "music") loadMusicExtra(true);
+      return [kind, from];
     }
     function draw() {
       var _a3, _b2;
       queued = 0;
       const t = now2();
       const { lat, lon } = place();
-      root.classList.toggle("portrait", innerHeight > innerWidth);
-      root.classList.toggle("dark", sunAltitude(t, lat, lon) < -3);
-      root.classList.toggle("resting", !!((_a3 = ctx.isDark) == null ? void 0 : _a3.call(ctx)));
+      root.classList.toggle("night", sunAltitude(t, lat, lon) < -3);
+      root.classList.toggle("resting", !!((_a3 = ctx2.isDark) == null ? void 0 : _a3.call(ctx2)));
       try {
         christmas(t);
       } catch (e) {
         console.warn("Vistazo xmas", e);
       }
-      let action = null;
       try {
-        action = findAction(t);
+        renderBoard(t);
       } catch (e) {
-        console.warn("Vistazo action", e);
+        console.error("Vistazo", e);
       }
-      for (const [name, fn] of [
-        ["head", () => renderHead(t)],
-        ["next", () => renderNext(t, action)],
-        ["action", () => renderAction(action)],
-        ["sign", fitXmasSign],
-        ["hours", () => renderHours2(t)],
-        ["day", () => renderDay(t)],
-        ["power", () => renderPower(t)],
-        ["music", () => renderMusic()],
-        ["cards", () => renderCards(t)]
-      ]) {
-        try {
-          fn();
-        } catch (e) {
-          console.warn("Vistazo", name, e);
-        }
-      }
-      root.classList.toggle("with-music", !$2("v5Music").hidden);
       if (detail.kind && !$2("v5Detail").hidden) {
-        if ((_b2 = ctx.isDark) == null ? void 0 : _b2.call(ctx)) closeDetail();
+        if ((_b2 = ctx2.isDark) == null ? void 0 : _b2.call(ctx2)) closeDetail();
         else {
           try {
             if (!holding()) renderDetail();
@@ -6667,12 +7217,17 @@ void main() {
         if (s) fly(s.kind);
         return;
       }
-      const btn2 = e.target.closest("#v5Music button[data-act]");
-      if (btn2) {
-        v22 == null ? void 0 : v22.musicAction(btn2.dataset.act);
+      const light = e.target.closest("[data-light]");
+      if (light) {
+        lights2.tap(light.dataset.light);
         return;
       }
-      if (e.target.closest("#v5Lists li[data-id]")) {
+      const btn2 = e.target.closest("[data-music]");
+      if (btn2) {
+        v22 == null ? void 0 : v22.musicAction(btn2.dataset.music);
+        return;
+      }
+      if (e.target.closest("#v5Stage li[data-id]")) {
         onListTap(e);
         return;
       }
@@ -6697,15 +7252,26 @@ void main() {
       if (!$2("v5Detail").hidden) placeDetail();
     });
     setInterval(() => {
-      if ($2("v5Clock").textContent !== fmtTime(now2())) render();
+      if (shown.clock !== fmtTime(now2())) render();
     }, 1e3);
+    setInterval(lights2.tick, 5e3);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) lights2.tick();
+    });
+    (_a2 = document.fonts) == null ? void 0 : _a2.ready.then(() => {
+      stage.forget();
+      shown.sig = "";
+      render();
+    });
+    setTimeout(render, 4200);
+    lights2.refresh();
     render();
     return { render, draw };
   }
 
   // js/agenda.js
-  var pad5 = (n) => String(n).padStart(2, "0");
-  var ymd5 = (d2) => `${d2.getFullYear()}-${pad5(d2.getMonth() + 1)}-${pad5(d2.getDate())}`;
+  var pad6 = (n) => String(n).padStart(2, "0");
+  var ymd5 = (d2) => `${d2.getFullYear()}-${pad6(d2.getMonth() + 1)}-${pad6(d2.getDate())}`;
   var dayFmt3 = new Intl.DateTimeFormat("es-ES", { weekday: "long" });
   var cap3 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   var EVENT_COLORS = {
@@ -6766,13 +7332,13 @@ void main() {
       };
     }).filter(Boolean).sort((a, b) => a.day === b.day ? b.allDay - a.allDay || a.start - b.start : a.day.localeCompare(b.day));
   }
-  function labelFor(day, now2) {
+  function labelFor(day2, now2) {
     const today = ymd5(now2);
     const t = new Date(now2);
     t.setDate(t.getDate() + 1);
-    if (day === today) return "Hoy";
-    if (day === ymd5(t)) return "Ma\xF1ana";
-    const [y, m, d2] = day.split("-").map(Number);
+    if (day2 === today) return "Hoy";
+    if (day2 === ymd5(t)) return "Ma\xF1ana";
+    const [y, m, d2] = day2.split("-").map(Number);
     return cap3(dayFmt3.format(new Date(y, m - 1, d2)));
   }
   function agendaView(events, now2, max = 4) {
@@ -6804,9 +7370,9 @@ void main() {
     var _a2, _b2, _c, _d, _e;
     const target = new Date(now2);
     if (now2.getHours() >= 12) target.setDate(target.getDate() + 1);
-    const day = ymd5(target);
-    const label = day === ymd5(now2) ? "Hoy" : "Ma\xF1ana";
-    const w = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((d2) => ymd5(d2.date) === day);
+    const day2 = ymd5(target);
+    const label = day2 === ymd5(now2) ? "Hoy" : "Ma\xF1ana";
+    const w = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((d2) => ymd5(d2.date) === day2);
     const today = ymd5(now2);
     const next = (_c = (_b2 = events.find((e) => !e.allDay && e.start > now2)) != null ? _b2 : events.find((e) => e.allDay && e.day >= today)) != null ? _c : null;
     return {
@@ -6955,7 +7521,7 @@ void main() {
     })()
   };
   var now = () => /* @__PURE__ */ new Date();
-  var sameDay8 = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  var sameDay9 = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   var marina = () => {
     var _a2;
     return (_a2 = MARINAS.find((m) => m.id === state.settings.marina)) != null ? _a2 : MARINAS[0];
@@ -6974,7 +7540,7 @@ void main() {
       const t = Date.now();
       const nextHour = Math.max(0, ...state.forecast.minutely.filter((m) => m.time.getTime() >= t - 15 * 6e4 && m.time.getTime() <= t + 60 * 6e4).map((m) => m.precip));
       const t0 = now();
-      const today = state.forecast.daily.find((d2) => sameDay8(d2.date, t0));
+      const today = state.forecast.daily.find((d2) => sameDay9(d2.date, t0));
       scene = sceneFor(c.code, c.isDay, (_b2 = c.precip) != null ? _b2 : 0, nextHour, twilightFor(today, t0));
     }
     ambient.setScene(scene);
@@ -7014,7 +7580,7 @@ void main() {
   function todayAndTomorrow(t) {
     var _a2, _b2, _c;
     const days2 = (_b2 = (_a2 = state.forecast) == null ? void 0 : _a2.daily) != null ? _b2 : [];
-    const i = days2.findIndex((d2) => sameDay8(d2.date, t));
+    const i = days2.findIndex((d2) => sameDay9(d2.date, t));
     return i === -1 ? [null, null, []] : [days2[i], (_c = days2[i + 1]) != null ? _c : null, days2.slice(i + 2, i + 6)];
   }
   function renderHours(f, t) {
@@ -7350,23 +7916,23 @@ void main() {
     $("sun").style.left = `${clamped * 100}%`;
     const moon2 = moonPhase(t);
     const moonText = `${moon2.name}, ${Math.round(moon2.illumination * 100)} %`;
-    let note;
-    if (p < 0) note = `${moonIcon(moon2.fraction)}<span>Amanece ${fmtIn(sunrise - t)}. ${moonText}.</span>`;
-    else if (p > 1) note = `${moonIcon(moon2.fraction)}<span>${moonText}.${(tomorrow == null ? void 0 : tomorrow.sunrise) ? ` Ma\xF1ana amanece a las ${fmtTime(tomorrow.sunrise)}.` : ""}</span>`;
-    else if (sunset - t <= 4 * 36e5) note = `<span>El sol se pone ${fmtIn(sunset - t)}</span>`;
+    let note2;
+    if (p < 0) note2 = `${moonIcon(moon2.fraction)}<span>Amanece ${fmtIn(sunrise - t)}. ${moonText}.</span>`;
+    else if (p > 1) note2 = `${moonIcon(moon2.fraction)}<span>${moonText}.${(tomorrow == null ? void 0 : tomorrow.sunrise) ? ` Ma\xF1ana amanece a las ${fmtTime(tomorrow.sunrise)}.` : ""}</span>`;
+    else if (sunset - t <= 4 * 36e5) note2 = `<span>El sol se pone ${fmtIn(sunset - t)}</span>`;
     else {
       const len = sunset - sunrise;
-      note = `<span>Hoy hay ${Math.floor(len / 36e5)} h ${Math.round(len % 36e5 / 6e4)} min de luz</span>`;
+      note2 = `<span>Hoy hay ${Math.floor(len / 36e5)} h ${Math.round(len % 36e5 / 6e4)} min de luz</span>`;
     }
-    $("sunnote").innerHTML = note;
+    $("sunnote").innerHTML = note2;
   }
   function renderNightLine(t = now()) {
     const l = nightLine(state.forecast, state.agenda.events, t);
     const parts = [];
     if (l.max != null) parts.push(`<span class="nl-w">${l.code != null ? icon(weatherKind(l.code, true)) : ""}<span>${l.label} ${l.max}\xB0</span></span>`);
     if (l.event) parts.push(`<span class="nl-ev">Pr\xF3ximo: <b>${escapeHtml(l.event.title)}</b>, ${l.event.when}</span>`);
-    const music = hooks.nightMusic();
-    if (music) parts.push(music);
+    const music2 = hooks.nightMusic();
+    if (music2) parts.push(music2);
     $("nightLine").innerHTML = parts.join("");
   }
   function nightViewNow() {
@@ -7398,17 +7964,17 @@ void main() {
   function applyNightView(animate) {
     const night = $("night");
     const view = nightViewNow();
-    const clock = $("nightClock"), line = $("nightLine");
-    const before = animate ? clock.getBoundingClientRect() : null;
+    const clock2 = $("nightClock"), line = $("nightLine");
+    const before = animate ? clock2.getBoundingClientRect() : null;
     night.classList.toggle("view-globe", view === "globe");
     night.classList.toggle("view-clock", view === "clock");
     renderNightClock();
     globe.setActive(!night.hidden && view === "globe");
-    if (!before || !clock.animate) return;
-    const after = clock.getBoundingClientRect();
+    if (!before || !clock2.animate) return;
+    const after = clock2.getBoundingClientRect();
     if (before.width && after.width) {
       const from = `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width})`;
-      clock.animate(
+      clock2.animate(
         [{ transform: from, transformOrigin: "0 0" }, { transform: "none", transformOrigin: "0 0" }],
         { duration: 700, easing: "cubic-bezier(.2,.8,.2,1)" }
       );
@@ -7936,8 +8502,8 @@ void main() {
       var _a2, _b2;
       const waited = Date.now() - t0;
       const nightGlobe = !$("night").hidden && nightViewNow() === "globe";
-      const weather = $("temp").textContent !== "--" || !$("night").hidden;
-      const done = weather && state.photosReady && (!nightGlobe || globe.ready()) || waited > 6e3;
+      const weather2 = $("temp").textContent !== "--" || !$("night").hidden;
+      const done = weather2 && state.photosReady && (!nightGlobe || globe.ready()) || waited > 6e3;
       if (!done) {
         setTimeout(check, 100);
         return;
@@ -7971,7 +8537,7 @@ void main() {
     const r2 = state.radar;
     const radarLine = !state.settings.calendarUrl ? "Radar: necesita el script de Google." : r2.error === "sin-clave" ? "Radar: falta la clave de AEMET en el script (AEMET_KEY)." : r2.error ? `Radar: error ${escapeHtml(r2.error)}.` : `Radar: ${r2.frames.length} im\xE1genes guardadas.`;
     if (v2) $("v2Status").innerHTML = v2.status();
-    $("diag").innerHTML = `Versi\xF3n ${escapeHtml(APP_VERSION)}${LAYOUT_V5 ? " (Vistazo, prueba)" : LAYOUT_V4 ? " (Horizonte de lejos, prueba)" : LAYOUT_V3 ? " (Horizonte)" : LAYOUT_V2 ? " (dise\xF1o anterior)" : " (pared cl\xE1sica)"}.<br>${radarLine}<br>${errors.length ? `\xDAltimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join("<br>")}` : "Sin errores."}`;
+    $("diag").innerHTML = `Versi\xF3n ${escapeHtml(APP_VERSION)}${LAYOUT_V5 ? " (Vistazo)" : LAYOUT_V4 ? " (Horizonte de lejos, prueba)" : LAYOUT_V3 ? " (Horizonte)" : LAYOUT_V2 ? " (dise\xF1o anterior)" : " (pared cl\xE1sica)"}.<br>${radarLine}<br>${errors.length ? `\xDAltimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join("<br>")}` : "Sin errores."}`;
   }
   $("layoutHint").textContent = LAYOUT_V3 ? "Horizonte: el cielo cambia con el tiempo sobre una l\xEDnea de horas. Si lo prefieres, puedes volver al dise\xF1o anterior." : "Est\xE1s usando el dise\xF1o anterior. Horizonte es el dise\xF1o de ahora.";
   $("layoutSwitch").textContent = LAYOUT_V3 ? "Volver al dise\xF1o anterior" : "Usar Horizonte";
@@ -7985,7 +8551,7 @@ void main() {
     else location.replace(`${location.pathname}?r=${Date.now()}${LAYOUT_V3 ? "&layout=v2" : ""}`);
   });
   $("trySection").hidden = !LAYOUT_V3;
-  $("tryHint").textContent = LAYOUT_V5 ? "Est\xE1s probando \xABVistazo\xBB: un tablero claro con todo en filas, iconos y colores, sin el cielo." : LAYOUT_V4 ? "Est\xE1s probando \xABHorizonte de lejos\xBB: Horizonte con una frase grande de lo que toca hacer y letra m\xE1s grande." : "Dos dise\xF1os de prueba: \xABHorizonte de lejos\xBB (Horizonte con una frase grande y letra m\xE1s grande) y \xABVistazo\xBB (un tablero claro, sin el cielo).";
+  $("tryHint").textContent = LAYOUT_V5 ? "Est\xE1s usando \xABVistazo\xBB: solo lo que importa ahora, y las tarjetas se reparten la pantalla solas." : LAYOUT_V4 ? "Est\xE1s probando \xABHorizonte de lejos\xBB: Horizonte con una frase grande de lo que toca hacer y letra m\xE1s grande." : "Dos dise\xF1os de prueba: \xABHorizonte de lejos\xBB (Horizonte con una frase grande y letra m\xE1s grande) y \xABVistazo\xBB (solo lo que importa ahora).";
   $("xmasOn").checked = xmasOn();
   $("xmasOn").addEventListener("change", () => {
     try {

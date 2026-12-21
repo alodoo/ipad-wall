@@ -60,10 +60,10 @@ function boatLights(at) {
 
 /** A wave line of the given period: from one period before the left edge to two past the right one, so sliding
  *  left by one period and starting again never shows an end (the slide loops without a seam). */
-function waveLine(y, amp, period, width) {
-  const x0 = -period;
+function waveLine(y, amp, period, width, more = 0) {
+  const x0 = -period * (1 + more);
   let d = `M${x0} ${y}Q${x0 + period / 4} ${y - amp} ${x0 + period / 2} ${y}`;
-  for (let x = x0 + period; x <= width + 2 * period; x += period / 2) d += `T${x} ${y}`;
+  for (let x = x0 + period; x <= width + (2 + more) * period; x += period / 2) d += `T${x} ${y}`;
   return d;
 }
 
@@ -116,16 +116,35 @@ export function boatArt(level, sky = null, now = new Date(), { lights = false, t
 }
 
 /**
+ * The same boat in layers, for Vistazo: the waves, the boat, the rain and the gusts are pictures of their own that
+ * move whole. The TV's browser slides a finished picture smoothly (as it does with the sleigh); redrawing it was jerky.
+ */
+export function boatLayers(level, sky = null, { lights = false } = {}) {
+  const s = SEA[level] ?? SEA.verde, W = 120, still = () => '';
+  const svg = (cls, inner, style = '') => `<svg class="bo ${cls}" viewBox="14 4 98 62" aria-hidden="true"${style ? ` style="${style}"` : ''}>${inner}</svg>`;
+  const slide = (p) => `--slide:${(-(p / 98) * 100).toFixed(3)}%`;
+  const wet = sky === 'rain' || sky === 'storm', main = level === 'rojo' ? 'M59 27V46H48Z' : 'M59 15V46H44Z';
+  const cloud = wet || sky === 'snow' ? CLOUD(24, 17, 0.85) + (sky === 'storm' ? '<path class="bolt" d="M30 19l-3.5 6h4l-3.5 7"/>' : '') : boatSky(sky, still);
+  return svg('bo-sky', `<g transform="translate(3 0)">${cloud}</g>`)
+    + (wet ? [0, 1].map((i) => svg(`bo-rain r${i}`, `<g>${[0, 1].map((k) => `<path class="drop" d="M${19 + i * 5 + k * 10} 21l-1.5 4"/>`).join('')}</g>`)).join('') : '')
+    + (sky === 'snow' ? [0, 1].map((i) => svg(`bo-rain snow r${i}`, `<g>${[0, 1].map((k) => `<circle class="flake" cx="${19 + i * 5 + k * 10}" cy="22" r="1"/>`).join('')}</g>`)).join('') : '')
+    + (s.gusts ? svg('bo-gust', GUSTS.slice(0, s.gusts).map(([y, len], i) => `<path class="gust" d="M${-40 - i * 26} ${y}h${len}"/>`).join('')) : '')
+    + (s.back ? svg('bo-wave back', `<path class="sea back" d="${waveLine(62, s.back.amp, s.back.period, W, 2)}"/>`, slide(s.back.period)) : '')
+    + svg('bo-boat', `<g class="boat">${lights ? boatLights(still) : ''}<path class="sail" d="${main}"/><path class="sail" d="M61 19V46H75Z"/><path d="M60 47V13"/><path class="hull" d="M41 48H81Q76 56 60 56Q47 56 41 48Z"/></g>`)
+    + svg('bo-wave front', `<path class="sea front" d="${waveLine(54, s.amp, s.period, W, 2)}"/>`, slide(s.period));
+}
+
+/**
  * Tomorrow in large (it is looked at the day before), today small underneath while the day is still on,
  * and tomorrow's weather drawn around the boat.
  */
-/** The boat outlook as data: tomorrow's verdict and numbers, today's, the three-day traffic light, tomorrow's sky. */
-export function boatSummary(boat, now, warnings = [], forecast = null) {
+/** The boat outlook as data: tomorrow's verdict and numbers (or today's, if asked for), the three-day traffic light, that day's sky. */
+export function boatSummary(boat, now, warnings = [], forecast = null, { today: wantToday = false } = {}) {
   if (!boat?.wind?.length) return null;
   const days = boatDays(boat.wind, boat.waves, now);
   if (!days.length) return null;
   const tomorrow = new Date(now); tomorrow.setDate(tomorrow.getDate() + 1);
-  const d = days.find((x) => sameDay(x.date, tomorrow)) ?? days[0];
+  const d = (wantToday && days.find((x) => sameDay(x.date, now))) || (days.find((x) => sameDay(x.date, tomorrow)) ?? days[0]);
   const today = days.find((x) => x !== d && sameDay(x.date, now)) ?? null;
   const rank = { verde: 0, ambar: 1, rojo: 2 };
   const coastalFor = (day) => {

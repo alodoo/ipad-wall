@@ -1067,7 +1067,7 @@ function renderDiag() {
     : r.error ? `Radar: error ${escapeHtml(r.error)}.`
     : `Radar: ${r.frames.length} imágenes guardadas.`;
   if (v2) $('v2Status').innerHTML = v2.status();
-  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V5 ? ' (Vistazo, prueba)' : LAYOUT_V4 ? ' (Horizonte de lejos, prueba)' : LAYOUT_V3 ? ' (Horizonte)' : LAYOUT_V2 ? ' (diseño anterior)' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
+  $('diag').innerHTML = `Versión ${escapeHtml(APP_VERSION)}${LAYOUT_V5 ? ' (Vistazo)' : LAYOUT_V4 ? ' (Horizonte de lejos, prueba)' : LAYOUT_V3 ? ' (Horizonte)' : LAYOUT_V2 ? ' (diseño anterior)' : ' (pared clásica)'}.<br>${radarLine}<br>${errors.length ? `Últimos errores:<br>${errors.slice(0, 3).map(escapeHtml).join('<br>')}` : 'Sin errores.'}`;
 }
 
 // the design before Horizonte stays one tap away: the choice is kept on this iPad and read by the shell
@@ -1083,10 +1083,10 @@ $('layoutSwitch').addEventListener('click', () => {
 // the test version: one tap on and off, kept on this iPad (the shell needs no change: the wall reads it itself)
 $('trySection').hidden = !LAYOUT_V3;
 $('tryHint').textContent = LAYOUT_V5
-  ? 'Estás probando «Vistazo»: un tablero claro con todo en filas, iconos y colores, sin el cielo.'
+  ? 'Estás usando «Vistazo»: solo lo que importa ahora, y las tarjetas se reparten la pantalla solas.'
   : LAYOUT_V4
     ? 'Estás probando «Horizonte de lejos»: Horizonte con una frase grande de lo que toca hacer y letra más grande.'
-    : 'Dos diseños de prueba: «Horizonte de lejos» (Horizonte con una frase grande y letra más grande) y «Vistazo» (un tablero claro, sin el cielo).';
+    : 'Dos diseños de prueba: «Horizonte de lejos» (Horizonte con una frase grande y letra más grande) y «Vistazo» (solo lo que importa ahora).';
 // Ajustes › Navidad: the decorations in Vistazo, 6 Dec – 6 Jan (on unless switched off)
 $('xmasOn').checked = xmasOn();
 $('xmasOn').addEventListener('change', () => {

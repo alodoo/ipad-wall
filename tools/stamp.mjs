@@ -13,6 +13,7 @@ const map = { imports: Object.fromEntries(files.map((f) => [`./js/${f}`, `./js/$
 const block = `<!-- stamp -->
   <script type="importmap">${JSON.stringify(map)}</script>
   <link rel="stylesheet" href="css/app.css?v=${v}">
+  <link rel="stylesheet" href="css/board.css?v=${v}">
   <!-- /stamp -->`;
 
 let html = readFileSync('app.html', 'utf8');

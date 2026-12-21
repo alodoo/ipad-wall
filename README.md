@@ -20,22 +20,26 @@ mar y la luz se hacen más grandes. Se activa en
 Ajustes › **Versión de prueba** › Horizonte de lejos, que lo guarda en el iPad, o con `app.html?layout=v4`. Horizonte sigue siendo la pared
 por defecto. Checks: `tests/ui_v4.py` y `tests/action.test.js`.
 
-**Vistazo** (desde el 9 de diciembre de 2026): un tablero claro, sin el cielo, que se entiende de un vistazo. De
-arriba abajo: hora, próximo evento y tiempo ahora; la frase de lo que toca hacer; el tiempo cada 2 horas (las de
-lluvia en azul); el día como una línea con los eventos en círculos (icono según el título, color del calendario); la
-luz como semáforo y la música; y cuatro tarjetas: agenda de los próximos días, listas, mar y próximos días. Se pone
-oscuro después de la puesta de sol. Al tocar un evento, la luz o una tarjeta, se abre en grande debajo de la
-línea del día durante 15 segundos (evento, luz hora a hora, agenda de 7 días, listas, mar hora a hora, próximos días).
-Tiene un botón **Apuntar** para decir recordatorios, compra o notas
-(reglas en `js/voice.js`; hace falta el script nuevo, ver `docs/calendario.md`). Se activa en Ajustes ›
-**Versión de prueba** › Vistazo, o con
-`app.html?layout=v5`. Checks: `tests/ui_v5.py` y `tests/vistazo.test.js`. Iconos de Tabler (MIT) en `js/tabler.js`.
+**Vistazo** (desde el 9 de diciembre de 2026; rehecho el 21): el diseño en uso, en el iPad y en la tele. Se recoloca solo
+según lo que haya que contar: la hora y el tiempo no se mueven; arriba sale lo urgente («Sal en 8 min» con el mapa y el
+tráfico, un aviso naranja o rojo, un recordatorio) y, si no hay nada, la línea del día sube y lo demás crece. Debajo, la
+agenda y una columna con lo que tenga algo dentro: compra y notas, música, luz y las luces de casa. Nunca hay una tarjeta
+vacía. El mar es el de hoy hasta las 12 y el de mañana después. El fondo son colores difuminados (`img/fondo-*.jpg`) que se
+mezclan según la hora y el tiempo. Al tocar algo se abre en grande 15 segundos; una luz se enciende o apaga con un toque.
+En el iPad, el botón redondo junto a la fecha es **Apuntar** (reglas en `js/voice.js`). El mapa, el tráfico, el rato andando
+y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajustes › **Versión de prueba** › Vistazo, o con
+`app.html?layout=v5`.
+
+- `js/board.js` decide qué se cuenta (sin dibujar), `js/boardlayout.js` mide y coloca, `js/boarddraw.js` escribe cada tarjeta,
+  `js/lights.js` lleva las luces y `css/board.css` el aspecto. El diseño, en `docs/superpowers/specs/2026-12-21-vistazo-dinamico-design.md`.
+- Pruebas: `tests/board.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
+- El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 
 **En la tele** (prueba, desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo
 2020, su motor es un Chrome 69). Se abre en `…/tv/`. Se genera desde el mismo código con `npm install` y
 `npm run tv` (no edites `tv/` a mano; vuelve a generarlo antes de cada push si cambias la pared). Abajo a la
 derecha sale una línea de prueba con lo que tarda en arrancar, la fluidez (fps) y los errores. Todo va más grande
-que en el iPad (×1,4); con `?t=130`, `?t=140` o `?t=150` en la dirección se elige otro tamaño y la tele lo recuerda.
+que en el iPad (×1,4 en lo que se abre; el tablero se dibuja a 1920 de ancho); con `?t=130`, `?t=140` o `?t=150` en la dirección se elige otro tamaño y la tele lo recuerda.
 
 ## Cómo funciona
 

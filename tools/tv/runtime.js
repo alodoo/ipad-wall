@@ -107,10 +107,12 @@ let gapCost = 0;
 function layoutGaps() {
   const t0 = performance.now();
   const all = document.body.getElementsByTagName('*');
+  const stage = document.getElementById('v5Stage'); // Vistazo's stage has no gaps to stand in for, and redraws a lot
   const touched = new Set();
   wrapped = new Set();
   for (let i = 0; i < all.length; i++) {
     const el = all[i];
+    if (stage && stage.contains(el)) continue;
     const cs = getComputedStyle(el);
     const r = gapValue(cs, '--tvgap-r');
     const c = gapValue(cs, '--tvgap-c');
@@ -200,7 +202,12 @@ function pullBack(el, cg, rg) {
   if (m) { if (m.set.marginLeft !== undefined) m.set.marginLeft = px(left); if (m.set.marginTop !== undefined) m.set.marginTop = px(top); }
 }
 let gapTimer = 0, dirty = false, inLayout = false, started = false, gapRuns = 0;
-const mo = new MutationObserver(() => scheduleGaps());
+/** Did anything change outside Vistazo's stage? */
+function outside(records) {
+  const stage = document.getElementById('v5Stage');
+  return records.some((r) => !stage || !stage.contains(r.target));
+}
+const mo = new MutationObserver((records) => { if (outside(records)) scheduleGaps(); });
 function runGaps() {
   if (inLayout) return;
   inLayout = true;
@@ -218,7 +225,7 @@ function scheduleGaps() {
 // of a size or position lays the gaps out first if something changed since the last time.
 function flush() {
   if (!started || inLayout) return;
-  if (mo.takeRecords().length) dirty = true;
+  if (outside(mo.takeRecords())) dirty = true;
   if (dirty) runGaps();
 }
 function hookGetters(proto, names) {

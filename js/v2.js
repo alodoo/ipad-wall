@@ -18,7 +18,7 @@ export function tasksDue(lastAt, now, { dark = false, hidden = false } = {}) {
   if (!lastAt) return true;
   return now - lastAt >= (dark || hidden ? TASKS_EVERY_DARK : TASKS_EVERY) - 500;
 }
-const TRIP_EVERY = 10 * 60000;
+const TRIP_EVERY = 10 * 60000, TRIP_EVERY_SOON = 4 * 60000; // the traffic, more often in the last hour and a half
 
 const CAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/></svg>';
 const BTN = {
@@ -98,6 +98,14 @@ export function createV2(ctx) {
     return { ev, go, demo, place: ev.place && go?.state !== 'place' ? ev.place : '', after: afterOuting(state.agenda.events, ev, t) };
   }
 
+  /** The trip the script worked out, with its event (not always the very next one: that may have no place), or null. */
+  function tripNow(t = now()) {
+    let ev = (state.agenda.events ?? []).find((e) => !e.allDay && e.start > t && tripFor(e, v.tripJson)) ?? null;
+    let trip = ev ? tripFor(ev, v.tripJson) : null;
+    if (!trip && v.tripDemo) { ev = nextEvent(t); trip = ev ? { min: DEMO_TRIP_MIN, km: null, mode: 'car', free: null, map: null } : null; }
+    return trip ? { ...trip, ev, start: ev.start, text: travelLine(ev, trip, t)?.text ?? '' } : null;
+  }
+
   function renderNext(t = now()) {
     const el = $('next');
     if (!scriptUrl()) { el.innerHTML = ''; return; } // the agenda already says how to connect it
@@ -129,6 +137,7 @@ export function createV2(ctx) {
       v.tripDemo = !v.tripJson && DEMO_MODE;
     }
     renderNext();
+    ctx.changed?.();
   }
 
   /* ---------- Compra / Pared ---------- */
@@ -377,7 +386,11 @@ export function createV2(ctx) {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) tasksTick(); });
     // walking up to the wall and touching it: fresh lists at once
     document.addEventListener('pointerdown', () => { if (Date.now() - v.tasksAt > TASKS_ON_TOUCH) refreshTasks(); }, true);
-    setInterval(refreshTrip, TRIP_EVERY);
+    let tripAt = Date.now();
+    setInterval(() => {
+      const next = nextEvent(now()), soon = next && next.start - now() < 90 * 60000 && !document.hidden && !ctx.isDark();
+      if (Date.now() - tripAt >= (soon ? TRIP_EVERY_SOON : TRIP_EVERY) - 500) { tripAt = Date.now(); refreshTrip(); }
+    }, 60000);
     setInterval(() => renderMusic(), 1000);
     setInterval(() => renderNext(), 30000);
     addEventListener('resize', () => { ctx.renderAgenda(); renderLists(); });
@@ -387,5 +400,5 @@ export function createV2(ctx) {
   const songNow = () => (v.songDemo ? v.song : showStrip(v.song, Date.now(), v.pausedAt) ? v.song : null);
 
   const musicDetails = () => (v.songDemo ? Promise.resolve(null) : spotify.details());
-  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, nextInfo, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify, musicDetails };
+  return { start, renderWeather, renderNext, renderSunLine, nightMusicHtml, nextInfo, tripNow, completeItem, listData, musicAction, songNow, progressAt, agendaEvents, renderLists, status, state: v, refreshTasks, refreshTrip, pollSpotify, musicDetails };
 }

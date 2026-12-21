@@ -15,11 +15,19 @@ export function leaveAt(start, minutes, margin = MARGIN_MIN) {
   return new Date(start.getTime() - (minutes + margin) * 60000);
 }
 
-/** The script's trip, only if it is about this event. */
+// Up to 10 minutes on foot is walked: no map and no car, but still when to leave (Alex, 21 Dec 2026). The newer script
+// works out the walk; with an older one, that only knows the drive, a place under 800 m away counts as walking.
+export const WALK_MAX_MIN = 10;
+const WALK_KM = 0.8, WALK_M_PER_MIN = 80;
+
+/** The script's trip, only if it is about this event: { min, km, mode: 'car' | 'walk', free (min without traffic), map }. */
 export function tripFor(ev, json) {
   if (!ev || !json || typeof json.min !== 'number' || !json.inicio) return null;
   if (new Date(json.inicio).getTime() !== ev.start.getTime()) return null;
-  return { min: Math.max(1, Math.round(json.min)), km: typeof json.km === 'number' ? json.km : null };
+  const min = Math.max(1, Math.round(json.min)), km = typeof json.km === 'number' ? json.km : null;
+  if (json.modo === 'pie') return { min, km, mode: 'walk', free: null, map: null };
+  if (!json.modo && km != null && km <= WALK_KM) return { min: Math.max(1, Math.round((km * 1000) / WALK_M_PER_MIN)), km, mode: 'walk', free: null, map: null };
+  return { min, km, mode: 'car', free: typeof json.libre === 'number' && json.libre > 0 ? json.libre : null, map: /^data:image\//.test(json.mapa ?? '') ? json.mapa : null };
 }
 
 /**
@@ -30,7 +38,7 @@ export function travelLine(ev, trip, now) {
   if (!ev || now >= ev.start) return null;
   if (!trip) return ev.place ? { text: ev.place, state: 'place' } : null;
   const leave = leaveAt(ev.start, trip.min);
-  const drive = `${trip.min} min en coche`;
+  const drive = `${trip.min} min ${trip.mode === 'walk' ? 'andando' : 'en coche'}`;
   if (now >= leave) return { text: `Sal ya · ${drive}`, state: 'now' };
   if (leave - now <= 60 * 60000) return { text: `Sal a las ${fmtTime(leave)} · ${drive}`, state: 'soon' };
   return { text: `${drive} · sal a las ${fmtTime(leave)}`, state: 'later' };

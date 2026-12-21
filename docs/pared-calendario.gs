@@ -8,7 +8,12 @@
 //   ?tareas=1                         listas "Compra" y "Pared" de Google Tasks (servicio avanzado Tasks API)
 //   ?apunta=compra|pared&texto=…      añade (lo usan los atajos de Siri; en compra, "leche, pan y huevos" son 3)
 //   ?hecho=<id>&lista=compra|pared    tacha
-//   ?viaje=1&desde=lat,lon            minutos en coche hasta el próximo evento con lugar (24 h)
+//   ?viaje=1&desde=lat,lon            cuánto se tarda hasta el próximo evento con lugar (24 h): en coche con el tráfico
+//                                     de ahora y el mapa de la ruta, o andando si está a 10 minutos o menos
+//   ?luces=1                          las luces de casa (Home Assistant): [{ id, nombre, on, ok }]
+//   ?luz=<id>|todas&pon=on|off        enciende o apaga una, o todas
+//   Las luces necesitan HA_URL y HA_TOKEN en las propiedades del script (los pega el usuario). HA_LUCES, si se pone,
+//   dice cuáles y con qué nombre: light.salon=Salón, switch.lampara=Lámpara, …
 //   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
 //   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
 //   ?borra=<id>&inicio=<ISO>          borra un evento (si se repite, solo ese día)
@@ -35,6 +40,8 @@ function doGet(e) {
   if (p.borra) return json(intenta(() => borra(p.borra, p.inicio)));
   if (p.cambia) return json(intenta(() => cambia(p.cambia, p.inicio, p)));
   if (p.viaje) return json(intenta(() => viaje(p.desde)));
+  if (p.luces) return json(intenta(luces));
+  if (p.luz) return json(intenta(() => luz(p.luz, p.pon)));
   if (p.radar) return json(radar(p.radar));
   if (p.estacion) return json(intenta(() => estacion(p.estacion)));
   return json(p.avisos ? avisos(p.avisos) : eventos());
@@ -405,7 +412,9 @@ function hecho(clave, idTarea) {
   return { ok: true };
 }
 
-/* ---------- Tiempo en coche hasta el próximo evento con lugar ---------- */
+/* ---------- Cuánto se tarda hasta el próximo evento con lugar ---------- */
+
+const ANDANDO_MAX = 10; // minutos: hasta aquí se va andando (sin mapa ni coche)
 
 function viaje(desde) {
   const m = /^(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)$/.exec(desde || '');
@@ -420,23 +429,127 @@ function viaje(desde) {
   if (!proximo) return { evento: null };
 
   const base = { titulo: proximo.getTitle(), inicio: proximo.getStartTime().toISOString(), lugar: proximo.getLocation() };
+  const cerca = proximo.getStartTime() - ahora < 90 * 60 * 1000; // falta poco: se mira el tráfico a menudo, y con mapa
   const cache = CacheService.getScriptCache();
-  const clave = 'viaje:' + Utilities.base64EncodeWebSafe(proximo.getId() + base.inicio + desde).slice(0, 200);
-  const guardado = cache.get(clave);
-  if (guardado) return JSON.parse(guardado);
+  const clave = 'viaje2:' + huella(proximo.getId() + base.inicio + base.lugar + desde);
+  const guardado = cache.get(clave + (cerca ? ':ya' : ''));
+  if (guardado) return conMapa(JSON.parse(guardado), cerca, clave);
 
-  const ruta = Maps.newDirectionFinder()
-    .setOrigin(Number(m[1]), Number(m[2]))
-    .setDestination(base.lugar)
-    .setMode(Maps.DirectionFinder.Mode.DRIVING)
-    .setDepart(ahora)
+  const coche = ruta(m, base.lugar, Maps.DirectionFinder.Mode.DRIVING);
+  if (!coche) return Object.assign(base, { error: 'sin-ruta' });
+  let resultado = null;
+  if (coche.tramo.distance.value <= 2500) { // cerca de casa: ¿se llega andando?
+    const pie = ruta(m, base.lugar, Maps.DirectionFinder.Mode.WALKING);
+    const min = pie ? Math.max(1, Math.round(pie.tramo.duration.value / 60)) : 99;
+    if (min <= ANDANDO_MAX) resultado = Object.assign(base, { modo: 'pie', min: min, km: km(pie.tramo) });
+  }
+  if (!resultado) {
+    const trafico = coche.tramo.duration_in_traffic; // solo lo da para salidas que aún no han pasado
+    resultado = Object.assign(base, { modo: 'coche', min: Math.round((trafico || coche.tramo.duration).value / 60), km: km(coche.tramo) });
+    if (trafico) resultado.libre = Math.max(1, Math.round(coche.tramo.duration.value / 60)); // sin tráfico: la pared los compara
+    resultado.linea = coche.linea;
+  }
+  cache.put(clave + (cerca ? ':ya' : ''), JSON.stringify(resultado), cerca ? 230 : 900); // 4 minutos, o 15 si falta mucho
+  return conMapa(resultado, cerca, clave);
+}
+
+const km = (tramo) => Math.round(tramo.distance.value / 100) / 10;
+
+function huella(texto) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, texto, Utilities.Charset.UTF_8));
+}
+
+function ruta(origen, destino, modo) {
+  const r = Maps.newDirectionFinder()
+    .setOrigin(Number(origen[1]), Number(origen[2]))
+    .setDestination(destino)
+    .setMode(modo)
+    .setLanguage('es')
+    .setDepart(new Date(Date.now() + 60 * 1000))
     .getDirections();
-  const tramo = ruta && ruta.routes && ruta.routes[0] && ruta.routes[0].legs && ruta.routes[0].legs[0];
-  if (!tramo) return Object.assign(base, { error: 'sin-ruta' });
-  const segundos = (tramo.duration_in_traffic || tramo.duration).value;
-  const resultado = Object.assign(base, { min: Math.round(segundos / 60), km: Math.round(tramo.distance.value / 100) / 10 });
-  cache.put(clave, JSON.stringify(resultado), 900); // 15 minutos
+  const una = r && r.routes && r.routes[0], tramo = una && una.legs && una.legs[0];
+  return tramo ? { tramo: tramo, linea: (una.overview_polyline || {}).points || '' } : null;
+}
+
+// Con el dibujo de la ruta (de Google Maps, sin clave), solo en la última hora y media, que es cuando se enseña.
+function conMapa(viaje, cerca, clave) {
+  const linea = viaje.linea;
+  delete viaje.linea; // la pared no la necesita
+  if (!cerca || viaje.modo !== 'coche' || !linea) return viaje;
+  const cache = CacheService.getScriptCache(), claveMapa = 'mapa:' + huella(clave + linea);
+  let mapa = cache.get(claveMapa);
+  if (!mapa) {
+    try {
+      mapa = 'data:image/jpeg;base64,' + Utilities.base64Encode(dibujo(linea).getBytes());
+      if (mapa.length < 99000) cache.put(claveMapa, mapa, 3600);
+    } catch (err) { console.log('mapa: ' + err); return viaje; } // sin mapa: la pared pone la tarjeta sin él
+  }
+  viaje.mapa = mapa;
+  return viaje;
+}
+
+function dibujo(linea) {
+  const puntos = Maps.decodePolyline(linea), n = puntos.length;
+  const nuevo = () => Maps.newStaticMap().setSize(640, 374).setLanguage('es').setFormat(Maps.StaticMap.Format.JPG)
+    .setMarkerStyle(Maps.StaticMap.MarkerSize.SMALL, Maps.StaticMap.Color.BLUE, 'A').addMarker(puntos[0], puntos[1])
+    .setMarkerStyle(Maps.StaticMap.MarkerSize.MID, Maps.StaticMap.Color.RED, 'B').addMarker(puntos[n - 2], puntos[n - 1]);
+  try { return nuevo().setPathStyle(6, '0x1a73e8ff', '0x00000000').addPath(linea).getBlob(); } // azul, sin relleno
+  catch (err) { return nuevo().addPath(linea).getBlob(); }
+}
+
+// Para probar desde el editor (Ejecutar › probarViaje): lo que devolvería la pared (el mapa, solo su tamaño).
+function probarViaje() {
+  const v = viaje('39.4699,-0.3763');
+  Logger.log(JSON.stringify(Object.assign({}, v, { mapa: v.mapa ? v.mapa.length + ' letras' : 'sin mapa' })));
+}
+
+/* ---------- Las luces de casa (Home Assistant) ---------- */
+
+// La pared nunca habla con Home Assistant: lo hace el script, y la dirección y la clave se quedan en sus propiedades.
+function casa(camino, cuerpo) {
+  const props = PropertiesService.getScriptProperties();
+  const url = String(props.getProperty('HA_URL') || '').trim().replace(/\/+$/, ''), clave = String(props.getProperty('HA_TOKEN') || '').trim();
+  if (!url || !clave) throw new Error('sin-casa');
+  const r = UrlFetchApp.fetch(url + '/api/' + camino, {
+    method: cuerpo ? 'post' : 'get', contentType: 'application/json', payload: cuerpo ? JSON.stringify(cuerpo) : undefined,
+    headers: { Authorization: 'Bearer ' + clave }, muteHttpExceptions: true,
+  });
+  if (r.getResponseCode() !== 200 && r.getResponseCode() !== 201) throw new Error('casa-' + r.getResponseCode());
+  return JSON.parse(r.getContentText() || '[]');
+}
+
+function luces() {
+  const cache = CacheService.getScriptCache(), guardado = cache.get('luces');
+  if (guardado) return JSON.parse(guardado);
+  const elegidas = String(PropertiesService.getScriptProperties().getProperty('HA_LUCES') || '').split(',')
+    .map((x) => x.split('=').map((y) => y.trim())).filter((x) => /^(light|switch)\.[a-z0-9_]+$/.test(x[0]));
+  const estados = casa('states'), por = {};
+  estados.forEach((x) => { por[x.entity_id] = x; });
+  const nombre = (x) => (x && x.attributes && x.attributes.friendly_name) || '';
+  const ids = elegidas.length ? elegidas : estados.filter((x) => /^light\./.test(x.entity_id)).map((x) => [x.entity_id]);
+  const lista = ids.slice(0, 5).map((x) => {
+    const e = por[x[0]];
+    return { id: x[0], nombre: x[1] || nombre(e) || x[0].split('.')[1].replace(/_/g, ' '), on: !!e && e.state === 'on', ok: !!e && e.state !== 'unavailable' };
+  });
+  const resultado = { actualizado: new Date().toISOString(), luces: lista };
+  cache.put('luces', JSON.stringify(resultado), 12); // la tele y el iPad preguntan cada 20 segundos: se comparte la respuesta
   return resultado;
+}
+
+// Solo se pueden tocar las luces de la lista, nunca otra cosa de la casa.
+function luz(id, pon) {
+  if (pon !== 'on' && pon !== 'off') return { error: 'pon-on-u-off' };
+  const lista = luces().luces, cuales = (id === 'todas' ? lista : lista.filter((l) => l.id === id)).map((l) => l.id);
+  if (!cuales.length) return { error: 'luz-desconocida' };
+  casa('services/homeassistant/turn_' + pon, { entity_id: cuales });
+  CacheService.getScriptCache().remove('luces');
+  return { ok: true, luces: cuales, pon: pon };
+}
+
+// Para probar desde el editor (Ejecutar › probarLuces): qué luces ve y qué nombres tienen.
+function probarLuces() {
+  CacheService.getScriptCache().remove('luces');
+  Logger.log(JSON.stringify(intenta(luces), null, 1));
 }
 
 /* ---------- Spotify: permiso una vez, luego tokens de 1 hora para la pared ---------- */

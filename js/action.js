@@ -54,7 +54,7 @@ export function actionFor({ t, forecast: f = null, warnings = [], next = null, p
   const go = next?.go;
   const ev = next?.ev;
   const wet = ev && rainBetween(f, t, new Date(ev.end?.getTime?.() ?? ev.start.getTime() + H));
-  const drive = go?.text?.match(/(\d+ min en coche)/)?.[1];
+  const drive = go?.text?.match(/(\d+ min (?:en coche|andando))/)?.[1];
   if (go?.state === 'now') return { kind: 'go', tone: 'now', icon: wet ? 'umbrella' : 'car', text: `Sal ya · ${wet ? 'coge paraguas' : drive}` };
   if (go?.state === 'soon') {
     const at = go.text.match(/Sal a las (\d{1,2}:\d\d)/)?.[1];

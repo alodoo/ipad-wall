@@ -72,10 +72,29 @@ Para apuntar con la voz: [siri.md](siri.md).
 Con la URL del script también se pueden leer y tachar tus listas y manejar tu Spotify, otra razón para no
 compartirla.
 
+## Mapa, tráfico, andando y luces (Vistazo)
+
+Con el script puesto al día, «Sal en…» enseña el mapa de la ruta y el tráfico de ese momento (Google Maps, gratis), y si
+se llega andando en 10 minutos o menos, solo el rato andando. También puede llevar las **luces de casa**, si tienes Home
+Assistant. Mientras no lo esté, la pared funciona igual, sin mapa y sin tarjeta de luces.
+
+1. **Script nuevo**: pega [`pared-calendario.gs`](pared-calendario.gs) en *Pared calendario*, guarda, y **Implementar ›
+   Gestionar implementaciones** › lápiz › **Nueva versión** › **Implementar** (en las dos implementaciones, si hay dos).
+   Para verlo antes: elige `probarViaje` y **Ejecutar**.
+2. **Luces**: Home Assistant tiene que verse desde fuera por una dirección `https://`. En **Configuración del proyecto ›
+   Propiedades del script** añade:
+   - `HA_URL`: esa dirección, sin nada detrás.
+   - `HA_TOKEN`: una clave de Home Assistant (tu perfil › **Seguridad** › **Tokens de larga duración** › **Crear token**).
+   - `HA_LUCES` (si quieres elegir cuáles y con qué nombre, hasta 5): `light.salon=Salón, switch.lampara=Lámpara, …`
+
+   Ejecuta `probarLuces` para ver qué encuentra. En la pared salen en menos de media hora, o al recargarla.
+
+La dirección y la clave se quedan en tu script: ni la pared ni este repositorio las ven. El script solo enciende y apaga
+las luces de esa lista. Con la URL del script se pueden tocar: otra razón para no compartirla.
+
 ## Apuntar hablando (Vistazo, prueba)
 
-En el diseño de prueba **Vistazo** hay un botón **Apuntar**: redondo, al final de la frase de acción, o junto a
-la fecha cuando no hay frase. Lo tocas y dices lo que sea; la pared lo entiende con reglas (sin servicios de pago):
+En el diseño de prueba **Vistazo** hay un botón **Apuntar**: redondo, junto a la fecha (en el iPad). Lo tocas y dices lo que sea; la pared lo entiende con reglas (sin servicios de pago):
 
 - «recuérdame sacar la basura esta noche a las nueve» → un recordatorio en tu calendario principal, hoy a las 21:00,
   con aviso en el móvil a esa hora. Sale en la línea del día y, a esa hora, en la frase de acción.
@@ -132,8 +151,7 @@ Sale sola cada año y se quita en **Ajustes › Navidad**:
 - **Papá Noel en trineo** con tres renos cruza el cielo a las y cuarto y a las menos cuarto (en Nochebuena, cada
   10 minutos). Desde el 26 de diciembre pasan **los Reyes Magos en camello** siguiendo la estrella.
 - **Cuenta atrás** junto a la fecha («12 días para Nochebuena», «Campanadas en 20 min», «3 días para Reyes»…).
-  Tócala y pasa el trineo (o los Reyes) en ese momento. Si junto a la fecha no cabe, va debajo del próximo evento,
-  y si tampoco cabe no sale: nunca quita sitio a las tarjetas.
+  Tócala y pasa el trineo (o los Reyes) en ese momento. Si no cabe entera, se acorta («3 días»).
 - **Nieve suave** por la noche, **lucecitas** en el barco, una **estrella** a las 21:00 en la línea del día de
   Nochebuena y las **campanadas** en la de Nochevieja.
 - En Nochevieja la pantalla no se oscurece de 23:00 a 00:30, y a las 00:00 hay **fuegos artificiales** cinco minutos.

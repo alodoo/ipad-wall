@@ -22,7 +22,7 @@ test('leaveAt keeps a 5 minute margin', () => {
 
 test('tripFor only accepts the trip for this same event', () => {
   const e = ev('11:30');
-  assert.deepEqual(tripFor(e, { min: 24.6, km: 12.3, inicio: at('11:30').toISOString() }), { min: 25, km: 12.3 });
+  assert.deepEqual(tripFor(e, { min: 24.6, km: 12.3, inicio: at('11:30').toISOString() }), { min: 25, km: 12.3, mode: 'car', free: null, map: null });
   assert.equal(tripFor(e, { min: 25, inicio: at('12:00').toISOString() }), null);
   assert.equal(tripFor(e, { eventos: [] }), null);
 });

@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Pared">
   <meta name="theme-color" content="#0c1830">
-  <meta name="app-version" content="b7b10c2-mxtljiip">
+  <meta name="app-version" content="3b90f9d-mxxvcsw5">
   <script>
     // catches errors before and during start-up, and tells you on screen if the app could not start
     (function () {
@@ -45,9 +45,10 @@
     try { if (m && sizes.indexOf(m[1]) >= 0) localStorage.setItem('ipad-wall:tv-size', m[1]); t = localStorage.getItem('ipad-wall:tv-size') || t; } catch (e) {}
     if (sizes.indexOf(t) < 0) t = '140';
     window.__tvScale = t / 100;
-    document.write('<link rel="stylesheet" href="tv/app-' + t + '.css?v=b7b10c2-mxtljiip">');
+    document.write('<link rel="stylesheet" href="tv/app-' + t + '.css?v=3b90f9d-mxxvcsw5">');
   })();
   </script>
+  <link rel="stylesheet" href="css/board.css?v=3b90f9d-mxxvcsw5">
 </head>
 <body>
   <div class="bg" aria-hidden="true">
@@ -156,28 +157,10 @@
     </div>
   </div>
 
-  <!-- "Vistazo" (test, ?layout=v5): a light board that reads at a glance -->
-  <div class="v5" id="v5" hidden>
-    <header class="v5-head">
-      <div class="v5-time"><p class="v5-clock" id="v5Clock">--:--</p><p class="v5-date-row"><span class="v5-date" id="v5Date"></span><span class="v5-pills" id="v5Pills"></span><button class="v5-mic pill" id="v5Mic" type="button" aria-label="Apuntar algo hablando">Apuntar</button></p></div>
-      <section class="v5-next" id="v5Next" aria-label="Próximo"></section>
-      <div class="v5-now" id="v5Now"></div>
-    </header>
-    <div class="v5-actrow" id="v5ActRow" hidden>
-      <p class="v5-action" id="v5Action" hidden></p>
-    </div>
-    <div class="v5-hours" id="v5Hours" aria-label="El tiempo cada 2 horas"></div>
-    <div class="v5-day" id="v5Day" aria-label="El día. Toca para abrir Google Calendar"></div>
-    <div class="v5-strip">
-      <div class="v5-power" id="v5Power" aria-label="Precio de la luz" hidden></div>
-      <section class="v5-music" id="v5Music" aria-label="Spotify" hidden></section>
-    </div>
-    <div class="v5-cards" id="v5Cards">
-      <section class="v5-card" id="v5Agenda" aria-label="Agenda. Toca para abrir Google Calendar"></section>
-      <section class="v5-card v5-lists" id="v5Lists" aria-label="Compra y Pared" hidden></section>
-      <section class="v5-card" id="v5Sea" aria-label="Mar" hidden></section>
-      <section class="v5-card" id="v5Week" aria-label="Próximos días"></section>
-    </div>
+  <!-- "Vistazo", the wall on the TV and the iPad: one stage with only what matters now (js/board.js, js/boardlayout.js) -->
+  <div class="v5 dark board" id="v5" hidden>
+    <div class="stage" id="v5Stage"></div>
+    <button class="v5-mic quiet" id="v5Mic" type="button" aria-label="Apuntar algo hablando" hidden></button>
     <section class="v5-open" id="v5Detail" aria-live="polite" hidden>
       <div class="v5-open-body" id="v5DetailBody"></div>
       <button class="v5-open-x" type="button" data-act="dclose" aria-label="Cerrar"></button>
@@ -187,7 +170,7 @@
     <section class="v5-sheet" id="v5Sheet" aria-live="polite" hidden></section>
   </div>
 
-  <div class="dim" id="dim" aria-hidden="true"></div>
+  <div class="dim" id="dim" aria-hidden="true" style="opacity:0"></div>
 
   <div class="night" id="night" hidden>
     <canvas class="globe" id="globe" aria-hidden="true"></canvas>
@@ -369,6 +352,6 @@
     </form>
   </dialog>
 
-  <script src="tv/app.js?v=b7b10c2-mxtljiip"></script>
+  <script src="tv/app.js?v=3b90f9d-mxxvcsw5"></script>
 </body>
 </html>

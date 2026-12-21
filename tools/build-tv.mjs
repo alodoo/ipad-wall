@@ -3,6 +3,8 @@
 // The TV's browser is too old for the wall as it is (optional chaining, import maps, flex gap, clamp()…), so:
 // - JS: one bundle lowered to Chrome 69 by esbuild, after tools/tv/runtime.js (polyfills, gap, clamp)
 // - CSS: clamp()/min()/max() become variables the runtime works out; gap becomes --tvgap-r/-c; inset is spelled out
+// - css/board.css (Vistazo's stage, drawn 1920 wide) goes as it is: it only uses what that browser knows. The sizes below
+//   are for what opens over it: the cards with more detail, Ajustes
 // - tv/index.html is app.html with <base href="../">, so images, fonts and version.json resolve from the site root
 import { readFileSync, writeFileSync, mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -229,22 +231,6 @@ const result = await esbuild.build({
   legalComments: 'none',
   banner: { js: '/* built by tools/build-tv.mjs from js/ — do not edit */' },
   logLevel: 'warning',
-  plugins: [{
-    name: 'tv-sizes',
-    setup(b) {
-      // font sizes Vistazo sets from code, scaled like the CSS
-      const swaps = [['v5.js', 'for (let size = 30; size >= 24; size -= 2) {', 'for (let size = 30 * window.__tvScale; size >= 24 * window.__tvScale; size -= 2 * window.__tvScale) {']];
-      b.onLoad({ filter: /[\\/]js[\\/]v5\.js$/ }, (args) => {
-        let code = readFileSync(args.path, 'utf8');
-        for (const [file, from, to] of swaps) {
-          if (!args.path.endsWith(file)) continue;
-          if (!code.includes(from)) console.warn(`tv: ${file} no longer has "${from}": check its size for the TV`);
-          code = code.replace(from, to);
-        }
-        return { contents: code, loader: 'js' };
-      });
-    },
-  }],
 });
 if (result.errors.length) process.exit(1);
 
@@ -262,7 +248,8 @@ let tv = html
     window.__tvScale = t / 100;
     document.write('<link rel="stylesheet" href="tv/app-' + t + '.css?v=${version}">');
   })();
-  </script>`)
+  </script>
+  <link rel="stylesheet" href="css/board.css?v=${version}">`)
   .replace(/<script type="module" src="js\/app\.js[^"]*"><\/script>/, `<script src="tv/app.js?v=${version}"></script>`)
   .replace(/<link rel="preload"[^>]*>\n?/, '');
 if (tv.includes('type="module"') || tv.includes('importmap')) throw new Error('module script left in tv/index.html');
