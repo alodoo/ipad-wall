@@ -546,10 +546,14 @@ function luz(id, pon) {
   return { ok: true, luces: cuales, pon: pon };
 }
 
-// Para probar desde el editor (Ejecutar › probarLuces): qué luces ve y qué nombres tienen.
+// Para probar desde el editor (Ejecutar › probarLuces): las que salen en la pared, y todo lo que se podría elegir en HA_LUCES.
 function probarLuces() {
   CacheService.getScriptCache().remove('luces');
-  Logger.log(JSON.stringify(intenta(luces), null, 1));
+  const r = intenta(luces);
+  Logger.log('En la pared: ' + (r.error || r.luces.map((l) => l.nombre + (l.on ? ' (encendida)' : l.ok ? '' : ' (no responde)')).join(', ')));
+  if (r.error) return;
+  Logger.log('Se pueden elegir:\n' + casa('states').filter((x) => /^(light|switch)\./.test(x.entity_id))
+    .map((x) => x.entity_id + ' = ' + ((x.attributes && x.attributes.friendly_name) || '') + ' [' + x.state + ']').sort().join('\n'));
 }
 
 /* ---------- Spotify: permiso una vez, luego tokens de 1 hora para la pared ---------- */
