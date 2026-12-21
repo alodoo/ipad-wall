@@ -14,6 +14,7 @@ export function shortNames(list) {
   const short = list.map((l) => {
     let n = l.name;
     if (l.room) n = n.replace(new RegExp(`(^|\\s)(de(l| la)?\\s+)?${esc(l.room)}(?=\\s|$)`, 'i'), ' ').trim();
+    if (l.room && /^luz\s+\d+$/i.test(n)) return cap(n.replace(/^luz/i, l.room)); // "luz 1" in the bedroom: "Dormitorio 1"
     n = n.replace(/^(luz|luces)\s+(de\s+(la|los|las)\s+|del\s+|de\s+)?(?=\S{3})/i, '').trim();
     return !n || /^(luz|luces|light)$/i.test(n) ? cap(l.room ?? l.name) : cap(n); // "Luz cocina" in the kitchen: "Cocina"
   });

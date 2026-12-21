@@ -525,7 +525,7 @@ const PLANTILLA = `{% set ns = namespace(l=[]) %}
 {%- set ns.l = ns.l + [{'id': s.entity_id, 'nombre': s.name, 'estado': s.state, 'sala': area_name(s.entity_id), 'aparato': device_id(s.entity_id),
  'clase': s.attributes.get('device_class'), 'puede': s.attributes.get('supported_features', 0) | int(0), 'grupo': s.attributes.get('is_hue_group', false)}] -%}
 {%- endfor %}{{ ns.l | to_json }}`;
-const NO_SON = /\bdnd\b|no molestar|do not disturb|indicador|indicator|segment[o]? \d|pre-?release|beta|bloqueo|child lock/i; // ajustes de los aparatos, no aparatos
+const NO_SON = /\bdnd\b|\bautomation\b|automatizaci[oó]n|no molestar|do not disturb|indicador|indicator|segment[o]? \d|pre-?release|beta|bloqueo|child lock/i; // ajustes de los aparatos, no aparatos
 const LAMPARA = /\b(luz|luces|l[aá]mparas?|bombillas?|focos?|flexos?|leds?|guirnaldas?|navidad|[aá]rbol|apliques?|light|lamp)\b/i;
 
 function aparatosDeCasa() {
@@ -535,9 +535,9 @@ function aparatosDeCasa() {
     todo = casa('states').filter((x) => /^(light|switch|media_player)\./.test(x.entity_id)).map((x) => { const t = x.attributes || {}; return { id: x.entity_id, nombre: t.friendly_name, estado: x.state, clase: t.device_class, puede: t.supported_features || 0, grupo: t.is_hue_group }; });
   }
   const es = (x, tipo) => x.id.indexOf(tipo + '.') === 0;
-  const conLuz = {}; todo.forEach((x) => { if (x.aparato && (es(x, 'light') || es(x, 'media_player'))) conLuz[x.aparato] = true; });
-  return todo.filter((x) => {
-    if (x.grupo || NO_SON.test(x.nombre || '')) return false;
+  const reales = todo.filter((x) => !x.grupo && !NO_SON.test(x.nombre || '')); // Meross pone una luz «Dnd» a cada enchufe, y Hue sus automatizaciones como interruptores
+  const conLuz = {}; reales.forEach((x) => { if (x.aparato && !es(x, 'switch')) conLuz[x.aparato] = true; });
+  return reales.filter((x) => {
     if (es(x, 'media_player')) return x.clase === 'tv' && (x.puede & 128) > 0 && (x.puede & 256) > 0; // las que se dejan encender y apagar
     return es(x, 'light') || !(x.aparato && conLuz[x.aparato]); // el interruptor de algo que ya es una luz no se repite
   }).map((x) => ({

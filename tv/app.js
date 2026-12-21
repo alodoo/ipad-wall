@@ -6335,6 +6335,7 @@ void main() {
       var _a2;
       let n = l.name;
       if (l.room) n = n.replace(new RegExp(`(^|\\s)(de(l| la)?\\s+)?${esc4(l.room)}(?=\\s|$)`, "i"), " ").trim();
+      if (l.room && /^luz\s+\d+$/i.test(n)) return cap3(n.replace(/^luz/i, l.room));
       n = n.replace(/^(luz|luces)\s+(de\s+(la|los|las)\s+|del\s+|de\s+)?(?=\S{3})/i, "").trim();
       return !n || /^(luz|luces|light)$/i.test(n) ? cap3((_a2 = l.room) != null ? _a2 : l.name) : cap3(n);
     });

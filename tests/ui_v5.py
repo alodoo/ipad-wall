@@ -151,8 +151,8 @@ def main():
         ctx.close()
 
         # his house: two lights in the bedroom, four elsewhere, the TV and two plugs
-        ctx, pg, s, r = wall(at(21, 16, 20), close=False, script=dict(house=9, lit=(0, 3, 6)))
-        check('everything in the house by itself, with short names', not r['bad'] and {'Mesita*', 'Techo', 'Cocina', 'Salón*', 'Lámpara', 'Navidad', 'Tele*', 'Subwoofer', 'Radiador', 'Apagar'} == set(r['lights']), [r['lights'], r['bad']])
+        ctx, pg, s, r = wall(at(21, 16, 20), close=False, script=dict(house=9, lit=(0, 3, 5)))
+        check('everything in the house by itself, with short names', not r['bad'] and {'Navidad*', 'Dormitorio 1', 'Dormitorio 2', 'Lampara de pie*', 'Lámpara de la tele', 'Tele*', 'Subwoofer', 'Radiador', 'Cocina', 'Apagar'} == {' '.join(x.split()) for x in r['lights']}, [r['lights'], r['bad']])
         pg.click('[data-light="media_player.salon_tele"]')
         pg.wait_for_timeout(500)
         check('one touch switches the TV off', 'Tele' in pg.evaluate(LOOK)['lights'] and any('luz=media_player.salon_tele&pon=off' in q for q in s.log), s.log[-3:])
@@ -162,10 +162,10 @@ def main():
         rooms = pg.evaluate("[...document.querySelectorAll('#v5Detail .v5-home section')].map((e) => e.innerText.replace(/\\s+/g, ' ').trim())")
         pg.click('#v5Detail [data-light="switch.radiador"]')
         pg.wait_for_timeout(600)
-        check('the card opens room by room, and switches from there', [x.split(' ')[0] for x in rooms] == ['Habitación', 'Cocina', 'Salón'] and any('luz=switch.radiador&pon=on' in q for q in s.log), rooms)
+        check('the card opens room by room, and switches from there', [x.split(' ')[0] for x in rooms] == ['Balcón', 'Dormitorio', 'Salón', 'Cocina'] and any('luz=switch.radiador&pon=on' in q for q in s.log), rooms)
         ctx.close()
-        tv = wall(at(22, 22, 15), 'tv', shot='house', script=dict(house=9, lit=(0, 3, 6)))
-        check('on the TV itself, the TV is not one of them', not tv['bad'] and 'Tele*' not in tv['lights'] and 'Buenas noches' in tv['lights'], tv['lights'])
+        tv = wall(at(22, 22, 15), 'tv', shot='house', script=dict(house=9, lit=(0, 3, 5)))
+        check('on the TV itself, the TV is not one of them', not tv['bad'] and 'Tele*' not in tv['lights'] and {'Buenas noches', 'A dormir'} & set(tv['lights']), tv['lights'])
 
         # ---------- "Apuntar": spoken, understood, kept, undone; or typed ----------
         hear = lambda words: '''window.SpeechRecognition = class { start() { setTimeout(() => { const r = [{ 0: { transcript: %s }, isFinal: true, length: 1 }];

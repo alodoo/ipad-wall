@@ -139,6 +139,7 @@ test('lights: what the script says, and the key that changes', () => {
 test('names: short, and never two the same', () => {
   const n = (...l) => shortNames(l.map(([name, room]) => ({ name, room: room ?? null }))).map((x) => x.name);
   assert.deepEqual(n(['Luz cocina', 'Cocina'], ['Techo habitación', 'Habitación'], ['Luces de navidad', 'Salón'], ['Tele', 'Salón'], ['mesita']), ['Cocina', 'Techo', 'Navidad', 'Tele', 'Mesita']);
+  assert.deepEqual(n(['luz 1', 'Dormitorio'], ['luz 2', 'Dormitorio'], ['Lámpara de la tele', 'Salón'], ['Luces de navidad', 'Balcón']), ['Dormitorio 1', 'Dormitorio 2', 'Lámpara de la tele', 'Navidad']);
   assert.deepEqual(n(['Lámpara salón', 'Salón'], ['Lámpara habitación', 'Habitación']), ['Lámpara salón', 'Lámpara habitación']);
   assert.deepEqual(n(['Luz', null], ['Luz del pasillo', null]), ['Luz', 'Pasillo']);
 });

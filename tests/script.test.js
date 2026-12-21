@@ -58,8 +58,8 @@ test('if the map cannot be drawn in blue, it is drawn as it comes; if not at all
 
 const PROPS = { HA_URL: 'https://casa.example/', HA_TOKEN: 'secreta' };
 const T = (id, nombre, more = {}) => ({ id, nombre, estado: 'off', sala: null, aparato: id, clase: null, puede: 0, grupo: false, ...more });
-const HOUSE = [T('light.techo', 'Techo', { sala: 'Habitación', estado: 'on' }), T('light.salon', 'Luz salón', { sala: 'Salón' }), T('light.grupo', 'Habitación', { grupo: true }), T('light.salon_dnd', 'Enchufe DND'),
-  T('switch.navidad', 'Luces de navidad', { sala: 'Salón', clase: 'outlet' }), T('switch.subwoofer', 'Subwoofer', { sala: 'Salón', estado: 'unavailable' }), T('switch.techo_extra', 'Techo automático', { aparato: 'light.techo' }),
+const HOUSE = [T('light.techo', 'Techo', { sala: 'Habitación', estado: 'on' }), T('light.salon', 'Luz salón', { sala: 'Salón' }), T('light.grupo', 'Habitación', { grupo: true }), T('light.navidad_dnd', 'Luces de navidad Dnd', { aparato: 'enchufe-navidad' }), T('switch.hue_bridge_automation_despertar', 'Hue Bridge Automation: Despertar 1', { sala: 'Habitación' }),
+  T('switch.navidad', 'Luces de navidad', { sala: 'Salón', clase: 'outlet', aparato: 'enchufe-navidad' }), T('switch.subwoofer', 'Subwoofer', { sala: 'Salón', estado: 'unavailable' }), T('switch.techo_extra', 'Techo automático', { aparato: 'light.techo' }),
   T('media_player.salon_tele', 'Tele', { sala: 'Salón', clase: 'tv', puede: 128 | 256 | 512, estado: 'playing' }), T('media_player.google_home', 'Altavoz', { clase: 'speaker', puede: 128 | 256 })];
 const house = (url, o) => (url.endsWith('/api/template') ? [200, HOUSE] : url.endsWith('/api/states') ? [200, HOUSE.map((x) => ({ entity_id: x.id, state: x.estado, attributes: { friendly_name: x.nombre, device_class: x.clase, supported_features: x.puede, is_hue_group: x.grupo } }))] : [200, []]);
 const plain = (x) => JSON.parse(JSON.stringify(x));

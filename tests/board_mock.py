@@ -47,9 +47,9 @@ def week():
 
 COMPRA = ['Leche', 'Pan', 'Tomates', 'Café', 'Huevos', 'Aceite', 'Yogures', 'Detergente', 'Pilas', 'Arroz', 'Plátanos']
 NOTAS = ['Llamar al fontanero', 'Regalo de Reyes', 'Renovar el seguro del barco', 'Cambiar la bombona']
-# what he has: two lights in the bedroom, four in the rest of the house, the TV, and two plugs (id, name, room, kind)
-HOUSE = [('light.mesita', 'Mesita', 'Habitación', 'luz'), ('light.techo', 'Techo habitación', 'Habitación', 'luz'), ('light.cocina', 'Luz cocina', 'Cocina', 'luz'), ('light.salon', 'Luz salón', 'Salón', 'luz'),
-         ('switch.lampara', 'Lámpara', 'Salón', 'luz'), ('switch.navidad', 'Luces de navidad', 'Salón', 'luz'), ('media_player.salon_tele', 'Tele', 'Salón', 'tele'), ('switch.subwoofer', 'Subwoofer', 'Salón', 'enchufe'), ('switch.radiador', 'Radiador', 'Habitación', 'enchufe')]
+# as his house is (22 Dec 2026), and two more plugs (id, name, room, kind)
+HOUSE = [('switch.navidad', 'Luces de navidad', 'Balcón', 'luz'), ('light.dormitorio_1', 'luz 1', 'Dormitorio', 'luz'), ('light.dormitorio_2', 'luz 2', 'Dormitorio', 'luz'), ('switch.pie', 'Lampara de pie', 'Salón', 'luz'),
+         ('switch.lampara_tele', 'Lámpara de la tele', 'Salón', 'luz'), ('media_player.salon_tele', 'Tele', 'Salón', 'tele'), ('switch.subwoofer', 'Subwoofer', 'Salón', 'enchufe'), ('switch.radiador', 'Radiador', 'Dormitorio', 'enchufe'), ('light.cocina', 'Luz cocina', 'Cocina', 'luz')]
 LIGHTS = [('light.salon', 'Salón'), ('light.lampara', 'Lámpara'), ('light.cocina', 'Cocina'), ('light.comedor', 'Comedor'), ('light.dormitorio', 'Dormitorio')]
 
 
