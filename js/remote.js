@@ -44,6 +44,7 @@ export function createRemote({ root, scope, board, back, touched, exit }) {
   let home = null; // the board's place while a card is open
   let was = null; // the part in use when last looked at
   let seen = 0, timer = 0, came = null; // came: { name, dir }, to go straight back
+  const drawn = {}; // the ring's place as last written
   let changed = 0; // when the last card opened or closed
 
   /** Everything that can be pressed now: [{ el, rect }]. A card that holds other places is pressed by its title. */
@@ -77,14 +78,17 @@ export function createRemote({ root, scope, board, back, touched, exit }) {
 
   function show(p) {
     at = p ?? null;
-    if (!p) { ring.classList.remove('on'); return; }
+    if (!p) { if (ring.classList.contains('on')) ring.classList.remove('on'); return; }
     const r = p.rect, rr = root.getBoundingClientRect(), row = p.el.matches('.ev, li') || p.box.tagName === 'H4', pad = row ? 14 : 7, up = p.box.tagName === 'H4' ? 4 : row ? 0 : 7; // rows are close together
     const round = parseFloat(getComputedStyle(p.box).borderTopLeftRadius) || 0, w = r.right - r.left, h = r.bottom - r.top;
     if (!ring.isConnected) root.append(ring);
-    ring.style.width = `${Math.round(w + pad * 2)}px`; ring.style.height = `${Math.round(h + up * 2)}px`;
-    ring.style.borderRadius = `${Math.round(Math.min(round ? round + pad : 18, (Math.min(w, h) + up * 2) / 2))}px`;
-    ring.style.transform = `translate(${Math.round(r.left - rr.left - pad)}px, ${Math.round(r.top - rr.top - up)}px)`;
-    ring.classList.add('on');
+    // only what changes: it looks again five times a second, and on the TV each change to the page costs work
+    for (const [k, v] of Object.entries({
+      width: `${Math.round(w + pad * 2)}px`, height: `${Math.round(h + up * 2)}px`,
+      borderRadius: `${Math.round(Math.min(round ? round + pad : 18, (Math.min(w, h) + up * 2) / 2))}px`,
+      transform: `translate(${Math.round(r.left - rr.left - pad)}px, ${Math.round(r.top - rr.top - up)}px)`,
+    })) if (drawn[k] !== v) { ring.style[k] = v; drawn[k] = v; }
+    if (!ring.classList.contains('on')) ring.classList.add('on');
   }
 
   const awake = () => Date.now() - seen < HIDE_AFTER;

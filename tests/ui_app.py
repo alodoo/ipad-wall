@@ -19,6 +19,26 @@ STATE = """() => { const d = document.getElementById('v5Detail'), g = document.q
     const t = e && (e.closest('[data-act],[data-light],li,[data-open],button') || e); what = t && [t.dataset.open, t.dataset.light, t.dataset.act, t.dataset.id].filter(Boolean)[0]; }
   return { ring: on, on: what, open: d.hidden || d.classList.contains('closing') ? null : d.querySelector('.v5-open-body').className.replace(/.*is-/, ''), moved: document.scrollingElement.scrollLeft + document.body.scrollLeft + document.getElementById('v5').scrollLeft }; }"""
 
+# The 2020 TV hands back a size with decimals not quite as it was written (seen on 22 Dec 2026: the spacing was added again and again, and the
+# text of an opened card slid to the right). The same, for every size:
+TV_SIZES = """() => { const set = CSSStyleDeclaration.prototype.setProperty; CSSStyleDeclaration.prototype.setProperty = function (p, v, i) {
+  const m = /^(-?\\d+(?:\\.\\d+)?)px$/.exec(v); return set.call(this, p, m ? (+m[1] + 0.0004) + 'px' : v, i || ''); }; }"""
+# How far anything in the opened card moves, frame by frame, with everything drawn again half way (as each new minute does)
+STILL = """(async (ms) => {
+  const look = () => { const d = document.getElementById('v5Detail'); return d.hidden ? null : [...d.querySelectorAll('*')].filter((e) => !e.closest('svg') && !/timer/.test(e.id + e.className)).map((e) => { const r = e.getBoundingClientRect(); return [e.tagName + '.' + e.className, r.left, r.top, r.width, r.height]; }); };
+  const a = look(); if (!a) return { worst: -1, who: 'closed' };
+  let worst = 0, who = '', frames = 0, bad = 0, drawn = false; const t0 = performance.now();
+  while (performance.now() - t0 < ms) {
+    await new Promise((r) => requestAnimationFrame(r)); frames++;
+    if (!drawn && performance.now() - t0 > ms / 2) { drawn = true; dispatchEvent(new Event('resize')); } // what a new minute does: everything drawn again
+    const b = look(); if (!b) break; let here = 0;
+    if (b.length !== a.length) { worst = Math.max(worst, 999); who = a.length + ' things, now ' + b.length; bad++; continue; }
+    a.forEach((x, j) => { for (let q = 1; q < 5; q++) { const m = Math.abs(x[q] - b[j][q]); here = Math.max(here, m); if (m > worst) { worst = m; who = x.join() + ' -> ' + b[j].join(); } } });
+    if (here > 1) bad++;
+  }
+  return { worst: Math.round(worst), who, frames, bad };
+})"""
+
 
 def check(name, ok, got=''):
     print(('ok   ' if ok else 'FAIL ') + name + ('' if ok else f'   {got}'))
@@ -86,6 +106,28 @@ def main():
         check('if the wall goes quiet, the app opens it again', p.evaluate("document.getElementById('wall').src") != src)
         p.wait_for_function("document.getElementById('cover').className === 'off'", timeout=20000)
         check('and it is back', p.frames[-1].evaluate("!!document.querySelector('.stage')"))
+        ctx.close()
+
+        # an opened card stays still
+        ctx, p, script = open_wall(b, base, at(22, 10, 20), page='tv', app=page, errors=errors)
+        p.wait_for_function("document.getElementById('cover').className === 'off'", timeout=20000)
+        wall = p.frames[-1]
+        wall.wait_for_selector('[data-card="agenda"] .ev', timeout=15000)
+        wall.evaluate(TV_SIZES)
+        p.wait_for_timeout(4500)
+        for kind in ('event', 'agenda', 'power', 'week', 'hours', 'lists', 'home', 'sea'):
+            p.keyboard.press('ArrowDown')
+            if not wall.evaluate(f"(() => {{ const e = document.querySelector('#v5Stage [data-open=\"{kind}\"]'); if (e) e.click(); return !!e; }})()"):
+                check(f'{kind}: on the board', False)
+                continue
+            p.wait_for_timeout(900)
+            m = wall.evaluate(f'({STILL})(3000)')
+            check(f'{kind}: nothing moves while it is open', m['frames'] > 30 and m['worst'] <= 1, m)
+            keys_closed = 0
+            while not wall.evaluate("document.getElementById('v5Detail').hidden") and keys_closed < 4:
+                p.keyboard.press('Escape')
+                p.wait_for_timeout(500)
+                keys_closed += 1
         ctx.close()
 
         # no network at start

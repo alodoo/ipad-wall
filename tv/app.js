@@ -123,12 +123,13 @@
     return v === "initial" || v === "0" || v === "0px" ? "" : v;
   };
   function apply(el, want) {
-    const mine = owned.get(el) || { set: {}, base: {} };
+    const mine = owned.get(el) || { set: {}, base: {}, val: {} };
     for (const p of Object.keys(mine.set)) {
       if (!want[p]) {
         if (el.style[p] === mine.set[p] || pulled.has(el)) el.style.removeProperty(KEBAB[p]);
         delete mine.set[p];
         delete mine.base[p];
+        delete mine.val[p];
       }
     }
     if (AUTO && el.matches(AUTO)) want = {};
@@ -138,11 +139,13 @@
       if (mine.set[p] !== void 0 && el.style[p] !== mine.set[p] && !pulled.has(el)) {
         delete mine.set[p];
         delete mine.base[p];
+        delete mine.val[p];
       }
       if (mine.base[p] === void 0) mine.base[p] = parseFloat(getComputedStyle(el)[p]) || 0;
       const val = px(mine.base[p] + g);
-      if (el.style[p] !== val) el.style.setProperty(KEBAB[p], val, "important");
-      mine.set[p] = val;
+      if (mine.val[p] !== val || el.style[p] !== mine.set[p]) el.style.setProperty(KEBAB[p], val, "important");
+      mine.val[p] = val;
+      mine.set[p] = el.style[p];
     }
     if (Object.keys(mine.set).length) owned.set(el, mine);
     else owned.delete(el);
@@ -274,8 +277,10 @@
     pulled.set(el, true);
     const m = owned.get(el);
     if (m) {
-      if (m.set.marginLeft !== void 0) m.set.marginLeft = px(left);
-      if (m.set.marginTop !== void 0) m.set.marginTop = px(top);
+      for (const p of ["marginLeft", "marginTop"]) if (m.set[p] !== void 0) {
+        m.set[p] = el.style[p];
+        m.val[p] = px(p === "marginLeft" ? left : top);
+      }
     }
   }
   var gapTimer = 0;
@@ -285,7 +290,7 @@
   var gapRuns = 0;
   function outside(records) {
     const stage = document.getElementById("v5Stage");
-    return records.some((r2) => !stage || !stage.contains(r2.target));
+    return records.some((r2) => (!stage || !stage.contains(r2.target)) && !(r2.target.classList && r2.target.classList.contains("v5-ring")));
   }
   var mo = new MutationObserver((records) => {
     if (outside(records)) scheduleGaps();
@@ -6435,6 +6440,7 @@ void main() {
     let home = null;
     let was = null;
     let seen = 0, timer = 0, came = null;
+    const drawn = {};
     let changed2 = 0;
     function places() {
       const s = scope(), all = [...s.querySelectorAll(s === board2 ? ON_BOARD : IN_CARD)].filter((el) => {
@@ -6467,17 +6473,22 @@ void main() {
     function show(p) {
       at = p != null ? p : null;
       if (!p) {
-        ring.classList.remove("on");
+        if (ring.classList.contains("on")) ring.classList.remove("on");
         return;
       }
       const r2 = p.rect, rr = root.getBoundingClientRect(), row = p.el.matches(".ev, li") || p.box.tagName === "H4", pad7 = row ? 14 : 7, up = p.box.tagName === "H4" ? 4 : row ? 0 : 7;
       const round = parseFloat(getComputedStyle(p.box).borderTopLeftRadius) || 0, w = r2.right - r2.left, h = r2.bottom - r2.top;
       if (!ring.isConnected) root.append(ring);
-      ring.style.width = `${Math.round(w + pad7 * 2)}px`;
-      ring.style.height = `${Math.round(h + up * 2)}px`;
-      ring.style.borderRadius = `${Math.round(Math.min(round ? round + pad7 : 18, (Math.min(w, h) + up * 2) / 2))}px`;
-      ring.style.transform = `translate(${Math.round(r2.left - rr.left - pad7)}px, ${Math.round(r2.top - rr.top - up)}px)`;
-      ring.classList.add("on");
+      for (const [k, v] of Object.entries({
+        width: `${Math.round(w + pad7 * 2)}px`,
+        height: `${Math.round(h + up * 2)}px`,
+        borderRadius: `${Math.round(Math.min(round ? round + pad7 : 18, (Math.min(w, h) + up * 2) / 2))}px`,
+        transform: `translate(${Math.round(r2.left - rr.left - pad7)}px, ${Math.round(r2.top - rr.top - up)}px)`
+      })) if (drawn[k] !== v) {
+        ring.style[k] = v;
+        drawn[k] = v;
+      }
+      if (!ring.classList.contains("on")) ring.classList.add("on");
     }
     const awake = () => Date.now() - seen < HIDE_AFTER;
     function follow() {
@@ -6951,8 +6962,10 @@ void main() {
       body.style.height = "auto";
       const h = el.offsetHeight;
       el.hidden = hid;
-      el.style.cssText = css;
+      el.style.cssText = `${css};transition:none`;
       body.style.height = "";
+      void el.offsetWidth;
+      el.style.cssText = css;
       return { ...z, height: Math.min(z.height, Math.max(h + 14 * u, 230 * u)) };
     };
     const box = (r2) => `left:${r2.left}px;top:${r2.top}px;width:${r2.width}px;height:${r2.height}px`;
@@ -7021,6 +7034,7 @@ void main() {
       })[detail.kind]) == null ? void 0 : _b2.call(_a3)) != null ? _c : "";
       body.innerHTML = html;
       body.className = `v5-open-body is-${detail.kind}`;
+      if (TV) void body.offsetHeight;
     }
     function eventDetail(t) {
       var _a3, _b2;

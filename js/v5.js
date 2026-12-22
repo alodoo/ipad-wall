@@ -272,7 +272,9 @@ export function createV5(ctx) {
     const css = el.style.cssText, hid = el.hidden;
     el.hidden = false; el.style.cssText = `left:0;top:0;width:${z.width}px;height:auto;visibility:hidden;transition:none`; body.style.height = 'auto';
     const h = el.offsetHeight;
-    el.hidden = hid; el.style.cssText = css; body.style.height = '';
+    // back in its place at once: with a card open, the measuring place must not become the start of a slide
+    el.hidden = hid; el.style.cssText = `${css};transition:none`; body.style.height = '';
+    void el.offsetWidth; el.style.cssText = css;
     return { ...z, height: Math.min(z.height, Math.max(h + 14 * u, 230 * u)) };
   };
   const box = (r) => `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
@@ -335,6 +337,7 @@ export function createV5(ctx) {
     }[detail.kind]?.() ?? '';
     body.innerHTML = html;
     body.className = `v5-open-body is-${detail.kind}`;
+    if (TV) void body.offsetHeight; // the TV lays its spacing out when something is measured: now, before this is seen
   }
 
   /* an event: everything we know about it */

@@ -54,7 +54,7 @@ addEventListener('resize', setMath);
 /* ---------- flex gap ---------- */
 // Margins stand in for the gap: the gap goes on top of whatever margin the wall's CSS gives an item (read the first
 // time this script meets it), and items with an auto margin (it soaks up the free space anyway) are left alone.
-const owned = new Map(); // item -> { set: { marginLeft: '10px', … }, base: { marginLeft: 0, … } }
+const owned = new Map(); // item -> { val: { marginLeft: '10px', … } as written, set: { … } as the TV reads it back, base: { marginLeft: 0, … } }
 const KEBAB = { marginLeft: 'margin-left', marginRight: 'margin-right', marginTop: 'margin-top', marginBottom: 'margin-bottom' };
 const AUTO = AUTO_MARGINS.filter((sel) => { try { document.querySelector(sel); return true; } catch (e) { return false; } }).join(',');
 function toPx(text, el) {
@@ -78,11 +78,11 @@ const px = (n) => `${Math.round(n * 100) / 100}px`;
 const gapValue = (cs, name) => { const v = cs.getPropertyValue(name).trim(); return v === 'initial' || v === '0' || v === '0px' ? '' : v; };
 /** Give an item the gaps in `want` ({ marginLeft: gap, … }) on top of its own margins; take back the rest. */
 function apply(el, want) {
-  const mine = owned.get(el) || { set: {}, base: {} };
+  const mine = owned.get(el) || { set: {}, base: {}, val: {} };
   for (const p of Object.keys(mine.set)) {
     if (!want[p]) {
       if (el.style[p] === mine.set[p] || pulled.has(el)) el.style.removeProperty(KEBAB[p]);
-      delete mine.set[p]; delete mine.base[p];
+      delete mine.set[p]; delete mine.base[p]; delete mine.val[p];
     }
   }
   if (AUTO && el.matches(AUTO)) want = {};
@@ -90,11 +90,12 @@ function apply(el, want) {
     const g = want[p];
     if (!g) continue;
     // the wall set this margin itself since: read it again (a wrapping row this script pulls back is not that)
-    if (mine.set[p] !== undefined && el.style[p] !== mine.set[p] && !pulled.has(el)) { delete mine.set[p]; delete mine.base[p]; }
+    if (mine.set[p] !== undefined && el.style[p] !== mine.set[p] && !pulled.has(el)) { delete mine.set[p]; delete mine.base[p]; delete mine.val[p]; }
     if (mine.base[p] === undefined) mine.base[p] = parseFloat(getComputedStyle(el)[p]) || 0;
     const val = px(mine.base[p] + g);
-    if (el.style[p] !== val) el.style.setProperty(KEBAB[p], val, 'important'); // beats the wall's !important too
-    mine.set[p] = val;
+    if (mine.val[p] !== val || el.style[p] !== mine.set[p]) el.style.setProperty(KEBAB[p], val, 'important'); // beats the wall's !important too
+    mine.val[p] = val;
+    mine.set[p] = el.style[p]; // as the TV hands it back: with decimals it is not quite what was written, and must not pass for a change of the wall's
   }
   if (Object.keys(mine.set).length) owned.set(el, mine); else owned.delete(el);
 }
@@ -199,13 +200,13 @@ function pullBack(el, cg, rg) {
   el.style.setProperty('margin-top', px(top), 'important');
   pulled.set(el, true);
   const m = owned.get(el); // keep the item record in step with what is on the element now
-  if (m) { if (m.set.marginLeft !== undefined) m.set.marginLeft = px(left); if (m.set.marginTop !== undefined) m.set.marginTop = px(top); }
+  if (m) for (const p of ['marginLeft', 'marginTop']) if (m.set[p] !== undefined) { m.set[p] = el.style[p]; m.val[p] = px(p === 'marginLeft' ? left : top); }
 }
 let gapTimer = 0, dirty = false, inLayout = false, started = false, gapRuns = 0;
-/** Did anything change outside Vistazo's stage? */
+/** Did anything change outside Vistazo's stage? (The remote's ring has no gaps either, and moves with every key.) */
 function outside(records) {
   const stage = document.getElementById('v5Stage');
-  return records.some((r) => !stage || !stage.contains(r.target));
+  return records.some((r) => (!stage || !stage.contains(r.target)) && !(r.target.classList && r.target.classList.contains('v5-ring')));
 }
 const mo = new MutationObserver((records) => { if (outside(records)) scheduleGaps(); });
 function runGaps() {
