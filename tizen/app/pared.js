@@ -64,7 +64,7 @@
       say({ wall: 'app', calendarUrl: mine.calendarUrl || '' });
       focus();
     }
-    if (what === 'ready') { ready = true; offline = false; cover.className = 'off'; focus(); }
+    if (what === 'ready' || (what === 'alive' && !ready)) { ready = true; offline = false; cover.className = 'off'; focus(); }
     if (what === 'exit') leave();
   });
 
