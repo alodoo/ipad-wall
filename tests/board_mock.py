@@ -172,8 +172,8 @@ def prices(when):
     return {'included': [{'type': 'PVPC', 'attributes': {'values': vals}}]}
 
 
-def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None):
-    """page: 'ipad' (app.html) or 'tv' (the built TV page)."""
+def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None, app=None):
+    """page: 'ipad' (app.html) or 'tv' (the built TV page). app: the address of the TV's app, which shows that page in a frame."""
     script = script or Script(when)
     viewport = viewport or ((1920, 1080) if page == 'tv' else (1080, 810))
     ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=scale, timezone_id='Europe/Madrid', locale='es-ES', has_touch=page != 'tv')
@@ -181,9 +181,10 @@ def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weat
     if errors is not None:
         p.on('console', lambda m: m.type == 'error' and errors.append(f'{when:%d %H:%M} {page}: {m.text}'))
         p.on('pageerror', lambda e: errors.append(f'{when:%d %H:%M} {page}: {e}'))
-    p.clock.set_fixed_time(when)
+    p.clock.install(time=when) if app else p.clock.set_fixed_time(when)
     conf = {'calendarUrl': CAL_URL, 'night': {'on': False, 'from': '00:30', 'to': '07:30'}, **({'cards': cards} if cards else {})}
-    p.add_init_script(f"localStorage.setItem('ipad-wall:settings', {json.dumps(json.dumps(conf))});{init}")
+    if not app:  # there the calendar comes from the app
+        p.add_init_script(f"localStorage.setItem('ipad-wall:settings', {json.dumps(json.dumps(conf))});{init}")
     mock_routes(p, when)
     fc = weather or sky(when)
     p.route('https://api.open-meteo.com/**', lambda r: r.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps((winds or ui.wind_mock(when)) if 'wind_gusts_10m' in r.request.url else fc)))
@@ -196,6 +197,9 @@ def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weat
         p.route('https://i.scdn.co/**', lambda r: r.fulfill(status=200, content_type='image/png', body=art))
     else:
         p.route('https://api.spotify.com/**', lambda r: r.fulfill(status=204, body='', headers=CORS))
+    if app:
+        p.goto(app)
+        return ctx, p, script
     p.goto(base + ('tv/index.html' if page == 'tv' else 'app.html?layout=v5'))
     p.wait_for_function("document.querySelector('.stage .w-temp')")
     p.wait_for_timeout(wait)

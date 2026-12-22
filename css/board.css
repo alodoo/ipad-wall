@@ -163,3 +163,11 @@ body.is-v5 .v5.board { display: block; padding: 0; background: #0b1322;
 body.is-v5 .board .v5-wd { justify-content: space-evenly; }
 .v5-mic.quiet { position: absolute; z-index: 2; width: 48px; height: 48px; border-radius: 50%; background: rgba(23, 33, 57, 0.82); color: #fff; }
 .v5-mic.quiet svg { width: 25px; height: 25px; }
+
+/* the TV's remote (tizen/): a ring round the place the arrows are on */
+.v5-ring { position: absolute; left: 0; top: 0; z-index: 10; box-sizing: border-box; pointer-events: none; opacity: 0; border: 5px solid #fff; box-shadow: 0 0 0 3px rgba(8, 13, 28, 0.55), inset 0 0 0 2px rgba(8, 13, 28, 0.35);
+  transition: transform 0.16s ease-out, opacity 0.16s; will-change: transform; }
+.v5-ring.on { opacity: 1; }
+.v5-ring.hit { animation: v5-hit 0.28s; }
+@keyframes v5-hit { 0% { border-color: #ffd98a; } 100% { border-color: #fff; } }
+.tv-app #tvHud { display: none; }

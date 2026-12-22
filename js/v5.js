@@ -18,6 +18,7 @@ import { board } from './board.js';
 import { Stage } from './boardlayout.js';
 import { createLights } from './lights.js';
 import { switchKey, houseIcon } from './boarddraw.js';
+import { createRemote } from './remote.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -494,7 +495,7 @@ export function createV5(ctx) {
   /* the agenda: the next 7 days */
   function agendaDetail(t) {
     const days = agendaDays(state.agenda.events ?? [], t, 7);
-    const tools = `<button type="button" class="v5-btn small" data-act="gcal">${ti('external-link')}<span>Google Calendar</span></button>`;
+    const tools = TV ? '' : `<button type="button" class="v5-btn small" data-act="gcal">${ti('external-link')}<span>Google Calendar</span></button>`;
     if (!days.length) return dhead(ti('calendar-event'), 'Agenda', 'Nada en los próximos 7 días.', tools);
     const groups = days.map((g) => `<section class="v5-ag-day"><h4>${esc(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
         <span class="v5-ag-time">${e.allDay ? 'todo' : fmtTime(e.start)}</span><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i>
@@ -505,7 +506,7 @@ export function createV5(ctx) {
   /* the lists, whole, to tick off */
   function listsDetail() {
     const data = v2?.listData?.();
-    const tools = `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti('microphone')}<span>Apuntar</span></button>`;
+    const tools = TV ? '' : `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti('microphone')}<span>Apuntar</span></button>`;
     if (!data) return dhead(ti('shopping-cart'), 'Listas', 'Las listas salen con el script de Google conectado.');
     const col = (key, name, items) => `<section class="v5-ls"><h4>${name}${items.length ? ` · ${items.length}` : ''}</h4>
       ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc(i.id)}"><i></i><span>${esc(i.title)}</span></li>`).join('')}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
@@ -740,5 +741,20 @@ export function createV5(ctx) {
   lights.refresh();
   render();
 
-  return { render, draw };
+  /** The TV's remote, in the TV's own app (tvapp.js asks for it). */
+  const remote = ({ exit }) => createRemote({
+    root, exit,
+    board: $('v5Stage'),
+    scope: () => (!$('v5Sheet').hidden ? $('v5Sheet') : !$('v5Detail').hidden && !detail.closing ? $('v5Detail').querySelector('.v5-ev-menu') ?? $('v5Detail') : $('v5Stage')),
+    touched: () => { if (!$('v5Detail').hidden && !detail.closing) restartTimer(); },
+    back: () => {
+      if (!$('v5Sheet').hidden) { if (!sheet.busy) closeSheet(); return true; }
+      if ($('v5Detail').hidden || detail.closing) return false;
+      if (detail.edit?.mode === 'busy') return true;
+      if (['menu', 'edit', 'delete'].includes(detail.edit?.mode)) setEdit(null); else closeDetail();
+      return true;
+    },
+  });
+
+  return { render, draw, remote };
 }

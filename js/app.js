@@ -22,6 +22,7 @@ import { createV5 } from './v5.js';
 import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } from './agenda.js';
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 import { xmasOn, staysAwake, XMAS_KEY } from './xmas.js';
+import { connectTvApp } from './tvapp.js';
 import { STATION_EVERY, nearStation, fetchStation, loadCachedStation, withStation } from './station.js';
 
 const $ = (id) => document.getElementById(id);
@@ -1165,6 +1166,12 @@ function start() {
     () => v2?.start()]) safe(step);
   window.wallStarted = true;
   markReadyWhenShown();
+  // the TV's own app around this page (tizen/): the remote, and the calendar address it brings
+  if (window.__tvScale && v3?.remote) safe(() => connectTvApp({
+    settings: state.settings, remote: v3.remote,
+    save: () => { saveSettings(state.settings); return loadSettings().calendarUrl === state.settings.calendarUrl; },
+    again: () => { safe(refreshAgenda); safe(() => v2?.refreshTasks?.()); v3.render(); },
+  }));
 }
 
 /** Run a step; log and carry on if it fails (sync or async). */

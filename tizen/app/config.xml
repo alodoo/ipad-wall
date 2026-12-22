@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets" id="https://alodoo.github.io/ipad-wall/tv/" version="1.0.0" viewmodes="maximized">
+    <!-- No <tizen:allow-navigation> and no content security policy on purpose: either one swaps the TV's rules for others that can leave the screen black. -->
+    <access origin="*" subdomains="true"></access>
+    <tizen:application id="ParedCasa1.Pared" package="ParedCasa1" required_version="4.0"/>
+    <author>alodoo</author>
+    <content src="index.html"/>
+    <description>La pared de casa, a pantalla completa.</description>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <icon src="icon.png"/>
+    <name>Pared</name>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable" encryption="disable" install-location="auto" hwkey-event="enable"/>
+</widget>

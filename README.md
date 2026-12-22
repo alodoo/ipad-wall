@@ -35,11 +35,23 @@ y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajust
 - Pruebas: `tests/board.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
 - El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 
-**En la tele** (prueba, desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo
+**En el navegador de la tele** (desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo
 2020, su motor es un Chrome 69). Se abre en `…/tv/`. Se genera desde el mismo código con `npm install` y
 `npm run tv` (no edites `tv/` a mano; vuelve a generarlo antes de cada push si cambias la pared). Abajo a la
 derecha sale una línea de prueba con lo que tarda en arrancar, la fluidez (fps) y los errores. Todo va más grande
 que en el iPad (×1,4 en lo que se abre; el tablero se dibuja a 1920 de ancho); con `?t=130`, `?t=140` o `?t=150` en la dirección se elige otro tamaño y la tele lo recuerda.
+
+**App de la tele** (desde el 22 de diciembre de 2026, carpeta `tizen/`): una app pequeña para teles Samsung que enseña esa
+misma página `…/tv/` a pantalla completa, sin la barra del navegador, y le pasa las teclas del mando. Se instala una vez; los
+cambios de la pared llegan solos con cada subida. Samsung dibuja las apps a 1920×1080 en todas sus teles (también en las 4K).
+
+- Mando: las flechas mueven un marco blanco de tarjeta en tarjeta, OK es un toque, Atrás cierra lo abierto (y dos veces seguidas, la app).
+  El marco se va solo a los 12 segundos. `js/remote.js`; solo dentro de la app, ni en el navegador ni en el iPad.
+- La app: `tizen/app/` (`pared.js` abre la pared, avisa si no hay conexión, la vuelve a abrir si deja de responder y quita el
+  salvapantallas). `js/tvapp.js` es el otro lado: hablan con mensajes, y la app trae la dirección del script de Google.
+- Hacer el archivo instalable: `node tizen/build.mjs --out Pared.wgt`. Lo firma con los certificados públicos de Tizen; valen en
+  modo desarrollador en teles anteriores a 2023. La dirección del script va en una carpeta fuera del repositorio (es público).
+- Instalarla: `tizen/README.md`. Pruebas: `tests/remote.test.js` y `tests/ui_app.py`.
 
 ## Cómo funciona
 

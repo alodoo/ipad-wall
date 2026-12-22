@@ -1478,10 +1478,10 @@
         pink = clamp01(1 - 0.5 * k1 - 0.5 * k2);
       }
       const a = photoMode ? 0.45 : 0.92;
-      const mid = mixRgb(top, bottom, 0.5).map((v, i) => Math.min(255, v + [18, -6, 6][i]));
+      const mid2 = mixRgb(top, bottom, 0.5).map((v, i) => Math.min(255, v + [18, -6, 6][i]));
       const g = ctx2.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, rgba(top, a));
-      g.addColorStop(0.6, rgba(mid, a));
+      g.addColorStop(0.6, rgba(mid2, a));
       g.addColorStop(1, rgba(bottom, a));
       ctx2.fillStyle = g;
       ctx2.fillRect(0, 0, w, h);
@@ -2435,12 +2435,12 @@ void main() {
   var sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   var pad2 = (n) => String(n).padStart(2, "0");
   var SUNSET_VERDICTS = ["Gris, poco que ver", "Limpio, sin mucho color", "Algo de color", "Pinta bonito", "Pinta espectacular"];
-  function sunsetScore({ low = 0, mid = 0, high = 0, prob = 0 }) {
+  function sunsetScore({ low = 0, mid: mid2 = 0, high = 0, prob = 0 }) {
     low != null ? low : low = 0;
-    mid != null ? mid : mid = 0;
+    mid2 != null ? mid2 : mid2 = 0;
     high != null ? high : high = 0;
     prob != null ? prob : prob = 0;
-    const canvas = Math.max(high, mid * 0.8);
+    const canvas = Math.max(high, mid2 * 0.8);
     let score = 1;
     if (canvas >= 25 && canvas <= 75) score += 2;
     else if (canvas >= 10 && canvas <= 90) score += 1;
@@ -3795,8 +3795,8 @@ void main() {
           break;
         }
       }
-      const pick2 = best != null ? best : { c: Math.min(1, data.compra.length), p: Math.min(1, data.pared.length) };
-      fits(pick2.c, pick2.p);
+      const pick3 = best != null ? best : { c: Math.min(1, data.compra.length), p: Math.min(1, data.pared.length) };
+      fits(pick3.c, pick3.p);
       (_b2 = ctx2.changed) == null ? void 0 : _b2.call(ctx2);
     }
     async function refreshTasks() {
@@ -4278,8 +4278,8 @@ void main() {
       return { W, H: H5, hz, portrait, pad: portrait ? 34 : 50, span: portrait ? 12 : 15 };
     }
     function renderFx(g, mood) {
-      const [top, mid, bottom] = skyColours(mood);
-      $2("v3Sky").style.background = `linear-gradient(${top} 0%, ${mid} 50%, ${bottom} 100%)`;
+      const [top, mid2, bottom] = skyColours(mood);
+      $2("v3Sky").style.background = `linear-gradient(${top} 0%, ${mid2} 50%, ${bottom} 100%)`;
       root.dataset.light = mood.light;
       root.dataset.weather = mood.weather;
       const key = `${mood.weather}-${mood.light}-${g.W}x${g.hz}`;
@@ -4951,8 +4951,8 @@ void main() {
   function priceDays(series, t) {
     const tomorrow = new Date(t);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    const pick2 = (d2) => series.filter((x) => sameDay6(x.time, d2)).sort((a, b) => a.time - b.time);
-    const today = pick2(t), next = pick2(tomorrow);
+    const pick3 = (d2) => series.filter((x) => sameDay6(x.time, d2)).sort((a, b) => a.time - b.time);
+    const today = pick3(t), next = pick3(tomorrow);
     return { today, tomorrow: next.length >= 20 ? next : null };
   }
   function seaHours(boat, day2) {
@@ -6397,6 +6397,214 @@ void main() {
     return { refresh, tap, tick, data: () => s.list && s.list.length ? { list: mine(), off: s.off } : null };
   }
 
+  // js/remote.js
+  var KEY5 = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 10009, esc: 27, imeDone: 65376, imeCancel: 65385 };
+  var DIR = { 37: "left", 38: "up", 39: "right", 40: "down" };
+  var HIDE_AFTER = 12e3;
+  var mid = ([a, b]) => (a + b) / 2;
+  function pick2(from, list, dir) {
+    const flat = dir === "left" || dir === "right", s = dir === "right" || dir === "down" ? 1 : -1;
+    const along = (r2) => flat ? [r2.left, r2.right] : [r2.top, r2.bottom], across = (r2) => flat ? [r2.top, r2.bottom] : [r2.left, r2.right];
+    const a = along(from), c = across(from);
+    let best = -1, least = Infinity;
+    list.forEach((r2, i) => {
+      const b = along(r2), d2 = across(r2);
+      const gap = s > 0 ? b[0] - a[1] : a[0] - b[1];
+      if (s * (mid(b) - mid(a)) <= 4 || gap < -0.5 * Math.min(a[1] - a[0], b[1] - b[0])) return;
+      const off = Math.max(0, d2[0] - c[1], c[0] - d2[1]);
+      const cost = Math.max(0, gap) + off * 3 + Math.abs(mid(d2) - mid(c)) * 0.25;
+      if (cost < least) {
+        least = cost;
+        best = i;
+      }
+    });
+    return best;
+  }
+  var OPPOSITE = { left: "right", right: "left", up: "down", down: "up" };
+  var ON_BOARD = "[data-open],[data-light],[data-music],.v5-xmas";
+  var IN_CARD = "button,input,li[data-id]";
+  function nameOf(el) {
+    const d2 = el.dataset;
+    return ["light", "open", "ref", "music", "act", "i", "day", "wview", "mact", "id"].map((k) => d2[k] != null ? `${k}=${d2[k]}` : "").join("|") + (el.name || el.id || "");
+  }
+  function createRemote({ root, scope, board: board2, back, touched, exit }) {
+    const ring = document.createElement("div");
+    ring.className = "v5-ring";
+    ring.setAttribute("aria-hidden", "true");
+    let at = null;
+    let home = null;
+    let was = null;
+    let seen = 0, timer = 0, came = null;
+    let changed2 = 0;
+    function places() {
+      const s = scope(), all = [...s.querySelectorAll(s === board2 ? ON_BOARD : IN_CARD)].filter((el) => {
+        if (el.disabled || el.classList.contains("v5-open-x") || el.classList.contains("stop")) return false;
+        return !(s === board2 && el.closest("li"));
+      });
+      const list = [], view = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      for (const el of all) {
+        let box = el.matches("[data-light], .rd") && el.querySelector("i") ? el.querySelector("i") : el;
+        if (all.some((o) => o !== el && el.contains(o))) {
+          box = el.querySelector("h4, .cover");
+          if (!box || all.some((o) => o !== el && o.contains(box))) continue;
+        } else {
+          const card = s === board2 && el.closest(".w-card");
+          if (box === el && card && all.filter((o) => card.contains(o)).length === 1) box = card;
+        }
+        const r2 = box.getBoundingClientRect();
+        if (r2.width < 8 || r2.height < 8 || getComputedStyle(box).visibility === "hidden") continue;
+        if (s === board2 && (r2.left >= view.right || r2.right <= view.left || r2.top >= view.bottom || r2.bottom <= view.top)) continue;
+        list.push({ el, box, name: nameOf(el), rect: { left: r2.left, top: r2.top, right: r2.right, bottom: r2.bottom } });
+      }
+      return list;
+    }
+    function first(list, s) {
+      var _a2, _b2, _c, _d;
+      if (list[0] && list[0].el.tagName === "INPUT") return list[0];
+      if (s !== board2) return (_b2 = (_a2 = list.find((p) => p.el.classList.contains("on"))) != null ? _a2 : list.find((p) => p.el.classList.contains("primary") || p.el.classList.contains("main"))) != null ? _b2 : list[0];
+      return (_d = (_c = list.find((p) => p.el.classList.contains("info"))) != null ? _c : list.find((p) => p.el.classList.contains("ev"))) != null ? _d : list[0];
+    }
+    function show(p) {
+      at = p != null ? p : null;
+      if (!p) {
+        ring.classList.remove("on");
+        return;
+      }
+      const r2 = p.rect, rr = root.getBoundingClientRect(), row = p.el.matches(".ev, li") || p.box.tagName === "H4", pad7 = row ? 14 : 7, up = p.box.tagName === "H4" ? 4 : row ? 0 : 7;
+      const round = parseFloat(getComputedStyle(p.box).borderTopLeftRadius) || 0, w = r2.right - r2.left, h = r2.bottom - r2.top;
+      if (!ring.isConnected) root.append(ring);
+      ring.style.width = `${Math.round(w + pad7 * 2)}px`;
+      ring.style.height = `${Math.round(h + up * 2)}px`;
+      ring.style.borderRadius = `${Math.round(Math.min(round ? round + pad7 : 18, (Math.min(w, h) + up * 2) / 2))}px`;
+      ring.style.transform = `translate(${Math.round(r2.left - rr.left - pad7)}px, ${Math.round(r2.top - rr.top - up)}px)`;
+      ring.classList.add("on");
+    }
+    const awake = () => Date.now() - seen < HIDE_AFTER;
+    function follow() {
+      var _a2, _b2, _c, _d;
+      const s = scope();
+      if (!awake() && s === board2) {
+        stop();
+        return;
+      }
+      const list = places();
+      if (was !== s) {
+        const before = s === board2 && home ? (_a2 = list.find((p) => p.name === home.name)) != null ? _a2 : near(list, home) : null;
+        was = s;
+        came = null;
+        changed2 = Date.now();
+        show((_b2 = before != null ? before : first(list, s)) != null ? _b2 : null);
+        return;
+      }
+      const same = at && ((_c = list.find((p) => p.el === at.el)) != null ? _c : list.find((p) => p.name === at.name));
+      show((_d = same != null ? same : near(list, at)) != null ? _d : null);
+      if (at && s === board2) home = at;
+    }
+    function near(list, to) {
+      if (!to) return first(list, scope());
+      const x = mid([to.rect.left, to.rect.right]), y = mid([to.rect.top, to.rect.bottom]);
+      return list.slice().sort((a, b) => far(a) - far(b))[0];
+      function far(p) {
+        return Math.hypot(mid([p.rect.left, p.rect.right]) - x, mid([p.rect.top, p.rect.bottom]) - y);
+      }
+    }
+    function start2() {
+      if (!timer) timer = setInterval(follow, 200);
+    }
+    function stop() {
+      clearInterval(timer);
+      timer = 0;
+      ring.classList.remove("on");
+    }
+    const scrolls = (el) => el.scrollHeight > el.clientHeight + 8 && /auto|scroll/.test(getComputedStyle(el).overflowY);
+    function reveal(p, s) {
+      let el = p.box.parentElement;
+      while (el && el !== s.parentElement && !scrolls(el)) el = el.parentElement;
+      if (!el || el === s.parentElement) return;
+      const v = el.getBoundingClientRect(), by = p.rect.bottom > v.bottom ? p.rect.bottom - v.bottom + 16 : p.rect.top < v.top ? p.rect.top - v.top - 16 : 0;
+      el.scrollTop += by;
+      const r2 = p.box.getBoundingClientRect();
+      p.rect = { left: r2.left, top: r2.top, right: r2.right, bottom: r2.bottom };
+    }
+    function move(dir) {
+      var _a2, _b2;
+      const s = scope(), list = places();
+      if (!at || was !== s || !ring.classList.contains("on")) {
+        follow();
+        return;
+      }
+      const here = (_b2 = (_a2 = list.find((p) => p.el === at.el)) != null ? _a2 : list.find((p) => p.name === at.name)) != null ? _b2 : near(list, at);
+      const others = list.filter((p) => p !== here);
+      const undo2 = here && came && came.dir === OPPOSITE[dir] ? others.find((p) => p.name === came.name) : null;
+      const i = here ? pick2(here.rect, others.map((p) => p.rect), dir) : -1;
+      const next = undo2 != null ? undo2 : i >= 0 ? others[i] : null;
+      if (next) {
+        came = { name: here.name, dir };
+        if (s !== board2) reveal(next, s);
+        show(next);
+      } else if (s !== board2 && (dir === "up" || dir === "down")) {
+        const el = [...s.querySelectorAll("*")].find(scrolls);
+        if (el) el.scrollTop += (dir === "down" ? 1 : -1) * innerHeight * 0.3;
+      }
+    }
+    function press() {
+      var _a2;
+      const s = scope();
+      if (Date.now() - changed2 < 450 && s !== board2) return;
+      if (!ring.classList.contains("on")) {
+        if (s !== board2 && !places().length) back();
+        else follow();
+        return;
+      }
+      const p = at && ((_a2 = places().find((q2) => q2.el === at.el)) != null ? _a2 : places().find((q2) => q2.name === at.name));
+      if (!p) {
+        follow();
+        return;
+      }
+      if (p.el.tagName === "INPUT") {
+        p.el.focus({ preventScroll: true });
+        return;
+      }
+      ring.classList.remove("hit");
+      void ring.offsetWidth;
+      ring.classList.add("hit");
+      if (s === board2) home = p;
+      p.el.click();
+      setTimeout(follow, 30);
+    }
+    function key(code) {
+      var _a2;
+      const typing = ((_a2 = document.activeElement) == null ? void 0 : _a2.tagName) === "INPUT" ? document.activeElement : null;
+      if (code === KEY5.imeDone || code === KEY5.imeCancel) {
+        typing == null ? void 0 : typing.blur();
+        return true;
+      }
+      if (typing && (code === KEY5.left || code === KEY5.right || code === KEY5.ok)) return false;
+      if (!DIR[code] && code !== KEY5.ok && code !== KEY5.back && code !== KEY5.esc) return false;
+      typing == null ? void 0 : typing.blur();
+      seen = Date.now();
+      start2();
+      if (scope() !== board2) touched();
+      if (DIR[code]) move(DIR[code]);
+      else if (code === KEY5.ok) press();
+      else if (!back()) {
+        if (ring.classList.contains("on")) stop();
+        exit();
+      } else setTimeout(follow, 30);
+      return true;
+    }
+    addEventListener("keydown", (e) => {
+      if (key(e.keyCode)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true);
+    addEventListener("resize", () => {
+      if (timer) follow();
+    });
+    return { key };
+  }
+
   // js/v5.js
   var esc5 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   var sameDay8 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -6991,7 +7199,7 @@ void main() {
     function agendaDetail(t) {
       var _a3;
       const days2 = agendaDays((_a3 = state2.agenda.events) != null ? _a3 : [], t, 7);
-      const tools = `<button type="button" class="v5-btn small" data-act="gcal">${ti("external-link")}<span>Google Calendar</span></button>`;
+      const tools = TV ? "" : `<button type="button" class="v5-btn small" data-act="gcal">${ti("external-link")}<span>Google Calendar</span></button>`;
       if (!days2.length) return dhead(ti("calendar-event"), "Agenda", "Nada en los pr\xF3ximos 7 d\xEDas.", tools);
       const groups = days2.map((g) => `<section class="v5-ag-day"><h4>${esc5(g.label)}</h4>${g.events.map((e) => `<p class="v5-ag-ev">
         <span class="v5-ag-time">${e.allDay ? "todo" : fmtTime(e.start)}</span><i class="v5-dot small" style="background:${tint(e.color, dark()).edge}"></i>
@@ -7001,7 +7209,7 @@ void main() {
     function listsDetail() {
       var _a3;
       const data = (_a3 = v22 == null ? void 0 : v22.listData) == null ? void 0 : _a3.call(v22);
-      const tools = `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti("microphone")}<span>Apuntar</span></button>`;
+      const tools = TV ? "" : `<button type="button" class="v5-btn small primary" data-act="apuntar">${ti("microphone")}<span>Apuntar</span></button>`;
       if (!data) return dhead(ti("shopping-cart"), "Listas", "Las listas salen con el script de Google conectado.");
       const col = (key, name, items) => `<section class="v5-ls"><h4>${name}${items.length ? ` \xB7 ${items.length}` : ""}</h4>
       ${items.length ? `<ul data-list="${key}">${items.map((i) => `<li data-id="${esc5(i.id)}"><i></i><span>${esc5(i.title)}</span></li>`).join("")}</ul>` : '<p class="v5-empty">Nada apuntado.</p>'}</section>`;
@@ -7344,7 +7552,31 @@ void main() {
     setTimeout(render, 4200);
     lights2.refresh();
     render();
-    return { render, draw };
+    const remote = ({ exit }) => createRemote({
+      root,
+      exit,
+      board: $2("v5Stage"),
+      scope: () => {
+        var _a3;
+        return !$2("v5Sheet").hidden ? $2("v5Sheet") : !$2("v5Detail").hidden && !detail.closing ? (_a3 = $2("v5Detail").querySelector(".v5-ev-menu")) != null ? _a3 : $2("v5Detail") : $2("v5Stage");
+      },
+      touched: () => {
+        if (!$2("v5Detail").hidden && !detail.closing) restartTimer();
+      },
+      back: () => {
+        var _a3, _b2;
+        if (!$2("v5Sheet").hidden) {
+          if (!sheet.busy) closeSheet();
+          return true;
+        }
+        if ($2("v5Detail").hidden || detail.closing) return false;
+        if (((_a3 = detail.edit) == null ? void 0 : _a3.mode) === "busy") return true;
+        if (["menu", "edit", "delete"].includes((_b2 = detail.edit) == null ? void 0 : _b2.mode)) setEdit(null);
+        else closeDetail();
+        return true;
+      }
+    });
+    return { render, draw, remote };
   }
 
   // js/agenda.js
@@ -7460,10 +7692,10 @@ void main() {
       event: next ? { when: whenText2(next, now2), title: next.title } : null
     };
   }
-  var KEY5 = "ipad-wall:agenda";
+  var KEY6 = "ipad-wall:agenda";
   function loadCachedAgenda(url) {
     try {
-      const c = JSON.parse(localStorage.getItem(KEY5));
+      const c = JSON.parse(localStorage.getItem(KEY6));
       return c && c.url === url ? { events: parseAgenda(c.json), at: new Date(c.at) } : null;
     } catch {
       return null;
@@ -7475,19 +7707,56 @@ void main() {
     const json = await res.json();
     if (!Array.isArray(json == null ? void 0 : json.eventos)) throw new Error("Respuesta sin eventos");
     try {
-      localStorage.setItem(KEY5, JSON.stringify({ url, at: Date.now(), json }));
+      localStorage.setItem(KEY6, JSON.stringify({ url, at: Date.now(), json }));
     } catch {
     }
     return parseAgenda(json);
   }
   var isScriptUrl = (u) => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec(\?.*)?$/.test(String(u).trim());
 
+  // js/tvapp.js
+  function fromApp(e, parent) {
+    return !!e && e.source === parent && !/^https?:/.test(String(e.origin)) && !!e.data && typeof e.data === "object" && typeof e.data.wall === "string";
+  }
+  var addressFor = (mine, brought) => !mine && isScriptUrl(brought) ? "save" : "keep";
+  function connectTvApp({ settings, save: save2, again, remote }) {
+    if (window.parent === window) return;
+    const app = window.parent, say = (wall, more) => app.postMessage({ wall, ...more }, "*");
+    let keys2 = null;
+    addEventListener("message", (e) => {
+      if (!fromApp(e, app)) return;
+      const { wall, calendarUrl, code } = e.data;
+      if (wall === "key") {
+        keys2 == null ? void 0 : keys2.key(code);
+        return;
+      }
+      if (wall !== "app" || keys2) return;
+      document.documentElement.classList.add("tv-app");
+      if (addressFor(settings.calendarUrl, calendarUrl) === "save") {
+        settings.calendarUrl = calendarUrl.trim();
+        if (save2()) {
+          location.reload();
+          return;
+        }
+        again();
+      }
+      keys2 = remote({ exit: () => say("exit") });
+      setInterval(() => say("alive"), 2e4);
+      const ready = () => {
+        if (window.wallReady) say("ready");
+        else setTimeout(ready, 100);
+      };
+      ready();
+    });
+    say("hello");
+  }
+
   // js/station.js
   var STATION = { code: "ESPVA4600000046021B", name: "Valencia - Caravaca", lat: 39.4667, lon: -0.35 };
   var STATION_EVERY = 5 * 6e4;
   var STATION_MAX_AGE = 30 * 6e4;
   var NEAR_KM = 15;
-  var KEY6 = "ipad-wall:estacion";
+  var KEY7 = "ipad-wall:estacion";
   function nearStation(place, st = STATION) {
     if (!place || place.lat == null || place.lon == null) return false;
     const rad = Math.PI / 180;
@@ -7521,14 +7790,14 @@ void main() {
     if (!res.ok) throw new Error(`Estaci\xF3n ${res.status}`);
     const s = parseStation(await res.json());
     if (s) try {
-      localStorage.setItem(KEY6, JSON.stringify(s));
+      localStorage.setItem(KEY7, JSON.stringify(s));
     } catch {
     }
     return s;
   }
   function loadCachedStation() {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY6) || "null");
+      const s = JSON.parse(localStorage.getItem(KEY7) || "null");
       return s ? { ...s, at: new Date(s.at) } : null;
     } catch {
       return null;
@@ -8735,6 +9004,22 @@ void main() {
     ]) safe(step);
     window.wallStarted = true;
     markReadyWhenShown();
+    if (window.__tvScale && (v3 == null ? void 0 : v3.remote)) safe(() => connectTvApp({
+      settings: state.settings,
+      remote: v3.remote,
+      save: () => {
+        saveSettings(state.settings);
+        return loadSettings().calendarUrl === state.settings.calendarUrl;
+      },
+      again: () => {
+        safe(refreshAgenda);
+        safe(() => {
+          var _a2;
+          return (_a2 = v2 == null ? void 0 : v2.refreshTasks) == null ? void 0 : _a2.call(v2);
+        });
+        v3.render();
+      }
+    }));
   }
   function safe(fn) {
     var _a2;
