@@ -42,3 +42,12 @@ test('all-day things, no weather, and titles that would sound odd', () => {
   assert.equal(ctx.tituloHablado('🚀 Alex <> Marta | Demo'), 'Alex, Marta, Demo');
   assert.equal(ctx.tituloHablado('🎾'), 'una cosa sin título');
 });
+
+const day = (f = () => ({})) => sky((t) => ({ siente: 17, grados: 10 + (t.getHours() >= 12 ? 7 : 0), codigo: 0, racha: 10, ...f(t) }));
+test('in the morning: good morning, the weather of the whole day, then the agenda', () => {
+  assert.equal(say('7:35', [ev('Reunión equipo', 22, '9:30'), ev('Pádel', 22, '19:30')], day()), 'Buenos días, Alex. Hoy hará sol, con 17 grados de máxima. Hoy tienes Reunión equipo a las 9 y media de la mañana; y Pádel a las 7 y media de la tarde.');
+  assert.match(say('7:35', [], day((t) => (t.getHours() >= 14 ? { codigo: 61, lluvia: t.getHours() >= 16 ? 80 : 20, siente: 12 } : { siente: 12 }))), /Hoy habrá sol por la mañana y nubes por la tarde, con 17 grados de máxima\. Coge paraguas y chaqueta, que puede llover hacia las 4 de la tarde\. Hoy no tienes nada en el calendario\./);
+  assert.match(say('7:35', [], day(() => ({ codigo: 3, siente: 8, racha: 60 }))), /estará nublado.*Si sales, abrígate bien\. Ojo, que habrá rachas/);
+  assert.match(say('7:35', [], day(() => ({ codigo: 3, siente: 8, lluvia: 90 }))), /Coge paraguas y abrígate bien, que puede llover hacia las 8 de la mañana\./);
+  assert.doesNotMatch(say('18:00', [], day()), /máxima/); // only in the morning
+});

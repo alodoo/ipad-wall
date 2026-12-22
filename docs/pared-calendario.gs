@@ -14,7 +14,7 @@
 //   ?luz=<id>|todas|casa&pon=on|off   enciende o apaga uno; todas = las luces; casa = las luces y la tele
 //   Necesitan HA_URL y HA_TOKEN en las propiedades del script (los pega el usuario). Sale todo solo; para elegir a mano:
 //   HA_LUCES = light.salon=Salón, switch.lampara=Lámpara, …
-//   ?saludo=1&desde=lat,lon           lo que dice el altavoz al llegar a casa: { frase } (lo que queda de hoy, mañana y el tiempo)
+//   ?saludo=1&desde=lat,lon           lo que dice el altavoz al llegar a casa, y al despertarse (por la mañana, con el tiempo del día): { frase }
 //   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
 //   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
 //   ?borra=<id>&inicio=<ISO>          borra un evento (si se repite, solo ese día)
@@ -530,21 +530,22 @@ function saludo(desde) {
   return { frase: fraseSaludo(t, lista, horas) };
 }
 
-// [{ t: Date, siente: °C, lluvia: %, mm }], de Open-Meteo.
+// [{ t: Date, siente: °C, lluvia: %, mm, grados, codigo, racha: km/h }], de Open-Meteo.
 function horasDeTiempo(desde) {
   if (!/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(desde || '')) return [];
   const donde = desde.split(',').map((x) => Number(x).toFixed(2)); // con dos decimales basta, y no se manda dónde está la casa
-  const cache = CacheService.getScriptCache(), clave = 'horas:' + donde.join(',');
+  const cache = CacheService.getScriptCache(), clave = 'horas2:' + donde.join(',');
   let texto = cache.get(clave);
   if (!texto) {
     const r = UrlFetchApp.fetch('https://api.open-meteo.com/v1/forecast?latitude=' + donde[0] + '&longitude=' + donde[1] +
-      '&hourly=apparent_temperature,precipitation_probability,precipitation&forecast_days=3&timeformat=unixtime&timezone=Europe%2FMadrid', { muteHttpExceptions: true });
+      '&hourly=apparent_temperature,precipitation_probability,precipitation,temperature_2m,weather_code,wind_gusts_10m&forecast_days=3&timeformat=unixtime&timezone=Europe%2FMadrid', { muteHttpExceptions: true });
     if (r.getResponseCode() !== 200) throw new Error('tiempo-' + r.getResponseCode());
     texto = r.getContentText();
     cache.put(clave, texto, 900);
   }
   const h = JSON.parse(texto).hourly;
-  return h.time.map((x, i) => ({ t: new Date(x * 1000), siente: h.apparent_temperature[i], lluvia: h.precipitation_probability[i] || 0, mm: h.precipitation[i] || 0 }));
+  return h.time.map((x, i) => ({ t: new Date(x * 1000), siente: h.apparent_temperature[i], lluvia: h.precipitation_probability[i] || 0, mm: h.precipitation[i] || 0,
+    grados: h.temperature_2m[i], codigo: h.weather_code[i], racha: h.wind_gusts_10m[i] || 0 }));
 }
 
 const MISMO_DIA = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -571,6 +572,32 @@ function seguidas(partes) {
   return partes.length < 2 ? u || '' : partes.slice(0, -1).join('; ') + (/^h?i(?!e)/i.test(u) ? '; e ' : '; y ') + u;
 }
 
+const MOJA = (x) => x.lluvia >= 50 || x.mm >= 0.3; // lo mismo que en la pared
+
+// El cielo de unas horas, por mayoría: 'sol' | 'sol y nubes' | 'nublado' | 'niebla'; la lluvia se dice aparte.
+function cielo(horas) {
+  const cuenta = {};
+  horas.forEach((x) => { const c = x.codigo, k = c <= 1 ? 'sol' : c === 2 ? 'sol y nubes' : c === 45 || c === 48 ? 'niebla' : 'nublado'; cuenta[k] = (cuenta[k] || 0) + 1; });
+  return Object.keys(cuenta).sort((a, b) => cuenta[b] - cuenta[a])[0] || '';
+}
+
+// "Hoy hará sol, con 17 grados de máxima." Por la mañana, antes de la agenda. '' si no se sabe el tiempo.
+function tiempoDeHoy(t, horas) {
+  const dia = horas.filter((x) => MISMO_DIA(x.t, t) && x.t.getHours() >= Math.max(8, t.getHours()) && x.t.getHours() <= 21 && x.grados != null);
+  if (!dia.length) return [];
+  const am = cielo(dia.filter((x) => x.t.getHours() < 14)), pm = cielo(dia.filter((x) => x.t.getHours() >= 14 && x.t.getHours() < 20));
+  const solo = { sol: 'hará sol', 'sol y nubes': 'habrá sol y nubes', nublado: 'estará nublado', niebla: 'habrá niebla' };
+  const max = Math.round(Math.max.apply(null, dia.map((x) => x.grados)));
+  const frases = ['Hoy ' + (!am || !pm || am === pm ? solo[pm || am] : 'habrá ' + (am === 'nublado' ? 'nubes' : am) + ' por la mañana y ' + (pm === 'nublado' ? 'nubes' : pm) + ' por la tarde') +
+    ', con ' + max + (Math.abs(max) === 1 ? ' grado' : ' grados') + ' de máxima.'];
+  const moja = dia.filter(MOJA)[0], siente = Math.max.apply(null, dia.filter((x) => x.siente != null).map((x) => x.siente));
+  const abrigo = siente <= 9 ? 'abrígate bien' : siente <= 15 ? 'coge chaqueta' : '';
+  if (moja) frases.push('Coge paraguas' + (abrigo ? ' y ' + abrigo.replace(/^coge /, '') : '') + ', que ' + (moja.t <= t ? 'está para llover' : 'puede llover ' + horaHablada(moja.t).replace(/^a /, 'hacia ')) + '.');
+  else if (abrigo) frases.push('Si sales, ' + abrigo + '.');
+  if (dia.some((x) => x.racha >= 50)) frases.push('Ojo, que habrá rachas de viento fuertes.');
+  return frases;
+}
+
 // Todo lo que decide qué se dice. eventos: [{ titulo, inicio, fin, todoElDia }] por orden; horas: las de horasDeTiempo.
 function fraseSaludo(t, eventos, horas) {
   const h = t.getHours(), manana = new Date(t);
@@ -581,6 +608,9 @@ function fraseSaludo(t, eventos, horas) {
   const enteros = eventos.filter((e) => e.todoElDia && e.inicio <= t && e.fin > t);
   const frases = [(h >= 5 && h < 13 ? 'Buenos días, ' : 'Hola, ') + NOMBRE + '.'];
 
+  const despertar = h >= 5 && h < 13 ? tiempoDeHoy(t, horas) : []; // por la mañana (el despertador, o al volver), el tiempo de todo el día
+  Array.prototype.push.apply(frases, despertar);
+
   // hoy
   if (hoy.length) {
     const partes = hoy.slice(0, 3).map(dice), mas = hoy.length - 3;
@@ -590,10 +620,10 @@ function fraseSaludo(t, eventos, horas) {
   if (enteros.length) frases.push('Para todo el día tienes apuntado: ' + seguidas(enteros.slice(0, 2).map((e) => tituloHablado(e.titulo))) + '.');
 
   // si va a salir: hasta que acabe lo último de hoy; si no le queda nada, las próximas cuatro horas (y de noche, ya no)
-  const fin = hoy.length ? Math.max.apply(null, hoy.map((e) => e.fin.getTime())) : h < 21 && h >= 5 ? t.getTime() + 4 * HORA_MS : 0;
+  const fin = despertar.length ? 0 : hoy.length ? Math.max.apply(null, hoy.map((e) => e.fin.getTime())) : h < 21 && h >= 5 ? t.getTime() + 4 * HORA_MS : 0;
   const luego = horas.filter((x) => x.t.getTime() > t.getTime() - HORA_MS && x.t.getTime() <= fin);
   if (luego.length) {
-    const lluvia = luego.filter((x) => x.lluvia >= 50 || x.mm >= 0.3)[0]; // lo mismo que en la pared
+    const lluvia = luego.filter(MOJA)[0];
     const frio = luego.filter((x) => x.siente != null).reduce((a, x) => (!a || x.siente < a.siente ? x : a), null), ahora = luego[0].siente;
     const abrigo = frio && (frio.siente <= 9 && (hoy.length || ahora - frio.siente >= 4) ? 'abrígate' : frio.siente <= 15 && ahora - frio.siente >= 4 ? 'coge chaqueta' : '');
     const grados = frio && Math.round(frio.siente), sensacion = 'que la sensación será de ' + grados + (Math.abs(grados) === 1 ? ' grado' : ' grados');
