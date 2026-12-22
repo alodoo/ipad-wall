@@ -14,6 +14,7 @@
 //   ?luz=<id>|todas|casa&pon=on|off   enciende o apaga uno; todas = las luces; casa = las luces y la tele
 //   Necesitan HA_URL y HA_TOKEN en las propiedades del script (los pega el usuario). Sale todo solo; para elegir a mano:
 //   HA_LUCES = light.salon=Salón, switch.lampara=Lámpara, …
+//   ?saludo=1&desde=lat,lon           lo que dice el altavoz al llegar a casa: { frase } (lo que queda de hoy, mañana y el tiempo)
 //   ?recuerda=<título>&inicio=<ISO>   crea un recordatorio en tu calendario principal (15 min, aviso a esa hora)
 //   ?deshaz=evento|compra|pared&id=…  quita lo que se acaba de apuntar (el botón "Apuntar" de la pared)
 //   ?borra=<id>&inicio=<ISO>          borra un evento (si se repite, solo ese día)
@@ -40,6 +41,7 @@ function doGet(e) {
   if (p.borra) return json(intenta(() => borra(p.borra, p.inicio)));
   if (p.cambia) return json(intenta(() => cambia(p.cambia, p.inicio, p)));
   if (p.viaje) return json(intenta(() => viaje(p.desde)));
+  if (p.saludo) return json(intenta(() => saludo(p.desde)));
   if (p.luces) return json(intenta(luces));
   if (p.luz) return json(intenta(() => luz(p.luz, p.pon)));
   if (p.radar) return json(radar(p.radar));
@@ -502,6 +504,119 @@ function probarViaje() {
   const v = viaje('39.4699,-0.3763');
   Logger.log(JSON.stringify(Object.assign({}, v, { mapa: v.mapa ? v.mapa.length + ' letras' : 'sin mapa' })));
 }
+
+/* ---------- El saludo del altavoz al llegar a casa ---------- */
+
+const NOMBRE = 'Alex';
+
+function saludo(desde) {
+  const t = new Date(), hasta = new Date(t);
+  hasta.setHours(0, 0, 0, 0);
+  hasta.setDate(hasta.getDate() + 2); // lo que queda de hoy y todo mañana
+  const lista = [], vistos = {};
+  calendarios().forEach((cal) => {
+    const deOtros = /@group\.v\.calendar\.google\.com$/.test(cal.getId()); // festivos y demás: no son cosas suyas
+    cal.getEvents(t, hasta).forEach((ev) => {
+      if (deOtros || ev.getMyStatus() === CalendarApp.GuestStatus.NO) return;
+      const dia = ev.isAllDayEvent(), inicio = dia ? ev.getAllDayStartDate() : ev.getStartTime(), clave = ev.getTitle() + '|' + inicio.getTime();
+      if (vistos[clave]) return; // el mismo evento en dos calendarios
+      vistos[clave] = true;
+      lista.push({ titulo: ev.getTitle(), inicio: inicio, fin: dia ? ev.getAllDayEndDate() : ev.getEndTime(), todoElDia: dia });
+    });
+  });
+  lista.sort((a, b) => a.inicio - b.inicio);
+  let horas = [];
+  try { horas = horasDeTiempo(desde); } catch (err) { console.log('saludo, sin tiempo: ' + err); } // sin tiempo, se dice lo demás
+  return { frase: fraseSaludo(t, lista, horas) };
+}
+
+// [{ t: Date, siente: °C, lluvia: %, mm }], de Open-Meteo.
+function horasDeTiempo(desde) {
+  if (!/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(desde || '')) return [];
+  const donde = desde.split(',').map((x) => Number(x).toFixed(2)); // con dos decimales basta, y no se manda dónde está la casa
+  const cache = CacheService.getScriptCache(), clave = 'horas:' + donde.join(',');
+  let texto = cache.get(clave);
+  if (!texto) {
+    const r = UrlFetchApp.fetch('https://api.open-meteo.com/v1/forecast?latitude=' + donde[0] + '&longitude=' + donde[1] +
+      '&hourly=apparent_temperature,precipitation_probability,precipitation&forecast_days=3&timeformat=unixtime&timezone=Europe%2FMadrid', { muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) throw new Error('tiempo-' + r.getResponseCode());
+    texto = r.getContentText();
+    cache.put(clave, texto, 900);
+  }
+  const h = JSON.parse(texto).hourly;
+  return h.time.map((x, i) => ({ t: new Date(x * 1000), siente: h.apparent_temperature[i], lluvia: h.precipitation_probability[i] || 0, mm: h.precipitation[i] || 0 }));
+}
+
+const MISMO_DIA = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+const HORA_MS = 3600000;
+
+// "a las 7 y media de la tarde", como lo diría una persona.
+function horaHablada(d) {
+  const m = d.getMinutes(), h = d.getHours();
+  const doce = (x) => x % 12 || 12;
+  const parte = h < 6 ? 'de la madrugada' : h < 12 ? 'de la mañana' : h < 14 ? 'del mediodía' : h < 21 ? 'de la tarde' : 'de la noche';
+  const menos = m > 30 && m % 5 === 0, hora = doce(menos ? h + 1 : h);
+  const min = { 0: '', 15: ' y cuarto', 30: ' y media', 45: ' menos cuarto' }[m];
+  return (hora === 1 ? 'a la 1' : 'a las ' + hora) + (min !== undefined ? min : menos ? ' menos ' + (60 - m) : ' y ' + m) + ' ' + parte;
+}
+
+// El título como se lee en voz alta: sin emojis ni símbolos.
+function tituloHablado(x) {
+  const limpio = String(x || '').replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{200D}]/gu, '').replace(/<+[-/]*>+|[|/•·]+/g, ', ').replace(/\s+,/g, ',').replace(/\s+/g, ' ').replace(/^[\s,.]+|[\s,.]+$/g, '');
+  return limpio || 'una cosa sin título';
+}
+
+function seguidas(partes) {
+  const u = partes[partes.length - 1];
+  return partes.length < 2 ? u || '' : partes.slice(0, -1).join('; ') + (/^h?i(?!e)/i.test(u) ? '; e ' : '; y ') + u;
+}
+
+// Todo lo que decide qué se dice. eventos: [{ titulo, inicio, fin, todoElDia }] por orden; horas: las de horasDeTiempo.
+function fraseSaludo(t, eventos, horas) {
+  const h = t.getHours(), manana = new Date(t);
+  manana.setDate(manana.getDate() + 1);
+  const dice = (e) => tituloHablado(e.titulo) + ' ' + horaHablada(e.inicio);
+  const hoy = eventos.filter((e) => !e.todoElDia && e.inicio > t && MISMO_DIA(e.inicio, t));
+  const deManana = eventos.filter((e) => !e.todoElDia && MISMO_DIA(e.inicio, manana));
+  const enteros = eventos.filter((e) => e.todoElDia && e.inicio <= t && e.fin > t);
+  const frases = [(h >= 5 && h < 13 ? 'Buenos días, ' : 'Hola, ') + NOMBRE + '.'];
+
+  // hoy
+  if (hoy.length) {
+    const partes = hoy.slice(0, 3).map(dice), mas = hoy.length - 3;
+    if (mas > 0) partes.push(mas === 1 ? 'una cosa más' : mas + ' cosas más');
+    frases.push((h < 13 ? 'Hoy tienes ' : 'Hoy te queda' + (hoy.length > 1 ? 'n ' : ' ')) + seguidas(partes) + '.');
+  } else frases.push(h < 13 ? 'Hoy no tienes nada en el calendario.' : 'Hoy ya no te queda nada.');
+  if (enteros.length) frases.push('Para todo el día tienes apuntado: ' + seguidas(enteros.slice(0, 2).map((e) => tituloHablado(e.titulo))) + '.');
+
+  // si va a salir: hasta que acabe lo último de hoy; si no le queda nada, las próximas cuatro horas (y de noche, ya no)
+  const fin = hoy.length ? Math.max.apply(null, hoy.map((e) => e.fin.getTime())) : h < 21 && h >= 5 ? t.getTime() + 4 * HORA_MS : 0;
+  const luego = horas.filter((x) => x.t.getTime() > t.getTime() - HORA_MS && x.t.getTime() <= fin);
+  if (luego.length) {
+    const lluvia = luego.filter((x) => x.lluvia >= 50 || x.mm >= 0.3)[0]; // lo mismo que en la pared
+    const frio = luego.filter((x) => x.siente != null).reduce((a, x) => (!a || x.siente < a.siente ? x : a), null), ahora = luego[0].siente;
+    const abrigo = frio && (frio.siente <= 9 && (hoy.length || ahora - frio.siente >= 4) ? 'abrígate' : frio.siente <= 15 && ahora - frio.siente >= 4 ? 'coge chaqueta' : '');
+    const grados = frio && Math.round(frio.siente), sensacion = 'que la sensación será de ' + grados + (Math.abs(grados) === 1 ? ' grado' : ' grados');
+    const si = h < 13 ? 'Si sales, ' : 'Si vuelves a salir, ';
+    const cuando = lluvia && (lluvia.t <= t ? 'que está para llover' : 'que puede llover ' + horaHablada(lluvia.t).replace(/^a /, 'hacia '));
+    if (lluvia) frases.push(si + 'coge paraguas, ' + cuando + '.' + (abrigo ? ' Y ' + abrigo + ', ' + sensacion + '.' : ''));
+    else if (abrigo) frases.push(si + abrigo + ', ' + sensacion + '.');
+  }
+
+  // mañana: por la noche, o si hoy ya no queda nada
+  if (h >= 19 || !hoy.length) {
+    if (deManana.length) {
+      const resto = deManana.length - 1;
+      frases.push('Mañana ' + (resto ? 'lo primero es ' : 'tienes ') + dice(deManana[0]) + (resto ? ', y luego ' + (resto === 1 ? 'una cosa más' : resto + ' cosas más') : '') + '.');
+    }
+    const moja = h >= 19 && horas.filter((x) => MISMO_DIA(x.t, manana) && x.t.getHours() >= 7 && x.lluvia >= 60)[0];
+    if (moja) frases.push('Y mañana puede llover ' + horaHablada(moja.t).replace(/^a /, 'desde ') + ': deja el paraguas a mano.');
+  }
+  return frases.join(' ');
+}
+
+// Para probar desde el editor (Ejecutar › probarSaludo): lo que diría ahora mismo.
+function probarSaludo() { Logger.log(saludo('39.47,-0.38').frase); }
 
 /* ---------- Las luces de casa (Home Assistant) ---------- */
 

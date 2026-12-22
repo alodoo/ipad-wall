@@ -36,6 +36,11 @@ Configuración del proyecto › Propiedades del script › `AEMET_KEY`. Después
 implementaciones › editar › Versión nueva. La clave caduca cada pocos meses: cuando el radar deje de salir,
 Ajustes › Diagnóstico dirá "error aemet-401"; pide otra y cámbiala en la misma propiedad.
 
+## El saludo al llegar a casa
+
+`?saludo=1&desde=lat,lon` devuelve `{ frase }`: lo que queda de hoy, si hace falta paraguas o chaqueta, y mañana. Lo pide
+Home Assistant (`rest_command`) y lo dice el Google Home. Para probarlo en el editor: `probarSaludo` › **Ejecutar**.
+
 ## Compra, Pared, coche y Spotify
 
 La pared usa el mismo script para tres cosas más: las listas **Compra** y
