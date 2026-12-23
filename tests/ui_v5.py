@@ -38,6 +38,13 @@ LOOK = """() => {
 }"""
 WET = sky(at(22, 10, 20), codes=[3] * 6 + [61] * 6 + [3] * 4 + [0] * 8, wet=range(6, 12))
 RAIN = [warning(2, 10, at(22, 6), at(22, 12))]
+# The iPad's own rule (WebKit): if a touch makes something that can be tapped appear, the tap is taken as "looking" and no click comes.
+IPAD_TAP = """(() => {
+  const seen = () => [...document.querySelectorAll('button, a, input, select, [data-open], li[data-id]')].filter((e) => e.getClientRects().length);
+  let before = null;
+  addEventListener('pointerdown', () => { before = new Set(seen()); }, true);
+  addEventListener('click', (e) => { const b = before; before = null; if (b && seen().some((x) => !b.has(x))) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+})();"""
 R, ERRORS, FAILED = {}, [], []
 
 
@@ -148,6 +155,32 @@ def main():
         pg.click('[data-light="light.salon"]')
         pg.wait_for_timeout(1200)
         check('if the house does not answer, the light goes back', 'Salón' in pg.evaluate(LOOK)['lights'], pg.evaluate(LOOK)['lights'])
+        ctx.close()
+
+        # ---------- on the iPad the first touch already counts, and Ajustes has its own button, always there ----------
+        def tapped(sel, want):
+            ctx, pg, s, _ = wall(at(21, 16, 20), close=False, init=IPAD_TAP)
+            pg.locator(sel).first.tap()
+            pg.wait_for_timeout(600)
+            ok = pg.evaluate(want) if want else s.log
+            ctx.close()
+            return ok
+        check('iPad: the first touch switches a light', any('luz=light.cocina&pon=on' in q for q in tapped('[data-light="light.cocina"]', None)))
+        check('iPad: the first touch opens a card', tapped('.w-agenda h4', "!document.getElementById('v5Detail').hidden"))
+        check('iPad: the first touch ticks a thing off', tapped('.w-lists li', "document.querySelector('.w-lists li').classList.contains('done') || !document.querySelector('.w-lists').innerText.includes('Leche')"))
+        check('iPad: the gear opens Ajustes', tapped('#v5Gear', "document.getElementById('settings').open"))
+        GEAR = """() => { const q = (s) => document.querySelector(s), b = (e) => e.getBoundingClientRect(), g = b(q('#v5Gear')), t = document.createRange(); t.selectNodeContents(q('.w-time'));
+          const off = (r) => g.right <= r.left || g.left >= r.right || g.bottom <= r.top || g.top >= r.bottom;
+          const hit = (x, y) => document.elementFromPoint(x, y)?.closest('#v5Gear'); // 44 px or more for the finger
+          return { shown: !!hit(g.left - 4, g.top - 4) && !!hit(g.right + 4, g.bottom + 4), gap: Math.round(g.left - b(t).right), bad: [['time', b(t)], ['mic', b(q('#v5Mic'))], ...[...document.querySelectorAll('.stage > .w-card')].map((e) => [e.dataset.card, b(e)])].filter(([, r]) => r.width && !off(r)).map(([n]) => n), old: !q('#openSettings').hidden }; }"""
+        for name, size in {'on its side': (1080, 810), 'upright': (810, 1080), 'small': (1024, 768), 'Pro': (1366, 1024)}.items():
+            for when in (at(21, 20, 0), at(21, 17, 35)):
+                ctx, pg, _, _ = wall(when, close=False, viewport=size)
+                g = pg.evaluate(GEAR)
+                check(f'iPad {name}, {when:%H:%M}: the gear is there and covers nothing', g['shown'] and not g['bad'] and not g['old'], g)
+                ctx.close()
+        ctx, pg, _, _ = wall(at(21, 16, 20), 'tv', close=False)
+        check('the TV has no gear', not pg.is_visible('#v5Gear'))
         ctx.close()
 
         # his house: two lights in the bedroom, four elsewhere, the TV and two plugs

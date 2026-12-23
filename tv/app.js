@@ -4850,6 +4850,7 @@ void main() {
     "notes": '<path d="M5 5a2 2 0 0 1 2 -2h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2l0 -14"/> <path d="M9 7l6 0"/> <path d="M9 11l6 0"/> <path d="M9 15l4 0"/>',
     "shirt": '<path d="M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0"/>',
     "sun": '<path d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/> <path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7"/>',
+    "settings": '<path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065"/> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/>',
     "microphone": '<path d="M9 5a3 3 0 0 1 3 -3a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3a3 3 0 0 1 -3 -3l0 -5"/> <path d="M5 10a7 7 0 0 0 14 0"/> <path d="M8 21l8 0"/> <path d="M12 17l0 4"/>',
     "bell": '<path d="M10 5a2 2 0 1 1 4 0a7 7 0 0 1 4 6v3a4 4 0 0 0 2 3h-16a4 4 0 0 0 2 -3v-3a7 7 0 0 1 4 -6"/> <path d="M9 17v1a3 3 0 0 0 6 0v-1"/>',
     "keyboard": '<path d="M2 8a2 2 0 0 1 2 -2h16a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2l0 -8"/> <path d="M6 10l0 .01"/> <path d="M10 10l0 .01"/> <path d="M14 10l0 .01"/> <path d="M18 10l0 .01"/> <path d="M6 14l0 .01"/> <path d="M18 14l0 .01"/> <path d="M10 14l4 .01"/>',
@@ -6742,15 +6743,20 @@ void main() {
       shown = { sig, clock: m.clock };
       stage.still = still;
       stage.render(m, { w, h, mapSrc: (_j = trip == null ? void 0 : trip.map) != null ? _j : null, xmas: !!xmas(t) });
-      placeMic();
+      placeButtons();
     }
-    function placeMic() {
-      const mic = $2("v5Mic"), g = stage.g;
+    function placeButtons() {
+      const mic = $2("v5Mic"), gear = $2("v5Gear"), g = stage.g;
+      const left = Math.round((g.PAD + g.LEFT) * g.k - 48), top = Math.round((g.PAD + g.TOP - 20) * g.k - 28);
+      gear.hidden = !!TV;
+      if (!TV && !gear.firstElementChild) gear.innerHTML = ti("settings");
+      gear.style.left = `${left + 10}px`;
+      gear.style.top = `${Math.round(g.PAD * g.k) + 4}px`;
       mic.hidden = !!TV || !scriptUrl();
       if (mic.hidden) return;
       if (!mic.firstElementChild) mic.innerHTML = ti("microphone");
-      mic.style.left = `${Math.round((g.PAD + g.LEFT) * g.k - 48)}px`;
-      mic.style.top = `${Math.round((g.PAD + g.TOP - 20) * g.k - 28)}px`;
+      mic.style.left = `${left}px`;
+      mic.style.top = `${top}px`;
     }
     function onListTap(e) {
       const li = e.target.closest("li[data-id]");
@@ -7494,6 +7500,7 @@ void main() {
       queued = requestAnimationFrame(draw);
     }
     root.addEventListener("click", (e) => {
+      var _a3;
       if (e.target.closest("#v5Sheet")) {
         onSheetTap(e);
         return;
@@ -7510,6 +7517,11 @@ void main() {
       if (e.target.closest("#v5Mic")) {
         closeDetail();
         listen();
+        return;
+      }
+      if (e.target.closest("#v5Gear")) {
+        closeDetail();
+        (_a3 = ctx2.openSettings) == null ? void 0 : _a3.call(ctx2);
         return;
       }
       if (e.target.closest(".v5-xmas")) {
@@ -8541,13 +8553,14 @@ void main() {
   }
   $("wall").addEventListener("pointerdown", showSettingsButton);
   $("v3").addEventListener("pointerdown", showSettingsButton);
-  $("v5").addEventListener("pointerdown", showSettingsButton);
-  $("openSettings").addEventListener("click", async () => {
+  $("v5").addEventListener("pointerdown", window.__tvScale ? showSettingsButton : keepAwake);
+  async function openSettings() {
     fillSettings();
     renderDiag();
     await updatePhotoCount();
-    dialog.showModal();
-  });
+    if (!dialog.open) dialog.showModal();
+  }
+  $("openSettings").addEventListener("click", openSettings);
   dialog.addEventListener("close", () => {
     $("openSettings").hidden = true;
     $("placeResults").innerHTML = "";
@@ -8954,7 +8967,7 @@ void main() {
   }) : null;
   if (v2) hooks.nightMusic = v2.nightMusicHtml;
   if (LAYOUT_V3) {
-    const opts = { $, state, now, v2, marina, isDark: () => !$("night").hidden, glance: LAYOUT_V4, refreshAgenda: () => safe(refreshAgenda), xmasOn };
+    const opts = { $, state, now, v2, marina, isDark: () => !$("night").hidden, glance: LAYOUT_V4, refreshAgenda: () => safe(refreshAgenda), xmasOn, openSettings: () => safe(openSettings) };
     v3 = LAYOUT_V5 ? createV5(opts) : createV3(opts);
   }
   var loadedAt = /* @__PURE__ */ new Date();

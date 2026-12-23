@@ -113,16 +113,21 @@ export function createV5(ctx) {
     shown = { sig, clock: m.clock };
     stage.still = still;
     stage.render(m, { w, h, mapSrc: trip?.map ?? null, xmas: !!xmas(t) });
-    placeMic();
+    placeButtons();
   }
 
   // "Apuntar": a quiet round button at the end of the date's line (the TV has no microphone, and no keyboard to speak of)
-  function placeMic() {
-    const mic = $('v5Mic'), g = stage.g;
+  // and over it, next to the time, the gear that opens Ajustes: always there (the TV keeps the button that comes with a touch)
+  function placeButtons() {
+    const mic = $('v5Mic'), gear = $('v5Gear'), g = stage.g;
+    const left = Math.round((g.PAD + g.LEFT) * g.k - 48), top = Math.round((g.PAD + g.TOP - 20) * g.k - 28); // at the end of the date's line
+    gear.hidden = !!TV;
+    if (!TV && !gear.firstElementChild) gear.innerHTML = ti('settings');
+    gear.style.left = `${left + 10}px`; gear.style.top = `${Math.round(g.PAD * g.k) + 4}px`; // level with the top of the time, its right edge over the microphone's
     mic.hidden = !!TV || !scriptUrl();
     if (mic.hidden) return;
     if (!mic.firstElementChild) mic.innerHTML = ti('microphone');
-    mic.style.left = `${Math.round((g.PAD + g.LEFT) * g.k - 48)}px`; mic.style.top = `${Math.round((g.PAD + g.TOP - 20) * g.k - 28)}px`; // at the end of the date's line
+    mic.style.left = `${left}px`; mic.style.top = `${top}px`;
   }
 
   function onListTap(e) {
@@ -720,6 +725,7 @@ export function createV5(ctx) {
     if (e.target.closest('#v5Detail')) { onDetailTap(e); return; }
     if (holding()) return; // editing or deleting an event: a tap outside does not lose it
     if (e.target.closest('#v5Mic')) { closeDetail(); listen(); return; }
+    if (e.target.closest('#v5Gear')) { closeDetail(); ctx.openSettings?.(); return; }
     if (e.target.closest('.v5-xmas')) { const s = xmas(now()); if (s) fly(s.kind); return; }
     const light = e.target.closest('[data-light]');
     if (light) { lights.tap(light.dataset.light); return; }

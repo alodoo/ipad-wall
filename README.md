@@ -6,7 +6,7 @@ Pantalla de pared para un iPad que está siempre enchufado: reloj, tiempo (con a
 
 1. Abre la web en Safari.
 2. Compartir › **Añadir a pantalla de inicio**. Ábrela desde ese icono: se ve a pantalla completa.
-3. Toca la pantalla y pulsa **Ajustes** para elegir tu ciudad, añadir fotos y el horario del modo noche.
+3. Toca el **engranaje** que hay junto a la hora (en los diseños anteriores, toca la pantalla y pulsa **Ajustes**) para elegir tu ciudad, añadir fotos y el horario del modo noche.
 4. Ajustes del iPad › Pantalla y brillo › Bloqueo automático › **Nunca**.
 5. Opcional: Accesibilidad › **Acceso guiado** para que se quede fija en la app.
 
@@ -26,7 +26,8 @@ tráfico, un aviso naranja o rojo, un recordatorio) y, si no hay nada, la línea
 agenda y una columna con lo que tenga algo dentro: compra y notas, música, luz y las luces de casa. Nunca hay una tarjeta
 vacía. El mar es el de hoy hasta las 12 y el de mañana después. El fondo son colores difuminados (`img/fondo-*.jpg`) que se
 mezclan según la hora y el tiempo. Al tocar algo se abre en grande 15 segundos; una luz se enciende o apaga con un toque.
-En el iPad, el botón redondo junto a la fecha es **Apuntar** (reglas en `js/voice.js`). El mapa, el tráfico, el rato andando
+En el iPad, el botón redondo junto a la fecha es **Apuntar** (reglas en `js/voice.js`) y el engranaje de encima abre **Ajustes**.
+Al tocar no puede aparecer nada nuevo que se pueda pulsar: Safari en el iPad se quedaría con ese toque y harían falta dos. El mapa, el tráfico, el rato andando
 y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajustes › **Versión de prueba** › Vistazo, o con
 `app.html?layout=v5`.
 
