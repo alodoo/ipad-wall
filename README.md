@@ -22,7 +22,9 @@ por defecto. Checks: `tests/ui_v4.py` y `tests/action.test.js`.
 
 **Vistazo** (desde el 9 de diciembre de 2026; rehecho el 21): el diseño en uso, en el iPad y en la tele. Se recoloca solo
 según lo que haya que contar: la hora y el tiempo no se mueven; arriba sale lo urgente («Sal en 8 min» con el mapa y el
-tráfico, un aviso naranja o rojo, un recordatorio) y, si no hay nada, la línea del día sube y lo demás crece. Debajo, la
+tráfico, un aviso naranja o rojo, un recordatorio) y, si no hay nada, la línea del día sube y lo demás crece. Sin eventos con hora, arriba
+sale una sola cosa sobre el día, la primera que haya: un evento de todo el día, una fecha señalada (o cuánto falta), lo próximo de la
+agenda o el sol con el mejor rato para salir (`todaySlot` y compañía en `js/board.js`; las fechas y sus dibujos, en `js/feasts.js`). Debajo, la
 agenda y una columna con lo que tenga algo dentro: compra y notas, música, luz y las luces de casa. Nunca hay una tarjeta
 vacía. El mar es el de hoy hasta las 12 y el de mañana después. El fondo son colores difuminados (`img/fondo-*.jpg`) que se
 mezclan según la hora y el tiempo. Al tocar algo se abre en grande 15 segundos; una luz se enciende o apaga con un toque.
@@ -33,7 +35,7 @@ y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajust
 
 - `js/board.js` decide qué se cuenta (sin dibujar), `js/boardlayout.js` mide y coloca, `js/boarddraw.js` escribe cada tarjeta,
   `js/lights.js` lleva las luces, los enchufes y la tele (Home Assistant) y `css/board.css` el aspecto. El diseño, en `docs/superpowers/specs/2026-12-21-vistazo-dinamico-design.md`.
-- Pruebas: `tests/board.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
+- Pruebas: `tests/board.test.js`, `tests/slot.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
 - El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 
 **En el navegador de la tele** (desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo

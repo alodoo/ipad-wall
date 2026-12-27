@@ -33,7 +33,7 @@ LOOK = """() => {
     }
   }
   return { cards: bs.map((b) => b.id).sort(), top: Object.fromEntries(bs.map((b) => [b.id, b.y])), bad: [...new Set(bad)], clock: t('.w-clock'), date: t('.w-date'), temp: t('.w-temp'), dark: st.classList.contains('dark'),
-    hero: t('[data-card="hero"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
+    hero: t('[data-card="hero"]'), slot: t('[data-card="slot"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
     sea: t('.seabox'), wx: t('[data-card="wx"]'), price: !!q('.pbars'), lights: [...document.querySelectorAll('[data-light]')].map((e) => e.innerText.trim() + (e.classList.contains('on') ? '*' : '')), mic: !q('#v5Mic').hidden };
 }"""
 WET = sky(at(22, 10, 20), codes=[3] * 6 + [61] * 6 + [3] * 4 + [0] * 8, wet=range(6, 12))
@@ -76,7 +76,7 @@ def main():
         for page in ('ipad', 'tv'):
             r = {
                 'leave': wall(at(21, 17, 35), page, 'leave'), 'quiet': wall(at(21, 16, 20), page, 'quiet', script=dict(lit=())), 'walk': wall(at(22, 19, 10), page, 'walk'),
-                'night': wall(at(22, 22, 15), page, 'night'), 'sunday': wall(at(27, 11, 40), page, 'sunday', script=dict(compra=0, notas=0, lit=()), song=True),
+                'night': wall(at(23, 22, 15), page, 'night'), 'allday': wall(at(22, 22, 15), page, 'allday'), 'free': wall(at(27, 11, 40), page, 'free', script=dict(events=[], compra=0, notas=0, lights=False)), 'sunday': wall(at(27, 11, 40), page, 'sunday', script=dict(compra=0, notas=0, lit=()), song=True),
                 'rain': wall(at(22, 10, 20), page, 'rain', weather=WET, script=dict(warnings=RAIN)), 'nolights': wall(at(21, 16, 20), page, 'nolights', script=dict(lights=False)),
                 'long': wall(at(21, 12, 10), page, 'long', script=dict(compra=11, notas=4)), 'house7': wall(at(21, 17, 35), page, 'house7', script=dict(house=7)), 'house30': wall(at(21, 16, 20), page, 'house30', script=dict(house=29)), 'old': wall(at(21, 17, 35), page, 'old', script=dict(old=True)),
                 'redwind': wall(at(21, 16, 20), page, 'redwind', script=dict(warnings=[warning(3, 1, at(21, 14), at(21, 23))])),
@@ -90,7 +90,10 @@ def main():
             check(f'{page}: nothing to leave for, the day line goes to the very top', 'hero' not in r['quiet']['cards'] and r['quiet']['top']['day'] < 60 and 'Pádel' in r['quiet']['agenda'], r['quiet'])
             check(f'{page}: near enough to walk: when to leave, no map', r['walk']['hero'].startswith('Sal en 12 min') and '3 min andando' in r['walk']['hero'] and not r['walk']['map'], r['walk']['hero'])
             check(f'{page}: at night, tomorrow', r['night']['dark'] and r['night']['day'].startswith('Mañana') and 'Buenas noches' in r['night']['lights'], r['night'])
-            check(f'{page}: a calm Sunday has no line, no lists and no empty card', r['sunday']['cards'] == ['agenda', 'lights', 'luz', 'music', 'wx'], r['sunday']['cards'])
+            check(f'{page}: a calm Sunday has no line, no lists and no empty card', r['sunday']['cards'] == ['agenda', 'lights', 'luz', 'music', 'slot', 'wx'], r['sunday']['cards'])
+            check(f'{page}: and its top says how long to Nochevieja', r['sunday']['slot'] == 'Nochevieja en 4 días Jueves 31 de diciembre' and r['sunday']['top']['slot'] < 60, r['sunday']['slot'])
+            check(f'{page}: something that lasts all day keeps the top until midnight', r['allday']['slot'] == 'Cumple Ana Hoy, todo el día' and 'day' not in r['allday']['cards'] and 'Cumple' not in r['allday']['date'], r['allday'])
+            check(f'{page}: with nothing at all, the top is still not empty', 'slot' in r['free']['cards'], r['free']['cards'])
             check(f'{page}: rain in stretches and the warning strip', 'Aviso amarillo por lluvia Hoy hasta las 12 h' in r['rain']['wx'] and 'parará hacia' in r['rain']['wx'], r['rain']['wx'])
             check(f'{page}: no lights in the script yet, no lights card', 'lights' not in r['nolights']['cards'] and not r['nolights']['lights'], r['nolights']['cards'])
             more = [int(x.split()[1]) for x in r['long']['lists'] if x.startswith('y ')]

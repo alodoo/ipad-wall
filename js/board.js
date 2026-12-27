@@ -9,6 +9,7 @@ import { leaveAt } from './travel.js';
 import { rainBetween } from './action.js';
 import { eventIcon } from './vistazo.js';
 import { countdown, festMark, holdToday } from './xmas.js';
+import { feast } from './feasts.js';
 
 const MIN = 60000, H = 60 * MIN;
 export const LEAVE_WINDOW = 60; // the big "Sal en…" only in the last hour
@@ -16,6 +17,7 @@ const GREY = '#8e9bb3';
 const WD = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 const WEEK = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 const MONTH = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const pad = (n) => String(n).padStart(2, '0');
 const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -189,6 +191,71 @@ function sea(boat, t, warnings, forecast) {
     warn: s.coastal ? { level: s.coastal.level, when: warnWhen(s.coastal, t) } : null };
 }
 
+/* ---------- the free top: always something about the day ---------- */
+
+const DAYS = 24 * H;
+/** An all-day event that covers the day of `t` (it may have begun days ago); its last day, or null. */
+function lastDay(e, t) {
+  if (!e.allDay || !e.day) return null;
+  const [y, m, d] = e.day.split('-').map(Number), n = Math.max(1, Math.round((e.end - e.start) / DAYS) || 1), last = new Date(y, m - 1, d + n - 1);
+  return e.day <= ymd(t) && last >= dayAfter(t, 0) ? last : null;
+}
+const isFeastCalendar = (e) => /festiv|holiday/i.test(e.calendar ?? ''); // Google's own: those days come from feasts.js
+const daysTo = (d, t) => Math.round((dayAfter(d, 0) - dayAfter(t, 0)) / DAYS);
+/** "mañana", "el martes", "el martes 5" (from a week on) */
+const dayWord = (d, t) => { const n = daysTo(d, t); return n === 0 ? 'hoy' : n === 1 ? 'mañana' : `el ${WEEK[d.getDay()].toLowerCase()}${n > 6 ? ` ${d.getDate()}` : ''}`; };
+const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** The two best hours to be outdoors between `from` and `to` (hours of `day`): dry, and as close to 21° as it gets. */
+export function bestOut(f, day, from, to) {
+  const hs = (f?.hourly ?? []).filter((x) => sameDay(x.time, day) && x.time.getHours() >= Math.floor(from) && x.time.getHours() + 1 <= to && x.temp != null);
+  const cost = (x) => Math.abs(x.temp - 21) + ({ sun: 0, partly: 0.5 }[weatherKind(x.code, true)] ?? 2);
+  const dry = (x) => (x.prob ?? 0) < 40 && (x.precip ?? 0) < 0.2 && !isRainy(weatherKind(x.code, true));
+  let best = null;
+  for (let i = 0; i + 1 < hs.length; i++) {
+    const [a, b] = [hs[i], hs[i + 1]];
+    if (b.time - a.time !== H || !dry(a) || !dry(b)) continue;
+    const c = cost(a) + cost(b);
+    if (!best || c < best.c - 1e-9) best = { c, from: a.time.getHours(), to: a.time.getHours() + 2, temp: Math.round(Math.max(a.temp, b.temp)), sky: SAY[weatherKind(b.code, true)] ?? 'nublado' };
+  }
+  return best && { from: best.from, to: best.to, temp: best.temp, sky: best.sky };
+}
+
+const clockOf = (x) => { const m = Math.round(x * 60); return `${pad(Math.floor(m / 60))}:${pad(m % 60)}`; };
+/** The sun's way across the day, and when to go out: today's while there is light, then tomorrow's. */
+function sunCard(f, t, sunOf) {
+  if (!f?.daily?.length) return null;
+  const h = hoursIn(t, t), late = h >= sunOf(0).set, day = dayAfter(t, late ? 1 : 0), { rise, set } = sunOf(late ? 1 : 0);
+  const best = bestOut(f, day, late ? rise + 0.5 : Math.max(h, rise + 0.5), set);
+  const up = !late && h >= rise, on = up && best && best.from <= h;
+  const out = !best ? null : on ? `hasta las ${best.to} h` : `de ${best.from} a ${best.to} h`;
+  const light = up ? `Se pone el sol a las ${clockOf(set)}` : `${late ? 'Mañana amanece' : 'Amanece'} a las ${clockOf(rise)}`;
+  const at = (x) => Math.round(Math.max(0, Math.min(1, (x - rise) / (set - rise))) * 1e3) / 1e3;
+  return { kind: 'sun', title: out ? `Mejor rato para salir${late ? ' mañana' : ''}: ${out}` : up ? `Puesta de sol, ${clockOf(set)}` : light, sub: out ? [`${cap1(best.sky)} y ${best.temp}°`, light] : up ? [`Quedan ${inText((set - h) * H).slice(3)} de luz`] : [],
+    rise: clockOf(rise), set: clockOf(set), now: up ? at(h) : null, best: best ? [at(best.from), at(best.to)] : null };
+}
+
+/** What fills the top when nothing is urgent and there is no day line. One thing only, the first there is: see `board`. */
+function todaySlot(events, t) {
+  const e = events.find((x) => !isFeastCalendar(x) && lastDay(x, t));
+  if (!e) return null;
+  const last = lastDay(e, t);
+  return { kind: 'allday', ref: e.ref, title: e.title, icon: e.icon, art: e.icon === 'cake' ? 'cake' : null, color: e.color, sub: [sameDay(last, t) ? 'Hoy, todo el día' : `Hoy y hasta ${dayWord(last, t)}`, ...(e.place ? [e.place] : [])] };
+}
+function feastSlot(f, t, xmas) {
+  if (!f) return null;
+  const long = `${WEEK[f.date.getDay()].toLowerCase()} ${f.date.getDate()} de ${MONTHS[f.date.getMonth()]}`;
+  const bells = f.name === 'Nochevieja' && !f.days ? dayAfter(t, 1) - t : null;
+  return { kind: 'feast', title: f.name, art: f.art, tag: f.days > 1 ? `en ${f.days} días` : f.days ? 'mañana' : null, sub: [f.days ? cap1(long) : bells ? `Hoy, campanadas ${inText(bells)}` : `Hoy, ${long}`], xmas: xmas && ['clock', 'crown', 'tree', 'fireworks'].includes(f.art) };
+}
+function nextSlot(events, t) {
+  const when = (e) => (e.allDay ? new Date(`${e.day}T00:00`) : e.start);
+  const e = events.filter((x) => !isFeastCalendar(x) && when(x) > t).sort((a, b) => when(a) - when(b))[0];
+  if (!e) return null;
+  const n = daysTo(when(e), t);
+  return { kind: 'next', ref: e.ref, title: e.title, icon: e.icon, art: null, color: e.color, tag: n > 1 ? `en ${n} días` : null, sub: [cap1(e.allDay ? `${dayWord(when(e), t)}, todo el día` : `${dayWord(e.start, t)} a las ${fmtTime(e.start)}`), ...(e.place ? [e.place] : [])] };
+}
+
 /* ---------- everything together ---------- */
 
 /**
@@ -230,20 +297,24 @@ export function board(x) {
   // 2 · the day line: today while something is left besides the top slot; from 19 h, tomorrow's; otherwise none
   const rest = ahead.filter((e) => e.ref !== hero?.ref);
   const hold = xmas ? holdToday(t) : null;
+  const near = feast(t, { count: xmas }), hoy = x.calendar === 'loading' || hero ? null : todaySlot(events, t) ?? (near?.days === 0 ? feastSlot(near, t, xmas) : null);
   let line = null;
   if (x.calendar !== 'off') {
     const sunset = f ? sunsetFor(f, t) : null;
     const tomorrow = dayAfter(t, 1), next = timed.filter((e) => sameDay(e.start, tomorrow));
-    if (rest.some((e) => sameDay(e.start, t)) || (hold && t < hold)) line = dayLine('Hoy', dayAfter(t, 0), today, t, sun, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
-    else if (!hero && h >= 19 && next.length) line = dayLine('Mañana', tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
+    if (rest.some((e) => sameDay(e.start, t)) || (hero && hold && t < hold)) line = dayLine('Hoy', dayAfter(t, 0), today, t, sun, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
+    else if (!hero && !hoy && h >= 19 && next.length) line = dayLine('Mañana', tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
   }
+
+  // with neither, the top is not left empty: what lasts all day, a day everybody knows (or how long to it), what comes next, or the sun
+  const slot = hero || line || x.calendar === 'loading' ? null : hoy ?? feastSlot(near, t, xmas) ?? nextSlot(events, t) ?? sunCard(f, t, sunOf);
 
   // 3 · the agenda: what is left today (not what the top slot already says), then the days after
   const row = (e) => ({ ref: e.ref, title: e.title, color: e.color, place: e.place, from: e.allDay ? null : fmtTime(e.start), to: e.allDay ? null : fmtTime(e.end), when: e.allDay ? 'todo el día' : e.start <= t ? 'ahora' : inText(e.start - t) });
   const groups = [];
   for (let i = 1; i < 9; i++) {
     const d = dayAfter(t, i), key = ymd(d);
-    const list = events.filter((e) => (e.allDay ? e.day === key : sameDay(e.start, d))).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+    const list = events.filter((e) => (e.allDay ? e.day === key : sameDay(e.start, d))).filter((e) => !(slot?.kind === 'next' && e.ref === slot.ref)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
     if (list.length) groups.push({ name: i === 1 ? 'Mañana' : `${WEEK[d.getDay()]} ${d.getDate()}`, list: list.map(row) });
   }
 
@@ -254,8 +325,9 @@ export function board(x) {
   const action = hero?.kind === 'leave' ? ['Me voy', 'door-exit', 'casa'] : h >= 22 || h < 5 ? ['Buenas noches', 'moon', 'casa', 'A dormir'] : lit ? ['Apagar luces', 'power', 'todas', 'Apagar'] : ['Me voy', 'door-exit', 'casa'];
 
   // by the date: what lasts all day, the Christmas sign, and a word when the data is old
-  const pills = events.filter((e) => e.allDay && e.day === ymd(t)).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
-  const sign = xmas ? countdown(t) : null;
+  // (what the top already says is not repeated here)
+  const pills = events.filter((e) => lastDay(e, t) && e.ref !== slot?.ref && !(slot?.kind === 'feast' && isFeastCalendar(e))).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
+  const sign = xmas && slot?.kind !== 'feast' ? countdown(t) : null;
   if (sign) pills.push({ text: sign.text, short: sign.short, icon: sign.icon, color: '#ff8a80', xmas: true });
   if (f && staleNote(x.fetchedAt, t)) pills.unshift({ text: 'Sin conexión', icon: 'alert-triangle', color: '#ffb25e' });
 
@@ -265,7 +337,7 @@ export function board(x) {
   return {
     clock: fmtTime(t), date: `${WD[t.getDay()]} ${t.getDate()} ${MONTH[t.getMonth()]}`, pills,
     bg: backdrop(h, sun.rise, sun.set, { storm: 'storm', rain: 'rain', snow: 'cloud', cloud: 'cloud', fog: 'cloud' }[kind] ?? null),
-    hero, line, today: rest.map(row), groups, calendar: x.calendar, lists, music: x.song ? { title: x.song.title, artist: x.song.artist, art: x.song.art ?? null, playing: !!x.song.playing } : null,
+    hero, line, slot, today: rest.map(row), groups, calendar: x.calendar, lists, music: x.song ? { title: x.song.title, artist: x.song.artist, art: x.song.art ?? null, playing: !!x.song.playing } : null,
     weather: w, warn: strip ? warnView(strip, t) : null, sea: x.boat ? sea(x.boat, t, x.warnings ?? [], f) : null, power: x.prices?.length ? power(x.prices, t) : null,
     lights: x.lights?.list?.length ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: action[3] ?? action[0] }, name: x.lights.list.some((l) => (l.kind ?? 'light') !== 'light') ? 'Casa' : 'Luces' } : null,
   };

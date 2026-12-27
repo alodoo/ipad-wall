@@ -5,12 +5,12 @@ import * as draw from './boarddraw.js';
 
 const WIDE = {
   name: 'tv', W: 1920, PAD: 44, GAP: 24, LEFT: 600, TOP: 236, AW: 676, KMIN: 1.27, KMAX: 1.6, LMIN: 1.05, LMAX: 1.5, // at KMIN the smallest letter of the agenda is 24: the least that reads well from the sofa
-  calm: 640, heroCar: 264, heroRow: 158, powerW: 380, dayPad: 32, seaText: 190, lightsHead: 300, roundMax: 118,
+  calm: 640, slot: [220, 400], heroCar: 264, heroRow: 158, powerW: 380, dayPad: 32, seaText: 190, lightsHead: 300, roundMax: 118,
   size: { music: [122, 148, 196], luz: [178, 206, 380], lights: [220, 290, 428] },
 };
 const PAD43 = {
   name: 'pad', W: 1500, PAD: 32, GAP: 18, LEFT: 440, TOP: 204, AW: 566, KMIN: 1.06, KMAX: 1.5, LMIN: 0.98, LMAX: 1.4,
-  calm: 820, heroCar: 240, heroRow: 142, powerW: 340, dayPad: 26, seaText: 170, lightsHead: 280, roundMax: 112,
+  calm: 820, slot: [200, 400], heroCar: 240, heroRow: 142, powerW: 340, dayPad: 26, seaText: 170, lightsHead: 280, roundMax: 112,
   size: { music: [112, 136, 186], luz: [168, 196, 360], lights: [206, 280, 410] },
 };
 const UPRIGHT = { ...PAD43, name: 'pad upright', W: 1125, AW: 610 };
@@ -153,11 +153,12 @@ export class Stage {
       m.powerAt = m.power && !taken.includes('luz') ? at : null;
       const lineH = m.line ? draw.dayHeight(m, g, ZW) : 0, y = top + (heroH ? heroH + GAP : 0) + (lineH ? lineH + GAP : 0), room = bottom - y;
       const parts = inCol.filter((p) => p !== 'luz' || at === 'col');
-      return { at, lineH, y, room, parts };
+      return { at, lineH, y, room: room - least, parts, floor: m.slot ? room - g.slot[1] - GAP : 0 };
     };
     const order = !m.line ? ['col'] : g.name === 'tv' ? (m.lists && m.lights ? ['line', 'col'] : ['col', 'line']) : ['col', 'line'];
     let P = null, A = null, R = null;
-    const calm = !m.hero && !m.line; // nothing to say about today: natural sizes, at the bottom
+    const calm = !m.hero && !m.line; // nothing to do today: natural sizes, at the bottom, and the top is for m.slot
+    const least = m.slot ? g.slot[0] + GAP : 0; // kept for it; the cards below grow rather than leave it more than it can fill
     for (const at of order) {
       const p = plan(at), two = p.parts.length > 0;
       const cap = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
@@ -165,16 +166,17 @@ export class Stage {
       if (two && a) {
         const rw = ZW - g.AW - GAP;
         if (calm) {
-          r = this.column(m, rw, Math.min(p.room, Math.max(a.h, 560)), p.parts, false);
-          const body = Math.min(p.room, Math.max(a.h, r.h));
+          r = this.column(m, rw, Math.min(p.room, Math.max(a.h, 560, p.floor)), p.parts, false);
+          const body = Math.min(p.room, Math.max(a.h, r.h, p.floor));
           a = this.agenda(m, g.AW, body, Math.max(1, a.rows)); r = this.column(m, rw, body, p.parts, true); p.y = bottom - body; p.room = body;
         } else r = this.column(m, rw, p.room, p.parts, true);
       } else if (!a && two) { // no agenda at all: its column goes to the first of the others
         const first = p.parts[0], restParts = p.parts.slice(1), lw = restParts.length ? g.AW : ZW;
         const l = this.column(m, lw, Math.min(p.room, 520), [first], false), q = restParts.length ? this.column(m, ZW - g.AW - GAP, Math.min(p.room, 640), restParts, false) : null;
-        const body = Math.max(l.h, q ? q.h : 0);
+        const body = Math.min(p.room, Math.max(l.h, q ? q.h : 0, p.floor));
         a = { cards: this.column(m, lw, body, [first], true) }; r = q ? this.column(m, ZW - g.AW - GAP, body, restParts, true) : null; p.y = calm ? bottom - body : p.y; p.room = body;
       }
+      if (calm && m.slot && a && !two) { p.room = Math.min(p.room, Math.max(a.h, p.floor)); p.y = bottom - p.room; } // the agenda by itself
       const good = !r || r.ok;
       if (!P || good) { P = p; A = a; R = r; }
       if (good) break;
@@ -184,8 +186,12 @@ export class Stage {
     let y = top;
     if (heroH) { put('hero', `hero h-${m.hero.kind}${m.hero.wait <= 0 ? ' late' : ''}`, ZX, y, ZW, heroH, draw.hero(m)); y += heroH + GAP; }
     if (P.lineH) { put('day', 'day', ZX, y, ZW, P.lineH, draw.day(m, g, ZW)); y += P.lineH + GAP; }
+    if (m.slot) { // all the room above the others
+      const h = Math.min(g.slot[1] + 60, (A || R ? P.y - GAP : bottom) - top);
+      if (h >= g.slot[0] - 1) put('slot', `slot s-${m.slot.kind}`, ZX, top, ZW, h, draw.slot(m, g, ZW, h));
+    }
     y = P.y;
-    if (A?.cards) this.stack(put, m, A.cards, ZX, y); else if (A) put('agenda', 'w-agenda', ZX, y, R ? g.AW : ZW, R || !calm ? P.room : A.h, A.html, A.k, { gap: A.x });
+    if (A?.cards) this.stack(put, m, A.cards, ZX, y); else if (A) put('agenda', 'w-agenda', ZX, y, R ? g.AW : ZW, R || !calm || m.slot ? P.room : A.h, A.html, A.k, { gap: A.x });
     if (R) this.stack(put, m, R, ZX + g.AW + GAP, y);
     return out;
   }
