@@ -89,6 +89,13 @@
 .hero .map { width: 452px; flex: none; position: relative; overflow: hidden; background: #dfe3e8; } .hero .map img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage.dark .hero .map { background: #1d2638; } .stage.dark .hero .map img { filter: invert(.9) hue-rotate(180deg) saturate(.75) brightness(.95); }
 
+/* the free top: one thing about the day, with its drawing */
+.tell { height: 100%; display: flex; align-items: center; } .tell .pic { flex: none; } .tell .pic > svg { width: 100%; height: 100%; } .tell .pic > svg.arc { width: auto; height: auto; }
+.tell .disc { display: flex; align-items: center; justify-content: center; width: 86%; height: 86%; margin: 7%; border: 6px solid; border-radius: 50%; } .tell .disc svg { width: 54%; height: 54%; }
+.tell .txt { flex: 1; min-width: 0; margin-left: 40px; } .tell .ti2 { font-weight: 700; line-height: 1.06; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .tell .ti2.two { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.tell .more2 { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 38px; color: var(--soft); } .tell .more2 span, .tell .more2 b { margin: 6px 26px 0 0; } .tell .more2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tell .more2 b { flex: none; padding: 4px 20px; border-radius: 16px; background: #ffd98a; color: #3f2b00; font-weight: 700; }
+.pad .tell .more2 { font-size: 32px; }
+
 /* the day, and next to it the price of electricity */
 .day .in { display: flex; } .w-hours { flex: 1; min-width: 0; position: relative; } .day .sep { width: 1px; margin: 26px 0; background: var(--rule); }
 .w-hours .name { position: absolute; font-size: 36px; font-weight: 650; line-height: 1; } .w-hours .name small { display: block; font-size: 25px; font-weight: 400; color: var(--soft); margin-top: 7px; }

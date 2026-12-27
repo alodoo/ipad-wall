@@ -2,6 +2,7 @@
 import { icon } from './icons.js';
 import { ti as tabler } from './tabler.js';
 import { boatLayers } from './cards.js';
+import { feastArt } from './feasts.js';
 
 const S = (p) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const BULB = '<path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>';
@@ -76,6 +77,32 @@ export function hero(m) {
   const jam = { fluido: ['ok', 'tráfico fluido'], denso: ['mid', 'tráfico denso'], atasco: ['bad', 'mucho tráfico'] }[x.traffic];
   return `<div class="info" data-open="event" data-ref="${x.ref}"><p class="go">${ti('car')}<b>${go}</b></p><p class="what">${esc(x.title)} a las ${x.time}${x.place ? ` <span>en ${esc(x.place)}</span>` : ''}</p>
     <p class="how"><span>${x.min} min en coche</span>${jam ? `<span class="${jam[0]}"><i></i>${jam[1]}</span>` : ''}<span>llegas a las ${x.arrive}</span>${wet}</p></div><div class="map" data-map></div>`;
+}
+
+/* ---------- the free top ---------- */
+
+/** The sun's arc from sunrise to sunset: how far it has got, and the best hours to be out in green. */
+function arc(x, w, h) {
+  const R = Math.min((w - 90) / 2, h - 66), cx = w / 2, cy = h - 40, n = (v) => v.toFixed(1);
+  const pt = (a) => { const r = Math.PI * (1 - a); return [cx + Math.cos(r) * R, cy - Math.sin(r) * R]; };
+  const seg = (a, b) => { const [p, q] = [pt(a), pt(b)]; return `M${n(p[0])} ${n(p[1])}A${n(R)} ${n(R)} 0 0 1 ${n(q[0])} ${n(q[1])}`; };
+  const sun = x.now != null ? pt(x.now) : null;
+  const beams = sun ? Array.from({ length: 8 }, (_, i) => { const a = (i * Math.PI) / 4, c = Math.cos(a), s = Math.sin(a); return `M${n(sun[0] + c * 23)} ${n(sun[1] + s * 23)}L${n(sun[0] + c * 30)} ${n(sun[1] + s * 30)}`; }).join('') : '';
+  return `<svg class="arc" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke-linecap="round" aria-hidden="true"><path stroke="rgba(255,255,255,.22)" stroke-width="3" d="M${n(cx - R - 26)} ${cy}H${n(cx + R + 26)}"/>
+    <path stroke="#e9bd62" stroke-width="8" d="${seg(0, 1)}"/>${x.now ? `<path stroke="#8d95a8" stroke-width="8" d="${seg(0, x.now)}"/>` : ''}${x.best ? `<path stroke="#4cbb5f" stroke-width="15" d="${seg(...x.best)}"/>` : ''}
+    ${sun ? `<circle cx="${n(sun[0])}" cy="${n(sun[1])}" r="29" fill="#172139"/><circle cx="${n(sun[0])}" cy="${n(sun[1])}" r="15" fill="#ffc94a"/><path stroke="#ffc94a" stroke-width="4" d="${beams}"/>` : ''}
+    <g fill="rgba(255,255,255,.78)" font-size="24" font-weight="600" text-anchor="middle"><text x="${n(cx - R)}" y="${h - 9}">${x.rise}</text><text x="${n(cx + R)}" y="${h - 9}">${x.set}</text></g></svg>`;
+}
+/** One thing about the day, big, with its drawing. The letters grow with the card; a long title takes two lines. */
+export function slot(m, g, w, h) {
+  const x = m.slot, tv = g.name === 'tv', padX = tv ? 44 : 34, a = Math.round(Math.min(h - 44, tv ? 270 : 240)), sun = x.kind === 'sun', aw = sun ? Math.round(Math.min(w * 0.4, (h - 100) * 2 + 90, tv ? 480 : 400)) : a;
+  const room = w - 2 * padX - aw - 40, most = Math.min(tv ? 92 : 76, Math.round(h * 0.34)), size = (n) => `700 ${n}px`;
+  let fs = most; while (fs > 40 && widthOf(x.title, size(fs)) > room * 0.97) fs -= 2;
+  const small = Math.round(most * 0.66), two = fs < small; // better two lines than tiny letters
+  const pic = sun ? arc(x, aw, Math.min(h - 40, Math.round((aw - 90) / 2) + 72)) : x.art ? feastArt(x.art) : `<span class="disc" style="border-color:${x.color};background:${mix(x.color, CARD, 0.62)}">${ti(x.icon)}</span>`;
+  const open = x.ref != null ? ` data-open="event" data-ref="${x.ref}"` : sun ? ' data-open="hours"' : m.calendar === 'ok' && !x.xmas ? ' data-open="agenda"' : '';
+  return `<div class="tell${x.xmas ? ' v5-xmas' : ''}"${x.xmas ? ' role="button"' : ''}${open} style="padding:0 ${padX}px"><div class="pic" style="width:${aw}px;${sun ? '' : `height:${a}px`}">${pic}</div><div class="txt"><p class="ti2${two ? ' two' : ''}" style="font-size:${two ? small : fs}px">${esc(x.title)}</p>
+    <p class="more2">${x.tag ? `<b>${x.tag}</b>` : ''}${x.sub.map((s) => `<span>${esc(s)}</span>`).join('')}</p></div></div>`;
 }
 
 /* ---------- the day, and next to it the price ---------- */

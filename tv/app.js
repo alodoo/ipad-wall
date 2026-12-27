@@ -658,8 +658,8 @@
   var isRainCode = (code) => code >= 51 && code <= 99 && !(code >= 71 && code <= 77) && code !== 85 && code !== 86;
   function rainOutlook(f, now2) {
     var _a2;
-    const slot = 15 * 6e4;
-    const nowSlot = f.minutely.find((s) => s.time <= now2 && now2 < s.time.getTime() + slot);
+    const slot2 = 15 * 6e4;
+    const nowSlot = f.minutely.find((s) => s.time <= now2 && now2 < s.time.getTime() + slot2);
     const measuredNow = ((_a2 = f.current.precip) != null ? _a2 : 0) >= RAIN_MM || nowSlot && nowSlot.precip >= RAIN_MM;
     if (measuredNow || isRainCode(f.current.code)) {
       const dry = measuredNow && f.minutely.find((s) => s.time > now2 && s.precip < RAIN_MM);
@@ -3153,11 +3153,11 @@ void main() {
   function sunsetCard(forecast, now2) {
     const s = sunsetFor(forecast, now2);
     if (!s) return null;
-    const dots = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
+    const dots2 = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
     return `<article class="card card-sunset">
     ${head("Puesta de sol", `${s.tomorrow ? "Ma\xF1ana" : "Hoy"}, ${fmtTime(s.time)}`)}
     <p class="card-big">${s.verdict}</p>
-    <div class="score" aria-label="${s.score} de 4">${dots}</div>
+    <div class="score" aria-label="${s.score} de 4">${dots2}</div>
     <p class="card-note">${s.reason}</p>
     ${moonLine(s.tomorrow ? new Date(s.time) : now2)}
   </article>`;
@@ -3175,14 +3175,14 @@ void main() {
   var GUSTS = [[14, 18], [26, 12], [7, 14], [34, 20]];
   var LIGHT_COLOURS = ["#ff5a4f", "#ffd23f", "#58d68d", "#5dade2"];
   function boatLights(at) {
-    const dots = [];
+    const dots2 = [];
     for (const [x2, y2] of [[81, 48], [41, 48]]) {
       for (let k = 1; k <= 6; k++) {
-        const f = k / 7, i = dots.length;
-        dots.push(`<circle class="xm-light" cx="${(60 + (x2 - 60) * f).toFixed(1)}" cy="${(13 + (y2 - 13) * f).toFixed(1)}" r="1.5" fill="${LIGHT_COLOURS[i % 4]}" stroke="none"${at(-(i % 4) * 0.35)}/>`);
+        const f = k / 7, i = dots2.length;
+        dots2.push(`<circle class="xm-light" cx="${(60 + (x2 - 60) * f).toFixed(1)}" cy="${(13 + (y2 - 13) * f).toFixed(1)}" r="1.5" fill="${LIGHT_COLOURS[i % 4]}" stroke="none"${at(-(i % 4) * 0.35)}/>`);
       }
     }
-    return `<path class="xm-stay" stroke-width="0.6" d="M60 13L81 48M60 13L41 48"/>${dots.join("")}`;
+    return `<path class="xm-stay" stroke-width="0.6" d="M60 13L81 48M60 13L41 48"/>${dots2.join("")}`;
   }
   function waveLine(y, amp, period, width, more = 0) {
     const x0 = -period * (1 + more);
@@ -3961,9 +3961,9 @@ void main() {
       rise.innerHTML = `<span>${esc6(rise.textContent)}</span><span class="sun-extra">${moonIcon(m.fraction)}${m.name} \xB7 ${Math.round(m.illumination * 100)} %</span>`;
       const s = state2.forecast ? sunsetFor(state2.forecast, t) : null;
       if (!s) return;
-      const dots = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
+      const dots2 = [0, 1, 2, 3].map((i) => `<i class="${i < s.score ? "on" : ""}"></i>`).join("");
       const vis = visibilityText(s.visibility);
-      set.innerHTML = `<span>${esc6(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots}</span></span>`;
+      set.innerHTML = `<span>${esc6(set.textContent)}</span><span class="sun-extra">${s.tomorrow ? "Ma\xF1ana \xB7 " : ""}${vis ? `Visibilidad ${vis} \xB7 ` : ""}<span class="score" role="img" aria-label="Puesta de sol: ${s.score} de 4">${dots2}</span></span>`;
     }
     function status() {
       var _a2;
@@ -4449,12 +4449,12 @@ void main() {
           if (!rise && look && look.time.getTime() === when.getTime()) {
             const vis = visibilityText(look.visibility);
             const right = px2 + 150 < W - padR + pad7;
-            const dots = [0, 1, 2, 3].map((i) => {
+            const dots2 = [0, 1, 2, 3].map((i) => {
               var _a3;
               return `<circle cx="${right ? (vis ? 70 : 0) + i * 10 : -36 + i * 10}" cy="-4" r="3.3" fill="${i < ((_a3 = look.score) != null ? _a3 : 0) ? "#f2b84b" : "rgba(246,244,239,.25)"}"/>`;
             }).join("");
             const text = vis ? `<text x="${right ? 0 : -46}" text-anchor="${right ? "start" : "end"}" class="v3-s-vis">vis. ${vis}</text>` : "";
-            s += `<g transform="translate(${right ? px2 + 16 : px2 - 16} ${hz + 20})">${text}${dots}</g>`;
+            s += `<g transform="translate(${right ? px2 + 16 : px2 - 16} ${hz + 20})">${text}${dots2}</g>`;
           }
         }
       }
@@ -5385,13 +5385,104 @@ void main() {
   }
   function fireworksHtml() {
     const spots = [[18, 22, "#f2c14e", 0], [72, 16, "#ff6b6b", 0.6], [45, 30, "#7fd1ff", 1.2], [85, 38, "#9ee37d", 1.8], [30, 12, "#ffffff", 2.4], [60, 40, "#d58cff", 3]];
-    const rays = Array.from({ length: 12 }, (_, i) => {
+    const rays2 = Array.from({ length: 12 }, (_, i) => {
       const a = i * Math.PI / 6, c = Math.cos(a), s = Math.sin(a);
       return `<path d="M${(c * 10).toFixed(1)} ${(s * 10).toFixed(1)}L${(c * 30).toFixed(1)} ${(s * 30).toFixed(1)}"/><circle cx="${(c * 34).toFixed(1)}" cy="${(s * 34).toFixed(1)}" r="2"/>`;
     }).join("");
     return spots.map(([x, y, c, d2]) => `<svg class="xm-burst" viewBox="-40 -40 80 80" style="left:${x}%;top:${y}%;color:${c};animation-delay:${d2}s" aria-hidden="true"
-    fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${rays}</svg>`).join("");
+    fill="currentColor" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">${rays2}</svg>`).join("");
   }
+
+  // js/feasts.js
+  var DAY3 = 864e5;
+  var midnight = (y, m, d2) => new Date(y, m, d2);
+  function easter(y) {
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d2 = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+    const h = (19 * a + b - d2 - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const n = h + l - 7 * m + 114;
+    return midnight(y, Math.floor(n / 31) - 1, n % 31 + 1);
+  }
+  var BIG = 7;
+  var SMALL = 3;
+  function ofYear(y) {
+    const at = (m, d2, name, art, lead = SMALL, more = {}) => ({ name, art, lead, date: midnight(y, m - 1, d2), ...more });
+    const E = easter(y), fromEaster = (n, name, art, lead = SMALL) => ({ name, art, lead, date: midnight(y, E.getMonth(), E.getDate() + n) });
+    const mother = midnight(y, 4, 1 + (7 - midnight(y, 4, 1).getDay()) % 7);
+    return [
+      at(1, 1, "A\xF1o Nuevo", "fireworks", 0),
+      at(1, 6, "Reyes", "crown", BIG, { xmas: true }),
+      at(1, 22, "San Vicente M\xE1rtir", "flags"),
+      at(2, 14, "San Valent\xEDn", "heart"),
+      at(3, 19, "San Jos\xE9", "fire", BIG, { long: "Fallas, San Jos\xE9" }),
+      fromEaster(-2, "Viernes Santo", "candle"),
+      fromEaster(0, "Domingo de Pascua", "egg"),
+      fromEaster(1, "Lunes de Pascua", "egg", 0),
+      fromEaster(8, "San Vicente Ferrer", "flags"),
+      at(5, 1, "D\xEDa del Trabajo", "flags"),
+      { name: "D\xEDa de la Madre", art: "heart", lead: SMALL, date: mother },
+      at(6, 23, "Noche de San Juan", "fire"),
+      at(6, 24, "San Juan", "fire", 0),
+      at(8, 15, "La Asunci\xF3n", "flags"),
+      at(10, 9, "D\xEDa de la Comunitat", "flags"),
+      at(10, 12, "Fiesta Nacional", "flags", 2),
+      at(10, 31, "Halloween", "pumpkin"),
+      at(11, 1, "Todos los Santos", "candle", 0),
+      at(12, 6, "D\xEDa de la Constituci\xF3n", "flags"),
+      at(12, 8, "La Inmaculada", "flags", 1),
+      at(12, 24, "Nochebuena", "tree", BIG, { xmas: true }),
+      at(12, 25, "Navidad", "tree", 0),
+      at(12, 31, "Nochevieja", "clock", BIG, { xmas: true })
+    ];
+  }
+  function feast(t, { count = true } = {}) {
+    var _a2;
+    const today = midnight(t.getFullYear(), t.getMonth(), t.getDate());
+    return (_a2 = [...ofYear(t.getFullYear()), ...ofYear(t.getFullYear() + 1)].map((f) => ({ ...f, days: Math.round((f.date - today) / DAY3) })).filter((f) => f.days === 0 || f.days > 0 && f.days <= f.lead && (count || !f.xmas)).sort((a, b) => a.days - b.days).map(({ name, long, art, date, days: days2 }) => ({ name: long != null ? long : name, art, date, days: days2 }))[0]) != null ? _a2 : null;
+  }
+  var GOLD2 = "#ffc94a";
+  var RED2 = "#ea6257";
+  var GREEN = "#4cbb5f";
+  var CREAM = "#fff4dc";
+  var LILAC = "#b79cf2";
+  var SKY2 = "#7cc8ff";
+  var LINE = "#0f1830";
+  var rays = (x, y, r1, r2, n, color, w = 3) => `<g stroke="${color}" stroke-width="${w}">${Array.from({ length: n }, (_, i) => {
+    const a = i * 2 * Math.PI / n - Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
+    return `<path d="M${(x + c * r1).toFixed(1)} ${(y + s * r1).toFixed(1)}L${(x + c * r2).toFixed(1)} ${(y + s * r2).toFixed(1)}"/>`;
+  }).join("")}</g>`;
+  var star = (x, y, r2, color = GOLD2) => `<path fill="${color}" d="M${Array.from({ length: 10 }, (_, i) => {
+    const a = i * Math.PI / 5 - Math.PI / 2, q2 = i % 2 ? r2 * 0.45 : r2;
+    return `${(x + Math.cos(a) * q2).toFixed(1)} ${(y + Math.sin(a) * q2).toFixed(1)}`;
+  }).join("L")}Z"/>`;
+  var dots = (list) => list.map(([x, y, r2, c]) => `<circle cx="${x}" cy="${y}" r="${r2}" fill="${c}"/>`).join("");
+  var flag = (x, y, c) => `<path fill="${c}" d="M${x - 9} ${y}L${x + 9} ${y}L${x} ${y + 21}Z"/>`;
+  var ART = {
+    // the clock of the Puerta del Sol at midnight, and the grapes
+    clock: `${rays(97, 24, 6, 15, 10, RED2)}${rays(20, 28, 5, 12, 10, SKY2)}<circle cx="54" cy="62" r="39" fill="${CREAM}" stroke="${GOLD2}" stroke-width="6"/>
+    ${rays(54, 62, 29, 33, 12, "#8a7a5c", 2.6)}<path stroke="${LINE}" stroke-width="5" d="M54 62V39M54 62L49 44"/><circle cx="54" cy="62" r="4" fill="${LINE}"/>
+    <path stroke="${GREEN}" stroke-width="4" d="M92 73Q92 66 99 63"/>${dots([[84, 80, 7.5, LILAC], [97, 79, 7.5, "#9f80e6"], [90, 90, 7.5, "#9f80e6"], [103, 90, 7.5, LILAC], [96, 101, 7.5, LILAC]])}`,
+    fireworks: `${rays(42, 46, 10, 30, 14, GOLD2, 4)}${rays(88, 34, 7, 20, 12, RED2, 3.4)}${rays(84, 84, 8, 23, 12, SKY2, 3.6)}${dots([[42, 46, 4, CREAM], [88, 34, 3, CREAM], [84, 84, 3, CREAM], [20, 88, 3, LILAC], [32, 98, 2.4, GOLD2], [112, 60, 2.6, GREEN], [60, 14, 2.4, LILAC]])}`,
+    tree: `<rect x="53" y="94" width="14" height="16" rx="2" fill="#a9713f"/><path fill="#3a9d57" d="M60 50L94 96H26Z"/><path fill="${GREEN}" d="M60 32L86 70H34Z"/><path fill="#63cc76" d="M60 17L78 46H42Z"/>
+    ${star(60, 15, 11)}${dots([[52, 42, 3.6, RED2], [68, 60, 3.8, GOLD2], [48, 64, 3.8, SKY2], [42, 86, 4, GOLD2], [61, 82, 4, RED2], [79, 87, 4, LILAC]])}`,
+    crown: `${star(60, 17, 11)}<path fill="${GOLD2}" d="M20 44L40 64L60 36L80 64L100 44L92 92H28Z"/><rect x="27" y="90" width="66" height="13" rx="4" fill="#f0a92e"/>
+    ${dots([[20, 42, 5.5, RED2], [60, 35, 5.5, SKY2], [100, 42, 5.5, GREEN], [43, 96.5, 3.6, RED2], [60, 96.5, 3.6, CREAM], [77, 96.5, 3.6, SKY2]])}<path fill="${LILAC}" d="M60 68L68 78L60 88L52 78Z"/>`,
+    heart: `<path fill="${RED2}" d="M60 102Q14 70 14 43Q14 20 36 20Q52 20 60 36Q68 20 84 20Q106 20 106 43Q106 70 60 102Z"/><path stroke="#ffb8b0" stroke-width="6" d="M28 44Q28 33 38 32"/>`,
+    fire: `<path stroke="#a9713f" stroke-width="10" d="M32 103L88 91M32 91L88 103"/><path fill="${RED2}" d="M60 92Q26 92 26 62Q26 46 40 36Q41 48 48 50Q46 26 66 10Q66 30 80 40Q94 50 94 66Q94 92 60 92Z"/>
+    <path fill="#f59a3c" d="M61 92Q38 92 38 70Q38 60 47 54Q50 62 56 61Q54 46 66 36Q68 48 76 56Q83 63 83 71Q83 92 61 92Z"/><path fill="#ffe08a" d="M61 92Q48 92 48 79Q48 71 60 60Q73 71 73 80Q73 92 61 92Z"/>`,
+    candle: `<circle cx="60" cy="32" r="27" fill="${GOLD2}" opacity=".18"/><path fill="${GOLD2}" d="M60 10Q74 28 71 37Q68 47 60 47Q52 47 49 37Q46 28 60 10Z"/><path fill="${CREAM}" d="M60 27Q66 36 64 40Q62 44 60 44Q58 44 56 40Q54 36 60 27Z"/>
+    <path stroke="${CREAM}" stroke-width="3" d="M60 45V55"/><rect x="44" y="54" width="32" height="47" rx="5" fill="${CREAM}"/><path fill="#e3d3ae" d="M44 66Q52 74 52 60Q60 72 62 59Q70 68 76 60V56Q76 54 71 54H49Q44 54 44 59Z"/><path stroke="${GOLD2}" stroke-width="7" d="M30 104H90"/>`,
+    egg: `<path fill="${SKY2}" d="M60 12Q96 48 96 74Q96 106 60 106Q24 106 24 74Q24 48 60 12Z"/><path stroke="${GOLD2}" stroke-width="7" d="M30 56L42 47L54 56L66 47L78 56L90 48"/><path stroke="${RED2}" stroke-width="7" d="M27 88Q43 98 60 90Q77 82 93 90"/>${dots([[38, 72, 5, CREAM], [60, 72, 5, CREAM], [82, 72, 5, CREAM]])}`,
+    pumpkin: `<path stroke="${GREEN}" stroke-width="8" d="M60 34Q60 20 70 15"/><ellipse cx="36" cy="68" rx="24" ry="32" fill="#e07a22"/><ellipse cx="84" cy="68" rx="24" ry="32" fill="#e07a22"/><ellipse cx="60" cy="68" rx="27" ry="35" fill="#f59a3c"/>
+    <path fill="${LINE}" d="M34 62L43 48L52 62ZM68 62L77 48L86 62ZM30 75Q60 90 90 75Q84 95 60 95Q36 95 30 75Z"/><path fill="#f59a3c" d="M52 81H60V89H52ZM66 87H73V95H66Z"/>`,
+    flags: `<path stroke="${CREAM}" stroke-width="3" d="M8 26Q60 58 112 26M8 66Q60 98 112 66"/>${flag(24, 34, RED2)}${flag(48, 41, GOLD2)}${flag(72, 41, SKY2)}${flag(96, 34, GREEN)}${flag(24, 74, SKY2)}${flag(48, 81, GREEN)}${flag(72, 81, RED2)}${flag(96, 74, GOLD2)}`,
+    cake: `<path fill="${CREAM}" d="M20 72Q20 60 32 60H88Q100 60 100 72V100H20Z"/><path fill="${RED2}" d="M20 72Q20 60 32 60H88Q100 60 100 72V76Q92 86 84 76Q76 86 68 76Q60 86 52 76Q44 86 36 76Q28 86 20 76Z"/><path stroke="${GOLD2}" stroke-width="7" d="M12 103H108"/>
+    <path stroke="${SKY2}" stroke-width="7" d="M38 58V42"/><path stroke="${LILAC}" stroke-width="7" d="M60 58V38"/><path stroke="${GREEN}" stroke-width="7" d="M82 58V42"/>
+    <g fill="${GOLD2}"><path d="M38 18Q46 30 38 36Q30 30 38 18Z"/><path d="M60 13Q68 26 60 32Q52 26 60 13Z"/><path d="M82 18Q90 30 82 36Q74 30 82 18Z"/></g>`
+  };
+  var feastArt = (name) => {
+    var _a2;
+    return `<svg viewBox="0 0 120 120" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">${(_a2 = ART[name]) != null ? _a2 : ART.flags}</svg>`;
+  };
 
   // js/board.js
   var MIN2 = 6e4;
@@ -5401,6 +5492,7 @@ void main() {
   var WD = ["Dom", "Lun", "Mar", "Mi\xE9", "Jue", "Vie", "S\xE1b"];
   var WEEK2 = ["Domingo", "Lunes", "Martes", "Mi\xE9rcoles", "Jueves", "Viernes", "S\xE1bado"];
   var MONTH = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  var MONTHS2 = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var pad5 = (n) => String(n).padStart(2, "0");
   var sameDay7 = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   var ymd4 = (d2) => `${d2.getFullYear()}-${pad5(d2.getMonth() + 1)}-${pad5(d2.getDate())}`;
@@ -5611,8 +5703,86 @@ void main() {
       warn: s.coastal ? { level: s.coastal.level, when: warnWhen(s.coastal, t) } : null
     };
   }
+  var DAYS2 = 24 * H4;
+  function lastDay(e, t) {
+    if (!e.allDay || !e.day) return null;
+    const [y, m, d2] = e.day.split("-").map(Number), n = Math.max(1, Math.round((e.end - e.start) / DAYS2) || 1), last = new Date(y, m - 1, d2 + n - 1);
+    return e.day <= ymd4(t) && last >= dayAfter(t, 0) ? last : null;
+  }
+  var isFeastCalendar = (e) => {
+    var _a2;
+    return /festiv|holiday/i.test((_a2 = e.calendar) != null ? _a2 : "");
+  };
+  var daysTo2 = (d2, t) => Math.round((dayAfter(d2, 0) - dayAfter(t, 0)) / DAYS2);
+  var dayWord3 = (d2, t) => {
+    const n = daysTo2(d2, t);
+    return n === 0 ? "hoy" : n === 1 ? "ma\xF1ana" : `el ${WEEK2[d2.getDay()].toLowerCase()}${n > 6 ? ` ${d2.getDate()}` : ""}`;
+  };
+  var cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  function bestOut(f, day2, from, to) {
+    var _a2, _b2;
+    const hs = ((_a2 = f == null ? void 0 : f.hourly) != null ? _a2 : []).filter((x) => sameDay7(x.time, day2) && x.time.getHours() >= Math.floor(from) && x.time.getHours() + 1 <= to && x.temp != null);
+    const cost = (x) => {
+      var _a3;
+      return Math.abs(x.temp - 21) + ((_a3 = { sun: 0, partly: 0.5 }[weatherKind(x.code, true)]) != null ? _a3 : 2);
+    };
+    const dry = (x) => {
+      var _a3, _b3;
+      return ((_a3 = x.prob) != null ? _a3 : 0) < 40 && ((_b3 = x.precip) != null ? _b3 : 0) < 0.2 && !isRainy(weatherKind(x.code, true));
+    };
+    let best = null;
+    for (let i = 0; i + 1 < hs.length; i++) {
+      const [a, b] = [hs[i], hs[i + 1]];
+      if (b.time - a.time !== H4 || !dry(a) || !dry(b)) continue;
+      const c = cost(a) + cost(b);
+      if (!best || c < best.c - 1e-9) best = { c, from: a.time.getHours(), to: a.time.getHours() + 2, temp: Math.round(Math.max(a.temp, b.temp)), sky: (_b2 = SAY[weatherKind(b.code, true)]) != null ? _b2 : "nublado" };
+    }
+    return best && { from: best.from, to: best.to, temp: best.temp, sky: best.sky };
+  }
+  var clockOf = (x) => {
+    const m = Math.round(x * 60);
+    return `${pad5(Math.floor(m / 60))}:${pad5(m % 60)}`;
+  };
+  function sunCard(f, t, sunOf) {
+    var _a2;
+    if (!((_a2 = f == null ? void 0 : f.daily) == null ? void 0 : _a2.length)) return null;
+    const h = hoursIn(t, t), late = h >= sunOf(0).set, day2 = dayAfter(t, late ? 1 : 0), { rise, set } = sunOf(late ? 1 : 0);
+    const best = bestOut(f, day2, late ? rise + 0.5 : Math.max(h, rise + 0.5), set);
+    const up = !late && h >= rise, on = up && best && best.from <= h;
+    const out = !best ? null : on ? `hasta las ${best.to} h` : `de ${best.from} a ${best.to} h`;
+    const light = up ? `Se pone el sol a las ${clockOf(set)}` : `${late ? "Ma\xF1ana amanece" : "Amanece"} a las ${clockOf(rise)}`;
+    const at = (x) => Math.round(Math.max(0, Math.min(1, (x - rise) / (set - rise))) * 1e3) / 1e3;
+    return {
+      kind: "sun",
+      title: out ? `Mejor rato para salir${late ? " ma\xF1ana" : ""}: ${out}` : up ? `Puesta de sol, ${clockOf(set)}` : light,
+      sub: out ? [`${cap1(best.sky)} y ${best.temp}\xB0`, light] : up ? [`Quedan ${inText((set - h) * H4).slice(3)} de luz`] : [],
+      rise: clockOf(rise),
+      set: clockOf(set),
+      now: up ? at(h) : null,
+      best: best ? [at(best.from), at(best.to)] : null
+    };
+  }
+  function todaySlot(events, t) {
+    const e = events.find((x) => !isFeastCalendar(x) && lastDay(x, t));
+    if (!e) return null;
+    const last = lastDay(e, t);
+    return { kind: "allday", ref: e.ref, title: e.title, icon: e.icon, art: e.icon === "cake" ? "cake" : null, color: e.color, sub: [sameDay7(last, t) ? "Hoy, todo el d\xEDa" : `Hoy y hasta ${dayWord3(last, t)}`, ...e.place ? [e.place] : []] };
+  }
+  function feastSlot(f, t, xmas) {
+    if (!f) return null;
+    const long = `${WEEK2[f.date.getDay()].toLowerCase()} ${f.date.getDate()} de ${MONTHS2[f.date.getMonth()]}`;
+    const bells = f.name === "Nochevieja" && !f.days ? dayAfter(t, 1) - t : null;
+    return { kind: "feast", title: f.name, art: f.art, tag: f.days > 1 ? `en ${f.days} d\xEDas` : f.days ? "ma\xF1ana" : null, sub: [f.days ? cap1(long) : bells ? `Hoy, campanadas ${inText(bells)}` : `Hoy, ${long}`], xmas: xmas && ["clock", "crown", "tree", "fireworks"].includes(f.art) };
+  }
+  function nextSlot(events, t) {
+    const when = (e2) => e2.allDay ? /* @__PURE__ */ new Date(`${e2.day}T00:00`) : e2.start;
+    const e = events.filter((x) => !isFeastCalendar(x) && when(x) > t).sort((a, b) => when(a) - when(b))[0];
+    if (!e) return null;
+    const n = daysTo2(when(e), t);
+    return { kind: "next", ref: e.ref, title: e.title, icon: e.icon, art: null, color: e.color, tag: n > 1 ? `en ${n} d\xEDas` : null, sub: [cap1(e.allDay ? `${dayWord3(when(e), t)}, todo el d\xEDa` : `${dayWord3(e.start, t)} a las ${fmtTime(e.start)}`), ...e.place ? [e.place] : []] };
+  }
   function board(x) {
-    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
     const { t, forecast: f = null, xmas = false } = x;
     const h = hoursIn(t, t);
     const daily = (n) => {
@@ -5663,28 +5833,30 @@ void main() {
     const strip2 = land.find((w2) => !((hero2 == null ? void 0 : hero2.kind) === "warn" && w2 === big) && w2.from - t <= 30 * H4);
     const rest = ahead.filter((e) => e.ref !== (hero2 == null ? void 0 : hero2.ref));
     const hold = xmas ? holdToday(t) : null;
+    const near = feast(t, { count: xmas }), hoy = x.calendar === "loading" || hero2 ? null : (_c = todaySlot(events, t)) != null ? _c : (near == null ? void 0 : near.days) === 0 ? feastSlot(near, t, xmas) : null;
     let line = null;
     if (x.calendar !== "off") {
       const sunset = f ? sunsetFor(f, t) : null;
       const tomorrow = dayAfter(t, 1), next = timed.filter((e) => sameDay7(e.start, tomorrow));
-      if (rest.some((e) => sameDay7(e.start, t)) || hold && t < hold) line = dayLine("Hoy", dayAfter(t, 0), today, t, sun2, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
-      else if (!hero2 && h >= 19 && next.length) line = dayLine("Ma\xF1ana", tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
+      if (rest.some((e) => sameDay7(e.start, t)) || hero2 && hold && t < hold) line = dayLine("Hoy", dayAfter(t, 0), today, t, sun2, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
+      else if (!hero2 && !hoy && h >= 19 && next.length) line = dayLine("Ma\xF1ana", tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
     }
+    const slot2 = hero2 || line || x.calendar === "loading" ? null : (_e = (_d = hoy != null ? hoy : feastSlot(near, t, xmas)) != null ? _d : nextSlot(events, t)) != null ? _e : sunCard(f, t, sunOf);
     const row = (e) => ({ ref: e.ref, title: e.title, color: e.color, place: e.place, from: e.allDay ? null : fmtTime(e.start), to: e.allDay ? null : fmtTime(e.end), when: e.allDay ? "todo el d\xEDa" : e.start <= t ? "ahora" : inText(e.start - t) });
     const groups = [];
     for (let i = 1; i < 9; i++) {
       const d2 = dayAfter(t, i), key = ymd4(d2);
-      const list = events.filter((e) => e.allDay ? e.day === key : sameDay7(e.start, d2)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
+      const list = events.filter((e) => e.allDay ? e.day === key : sameDay7(e.start, d2)).filter((e) => !((slot2 == null ? void 0 : slot2.kind) === "next" && e.ref === slot2.ref)).sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || a.start - b.start);
       if (list.length) groups.push({ name: i === 1 ? "Ma\xF1ana" : `${WEEK2[d2.getDay()]} ${d2.getDate()}`, list: list.map(row) });
     }
     const lists2 = x.lists && (x.lists.compra.length || x.lists.pared.length) ? { compra: x.lists.compra, notas: x.lists.pared } : null;
-    const lit = ((_d = (_c = x.lights) == null ? void 0 : _c.list) != null ? _d : []).filter((l) => {
+    const lit = ((_g = (_f = x.lights) == null ? void 0 : _f.list) != null ? _g : []).filter((l) => {
       var _a3;
       return l.on && ((_a3 = l.kind) != null ? _a3 : "light") === "light";
     }).length;
     const action = (hero2 == null ? void 0 : hero2.kind) === "leave" ? ["Me voy", "door-exit", "casa"] : h >= 22 || h < 5 ? ["Buenas noches", "moon", "casa", "A dormir"] : lit ? ["Apagar luces", "power", "todas", "Apagar"] : ["Me voy", "door-exit", "casa"];
-    const pills = events.filter((e) => e.allDay && e.day === ymd4(t)).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
-    const sign = xmas ? countdown(t) : null;
+    const pills = events.filter((e) => lastDay(e, t) && e.ref !== (slot2 == null ? void 0 : slot2.ref) && !((slot2 == null ? void 0 : slot2.kind) === "feast" && isFeastCalendar(e))).map((e) => ({ ref: e.ref, text: e.title, icon: e.icon, color: e.color }));
+    const sign = xmas && (slot2 == null ? void 0 : slot2.kind) !== "feast" ? countdown(t) : null;
     if (sign) pills.push({ text: sign.text, short: sign.short, icon: sign.icon, color: "#ff8a80", xmas: true });
     if (f && staleNote(x.fetchedAt, t)) pills.unshift({ text: "Sin conexi\xF3n", icon: "alert-triangle", color: "#ffb25e" });
     const kind = (f == null ? void 0 : f.current) ? weatherKind(f.current.code, true) : null;
@@ -5694,19 +5866,20 @@ void main() {
       clock: fmtTime(t),
       date: `${WD[t.getDay()]} ${t.getDate()} ${MONTH[t.getMonth()]}`,
       pills,
-      bg: backdrop(h, sun2.rise, sun2.set, (_e = { storm: "storm", rain: "rain", snow: "cloud", cloud: "cloud", fog: "cloud" }[kind]) != null ? _e : null),
+      bg: backdrop(h, sun2.rise, sun2.set, (_h = { storm: "storm", rain: "rain", snow: "cloud", cloud: "cloud", fog: "cloud" }[kind]) != null ? _h : null),
       hero: hero2,
       line,
+      slot: slot2,
       today: rest.map(row),
       groups,
       calendar: x.calendar,
       lists: lists2,
-      music: x.song ? { title: x.song.title, artist: x.song.artist, art: (_f = x.song.art) != null ? _f : null, playing: !!x.song.playing } : null,
+      music: x.song ? { title: x.song.title, artist: x.song.artist, art: (_i = x.song.art) != null ? _i : null, playing: !!x.song.playing } : null,
       weather: w,
       warn: strip2 ? warnView(strip2, t) : null,
-      sea: x.boat ? sea(x.boat, t, (_g = x.warnings) != null ? _g : [], f) : null,
-      power: ((_h = x.prices) == null ? void 0 : _h.length) ? power(x.prices, t) : null,
-      lights: ((_j = (_i = x.lights) == null ? void 0 : _i.list) == null ? void 0 : _j.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: (_k = action[3]) != null ? _k : action[0] }, name: x.lights.list.some((l) => {
+      sea: x.boat ? sea(x.boat, t, (_j = x.warnings) != null ? _j : [], f) : null,
+      power: ((_k = x.prices) == null ? void 0 : _k.length) ? power(x.prices, t) : null,
+      lights: ((_m = (_l = x.lights) == null ? void 0 : _l.list) == null ? void 0 : _m.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: (_n = action[3]) != null ? _n : action[0] }, name: x.lights.list.some((l) => {
         var _a3;
         return ((_a3 = l.kind) != null ? _a3 : "light") !== "light";
       }) ? "Casa" : "Luces" } : null
@@ -5793,6 +5966,37 @@ void main() {
     return `<div class="info" data-open="event" data-ref="${x.ref}"><p class="go">${ti2("car")}<b>${go}</b></p><p class="what">${esc3(x.title)} a las ${x.time}${x.place ? ` <span>en ${esc3(x.place)}</span>` : ""}</p>
     <p class="how"><span>${x.min} min en coche</span>${jam ? `<span class="${jam[0]}"><i></i>${jam[1]}</span>` : ""}<span>llegas a las ${x.arrive}</span>${wet}</p></div><div class="map" data-map></div>`;
   }
+  function arc(x, w, h) {
+    const R = Math.min((w - 90) / 2, h - 66), cx = w / 2, cy = h - 40, n = (v) => v.toFixed(1);
+    const pt = (a) => {
+      const r2 = Math.PI * (1 - a);
+      return [cx + Math.cos(r2) * R, cy - Math.sin(r2) * R];
+    };
+    const seg = (a, b) => {
+      const [p, q2] = [pt(a), pt(b)];
+      return `M${n(p[0])} ${n(p[1])}A${n(R)} ${n(R)} 0 0 1 ${n(q2[0])} ${n(q2[1])}`;
+    };
+    const sun2 = x.now != null ? pt(x.now) : null;
+    const beams = sun2 ? Array.from({ length: 8 }, (_, i) => {
+      const a = i * Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
+      return `M${n(sun2[0] + c * 23)} ${n(sun2[1] + s * 23)}L${n(sun2[0] + c * 30)} ${n(sun2[1] + s * 30)}`;
+    }).join("") : "";
+    return `<svg class="arc" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none" stroke-linecap="round" aria-hidden="true"><path stroke="rgba(255,255,255,.22)" stroke-width="3" d="M${n(cx - R - 26)} ${cy}H${n(cx + R + 26)}"/>
+    <path stroke="#e9bd62" stroke-width="8" d="${seg(0, 1)}"/>${x.now ? `<path stroke="#8d95a8" stroke-width="8" d="${seg(0, x.now)}"/>` : ""}${x.best ? `<path stroke="#4cbb5f" stroke-width="15" d="${seg(...x.best)}"/>` : ""}
+    ${sun2 ? `<circle cx="${n(sun2[0])}" cy="${n(sun2[1])}" r="29" fill="#172139"/><circle cx="${n(sun2[0])}" cy="${n(sun2[1])}" r="15" fill="#ffc94a"/><path stroke="#ffc94a" stroke-width="4" d="${beams}"/>` : ""}
+    <g fill="rgba(255,255,255,.78)" font-size="24" font-weight="600" text-anchor="middle"><text x="${n(cx - R)}" y="${h - 9}">${x.rise}</text><text x="${n(cx + R)}" y="${h - 9}">${x.set}</text></g></svg>`;
+  }
+  function slot(m, g, w, h) {
+    const x = m.slot, tv = g.name === "tv", padX = tv ? 44 : 34, a = Math.round(Math.min(h - 44, tv ? 270 : 240)), sun2 = x.kind === "sun", aw = sun2 ? Math.round(Math.min(w * 0.4, (h - 100) * 2 + 90, tv ? 480 : 400)) : a;
+    const room = w - 2 * padX - aw - 40, most = Math.min(tv ? 92 : 76, Math.round(h * 0.34)), size = (n) => `700 ${n}px`;
+    let fs = most;
+    while (fs > 40 && widthOf(x.title, size(fs)) > room * 0.97) fs -= 2;
+    const small = Math.round(most * 0.66), two = fs < small;
+    const pic = sun2 ? arc(x, aw, Math.min(h - 40, Math.round((aw - 90) / 2) + 72)) : x.art ? feastArt(x.art) : `<span class="disc" style="border-color:${x.color};background:${mix2(x.color, CARD, 0.62)}">${ti2(x.icon)}</span>`;
+    const open = x.ref != null ? ` data-open="event" data-ref="${x.ref}"` : sun2 ? ' data-open="hours"' : m.calendar === "ok" && !x.xmas ? ' data-open="agenda"' : "";
+    return `<div class="tell${x.xmas ? " v5-xmas" : ""}"${x.xmas ? ' role="button"' : ""}${open} style="padding:0 ${padX}px"><div class="pic" style="width:${aw}px;${sun2 ? "" : `height:${a}px`}">${pic}</div><div class="txt"><p class="ti2${two ? " two" : ""}" style="font-size:${two ? small : fs}px">${esc3(x.title)}</p>
+    <p class="more2">${x.tag ? `<b>${x.tag}</b>` : ""}${x.sub.map((s) => `<span>${esc3(s)}</span>`).join("")}</p></div></div>`;
+  }
   var LINK = /^(con|de|del|en|y|a|al|la|el|los|las|para|por)$/i;
   function shorter(title) {
     const w = title.split(" "), out = [];
@@ -5851,13 +6055,13 @@ void main() {
       last = x + mw / 2;
       return `<span class="mark${s.fest ? " fest" : ""}" style="left:${Math.round(x)}px">${ti2(s.icon)}${esc3(s.text)}${s.dusk != null ? [1, 2, 3, 4].map((n) => `<i class="${n <= s.dusk ? "on" : ""}"></i>`).join("") : ""}</span>`;
     }).join("");
-    const dots = stops.map((s) => {
+    const dots2 = stops.map((s) => {
       const r2 = s.past ? 8 : s.next ? r1 : r0, more = s.refs.length - 1;
       return `<i class="stop${s.past ? " past" : ""}${s.next ? " w-next" : ""}" data-open="event" data-ref="${s.refs.join(",")}" style="left:${Math.round(s.x) - r2}px;top:${cy - r2}px;width:${2 * r2}px;height:${2 * r2}px;border-color:${s.color};background:${s.past ? "#e8ecf4" : mix2(s.color, CARD, 0.62)}">${s.past ? "" : `<span style="width:${Math.round(r2 * 1.02)}px;height:${Math.round(r2 * 1.02)}px">${ti2(s.icon)}</span>`}${more && !s.past ? `<b class="more">+${more}</b>` : ""}</i>`;
     }).join("");
     const labels = lab.map((l) => `<p class="lab${l.s.next ? " w-next" : ""}" style="left:${Math.round(l.cx)}px;top:${ly}px;width:${Math.ceil(l.w) + 2}px"><b>${l.s.time}</b>${l.opts[l.i] ? `<span>${esc3(l.opts[l.i])}</span>` : ""}${big && l.s.next && l.s.leave ? `<em>${ti2(l.s.walk ? "walk" : "car")}sal ${l.s.leave}</em>` : ""}</p>`).join("");
     return `<div class="w-hours" data-open="agenda"><p class="name" style="top:${cy - (L.sub ? 34 : 18)}px;left:${g.dayPad}px">${L.name}${L.sub ? `<small>${L.sub}</small>` : ""}</p>
-    <div class="track" style="left:${x0}px;width:${tw}px"><i class="rail" style="top:${cy - 5}px"></i><i class="light" style="top:${cy - 5}px;left:${px2(L.light[0])}px;width:${Math.max(0, px2(L.light[1] - L.light[0]))}px"></i>${L.now != null ? `<i class="gone" style="top:${cy - 5}px;width:${px2(L.now)}px"></i><i class="nowm" style="top:${cy - 23}px;left:${px2(L.now)}px"></i>` : ""}${marks}${dots}${labels}</div></div>${m.powerAt === "line" ? `<i class="sep"></i>${luz(m, g.powerW)}` : ""}`;
+    <div class="track" style="left:${x0}px;width:${tw}px"><i class="rail" style="top:${cy - 5}px"></i><i class="light" style="top:${cy - 5}px;left:${px2(L.light[0])}px;width:${Math.max(0, px2(L.light[1] - L.light[0]))}px"></i>${L.now != null ? `<i class="gone" style="top:${cy - 5}px;width:${px2(L.now)}px"></i><i class="nowm" style="top:${cy - 23}px;left:${px2(L.now)}px"></i>` : ""}${marks}${dots2}${labels}</div></div>${m.powerAt === "line" ? `<i class="sep"></i>${luz(m, g.powerW)}` : ""}`;
   }
   function luz(m, w = 0, h = 0) {
     const p = m.power, top = Math.max(...p.bars.map((b) => b.v)), axis = h >= 236;
@@ -5939,6 +6143,7 @@ void main() {
     LMAX: 1.5,
     // at KMIN the smallest letter of the agenda is 24: the least that reads well from the sofa
     calm: 640,
+    slot: [220, 400],
     heroCar: 264,
     heroRow: 158,
     powerW: 380,
@@ -5961,6 +6166,7 @@ void main() {
     LMIN: 0.98,
     LMAX: 1.4,
     calm: 820,
+    slot: [200, 400],
     heroCar: 240,
     heroRow: 142,
     powerW: 340,
@@ -6128,11 +6334,12 @@ void main() {
         m.powerAt = m.power && !taken.includes("luz") ? at : null;
         const lineH = m.line ? dayHeight(m, g, ZW) : 0, y2 = top + (heroH ? heroH + GAP : 0) + (lineH ? lineH + GAP : 0), room = bottom - y2;
         const parts = inCol.filter((p) => p !== "luz" || at === "col");
-        return { at, lineH, y: y2, room, parts };
+        return { at, lineH, y: y2, room: room - least, parts, floor: m.slot ? room - g.slot[1] - GAP : 0 };
       };
       const order = !m.line ? ["col"] : g.name === "tv" ? m.lists && m.lights ? ["line", "col"] : ["col", "line"] : ["col", "line"];
       let P2 = null, A = null, R = null;
       const calm = !m.hero && !m.line;
+      const least = m.slot ? g.slot[0] + GAP : 0;
       for (const at of order) {
         const p = plan(at), two = p.parts.length > 0;
         const cap5 = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
@@ -6140,8 +6347,8 @@ void main() {
         if (two && a) {
           const rw = ZW - g.AW - GAP;
           if (calm) {
-            r2 = this.column(m, rw, Math.min(p.room, Math.max(a.h, 560)), p.parts, false);
-            const body = Math.min(p.room, Math.max(a.h, r2.h));
+            r2 = this.column(m, rw, Math.min(p.room, Math.max(a.h, 560, p.floor)), p.parts, false);
+            const body = Math.min(p.room, Math.max(a.h, r2.h, p.floor));
             a = this.agenda(m, g.AW, body, Math.max(1, a.rows));
             r2 = this.column(m, rw, body, p.parts, true);
             p.y = bottom - body;
@@ -6150,11 +6357,15 @@ void main() {
         } else if (!a && two) {
           const first = p.parts[0], restParts = p.parts.slice(1), lw = restParts.length ? g.AW : ZW;
           const l = this.column(m, lw, Math.min(p.room, 520), [first], false), q2 = restParts.length ? this.column(m, ZW - g.AW - GAP, Math.min(p.room, 640), restParts, false) : null;
-          const body = Math.max(l.h, q2 ? q2.h : 0);
+          const body = Math.min(p.room, Math.max(l.h, q2 ? q2.h : 0, p.floor));
           a = { cards: this.column(m, lw, body, [first], true) };
           r2 = q2 ? this.column(m, ZW - g.AW - GAP, body, restParts, true) : null;
           p.y = calm ? bottom - body : p.y;
           p.room = body;
+        }
+        if (calm && m.slot && a && !two) {
+          p.room = Math.min(p.room, Math.max(a.h, p.floor));
+          p.y = bottom - p.room;
         }
         const good = !r2 || r2.ok;
         if (!P2 || good) {
@@ -6174,9 +6385,13 @@ void main() {
         put("day", "day", ZX, y, ZW, P2.lineH, day(m, g, ZW));
         y += P2.lineH + GAP;
       }
+      if (m.slot) {
+        const h = Math.min(g.slot[1] + 60, (A || R ? P2.y - GAP : bottom) - top);
+        if (h >= g.slot[0] - 1) put("slot", `slot s-${m.slot.kind}`, ZX, top, ZW, h, slot(m, g, ZW, h));
+      }
       y = P2.y;
       if (A == null ? void 0 : A.cards) this.stack(put, m, A.cards, ZX, y);
-      else if (A) put("agenda", "w-agenda", ZX, y, R ? g.AW : ZW, R || !calm ? P2.room : A.h, A.html, A.k, { gap: A.x });
+      else if (A) put("agenda", "w-agenda", ZX, y, R ? g.AW : ZW, R || !calm || m.slot ? P2.room : A.h, A.html, A.k, { gap: A.x });
       if (R) this.stack(put, m, R, ZX + g.AW + GAP, y);
       return out;
     }
