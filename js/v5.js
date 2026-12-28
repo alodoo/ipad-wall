@@ -15,7 +15,7 @@ import { understand, whenText, save as saveSaid, undo as undoSaid } from './voic
 import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
 import { season, FLIGHT_GAP, fireworksNow, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
 import { board } from './board.js';
-import { planFor } from './hoy.js';
+import { panelUrl, planFor } from './hoy.js';
 import { Stage } from './boardlayout.js';
 import { createLights } from './lights.js';
 import { switchKey, houseIcon } from './boarddraw.js';
@@ -689,6 +689,7 @@ export function createV5(ctx) {
       const list = String(el.dataset.ref ?? '').split(',').map((i) => events[+i]).filter(Boolean);
       return list.length ? ['event', from, { events: list }] : null;
     }
+    if (kind === 'panel') { window.wallOpenPage?.(panelUrl(state.hoy?.panel, el.dataset.room)); return null; } // its own page, over the wall
     if (kind === 'agenda' && !scriptUrl()) return null;
     if (kind === 'music') loadMusicExtra(true);
     return [kind, from];

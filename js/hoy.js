@@ -1,6 +1,7 @@
 // What to do today: the workout of the Fitness app and a few tasks of the projects' panel. Both come from a private place in
 // the Fitness app's database, which only answers to a wall that has been paired: the iPad with a code typed once in Ajustes,
-// the TV with the calendar script they share. No code and nothing personal is kept in this repository, which is public.
+// the TV with the calendar script they share. No code and nothing personal is kept in this repository, which is public: the
+// address of the panel, which a tap opens at the task's project, comes with the answer too.
 import { eventIcon } from './vistazo.js';
 
 const API = 'https://fddploeseaizodobaksy.supabase.co/rest/v1/rpc/';
@@ -9,6 +10,7 @@ const SAVED = 'ipad-wall:hoy', LINKED = 'ipad-wall:hoy-enlace';
 export const HOY_EVERY = 5 * 60000;
 const TASKS_LAST = 36 * 3600000; // they are written every morning: older than this, better none than old ones
 const MOST = 3;
+const PANEL = /^https:\/\/claude\.ai\/artifact\/[\w-]+$/, ROOM = /^[\w-]{1,60}$/, WORK_ROOM = 'fitness';
 
 const pad = (n) => String(n).padStart(2, '0');
 const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -25,14 +27,17 @@ export function parseHoy(j) {
   return {
     day: j.day,
     work: w && w.type ? { label: text(w.label, 60), type: String(w.type), exercises: num(w.exercises) ?? 0, km: num(w.km), min: num(w.min), done: w.done === true } : null,
-    tasks: (Array.isArray(j.tasks) ? j.tasks : []).filter((x) => text(x?.title, 1)).map((x) => ({ title: text(x.title, 90), project: text(x.project, 30), icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test(x.color ?? '') ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test(x.date ?? '') ? x.date : null })),
+    panel: PANEL.test(j.panel ?? '') ? j.panel : null,
+    tasks: (Array.isArray(j.tasks) ? j.tasks : []).filter((x) => text(x?.title, 1)).map((x) => ({ title: text(x.title, 90), project: text(x.project, 30), room: ROOM.test(x.room ?? '') ? x.room : null, icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test(x.color ?? '') ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test(x.date ?? '') ? x.date : null })),
     tasksAt: Number.isNaN(at.getTime()) ? null : at.toISOString(),
   };
 }
 
 const ICONS = { email: 'mail', movil: 'mobile', hablar: 'users', presentar: 'briefcase', firmar: 'pencil', casa: 'home', comprar: 'shopping-cart', llamar: 'phone', estudiar: 'book', viaje: 'plane', reunion: 'calendar-event' };
 const COLORS = ['#7fb4ff', '#f2a2cf', '#ffb98a'];
-/** What the board shows at `t`: { work, tasks }, or null when there is nothing left to do. */
+/** The panel's page, at one project (its room) or the whole of it. */
+export const panelUrl = (panel, room) => (panel ? panel + (room ? `#${room}` : '') : null);
+/** What the board shows at `t`: { work, tasks, panel }, or null when there is nothing left to do. */
 export function planFor(d, t) {
   if (!d) return null;
   const today = ymd(t), w = d.day === today ? d.work : null;
@@ -40,12 +45,12 @@ export function planFor(d, t) {
   if (w) {
     const rest = w.type === 'rest', n = w.exercises, km = w.km ? `${String(w.km).replace('.', ',')} km` : w.min ? `${w.min} min` : null;
     const sub = rest ? 'Sin entreno' : [n ? `${n} ${n > 1 ? 'ejercicios' : 'ejercicio'}` : null, km].filter(Boolean).join(' y ');
-    work = { title: rest ? 'Descanso' : w.label || 'Entreno', sub: w.done ? 'Hecho' : sub, rest, done: w.done,
+    work = { title: rest ? 'Descanso' : w.label || 'Entreno', sub: w.done ? 'Hecho' : sub, room: WORK_ROOM, rest, done: w.done,
       icon: w.done ? 'check' : rest ? 'moon' : w.type === 'cardio' ? eventIcon(w.label) ?? 'run' : 'barbell', color: w.done ? '#8fe0a0' : rest ? '#b9c3d8' : '#8fb8ff' };
   }
   const fresh = d.tasksAt && t - new Date(d.tasksAt) < TASKS_LAST;
-  const tasks = (fresh ? d.tasks : []).slice(0, MOST).map((x, i) => ({ title: x.title, project: x.project, icon: ICONS[x.icon] ?? 'pencil', color: x.color ?? COLORS[i], due: !!x.date && x.date <= today }));
-  return tasks.length || (work && !work.rest && !work.done) ? { work, tasks } : null;
+  const tasks = (fresh ? d.tasks : []).slice(0, MOST).map((x, i) => ({ title: x.title, project: x.project, room: x.room, icon: ICONS[x.icon] ?? 'pencil', color: x.color ?? COLORS[i], due: !!x.date && x.date <= today }));
+  return tasks.length || (work && !work.rest && !work.done) ? { work, tasks, panel: d.panel ?? null } : null;
 }
 
 /* ---------- asking for it ---------- */

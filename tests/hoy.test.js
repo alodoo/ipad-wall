@@ -1,7 +1,7 @@
 // Today's workout and tasks: what the wall understands of the database's answer (js/hoy.js) and where it goes (js/board.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseHoy, planFor, cleanCode } from '../js/hoy.js';
+import { parseHoy, planFor, panelUrl, cleanCode } from '../js/hoy.js';
 import { board } from '../js/board.js';
 
 const t = new Date(2027, 0, 11, 8, 5); // a Monday
@@ -15,7 +15,7 @@ test('a code reads the same however it is typed', () => {
 
 test('an answer from a wall that is not paired, or a broken one, is nothing', () => {
   for (const x of [null, undefined, 'x', {}, { day: 'hoy' }]) assert.equal(parseHoy(x), null);
-  assert.deepEqual(parseHoy({ day: '2027-01-11', workout: null, tasks: 'x', tasksAt: null }), { day: '2027-01-11', work: null, tasks: [], tasksAt: null });
+  assert.deepEqual(parseHoy({ day: '2027-01-11', workout: null, tasks: 'x', tasksAt: null }), { day: '2027-01-11', work: null, panel: null, tasks: [], tasksAt: null });
   assert.equal(answer(lift, [{ title: 'a', color: 'red;}' }]).tasks[0].color, null);
 });
 
@@ -39,6 +39,14 @@ test('yesterday\'s workout and old tasks are not shown', () => {
   assert.equal(p.tasks.length, 3); // written this morning: they last until the next ones
   assert.equal(planFor(answer(lift, TASKS), new Date(2027, 0, 13, 9)), null);
   assert.equal(planFor(null, t), null);
+});
+
+test('a tap goes to the panel, at the task\'s project; an address or a project that is not one is left out', () => {
+  const at = (panel, room) => { const p = planFor(answer(lift, [{ title: 'a', room }], { panel }), t); return [panelUrl(p.panel, p.tasks[0].room), panelUrl(p.panel, p.work.room), panelUrl(p.panel)]; };
+  const P = 'https://claude.ai/artifact/abc';
+  assert.deepEqual(at(P, 'barco'), [`${P}#barco`, `${P}#fitness`, P]);
+  assert.deepEqual(at(P, '"><b>'), [P, `${P}#fitness`, P]);
+  for (const bad of [undefined, 'javascript:alert(1)', 'https://example.com/artifact/a', `${P}"x`]) assert.deepEqual(at(bad, 'barco'), [null, null, null]);
 });
 
 test('nothing left to do: it goes away', () => {

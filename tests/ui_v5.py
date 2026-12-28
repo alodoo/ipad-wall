@@ -10,7 +10,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 import ui
-from board_mock import LIFT, Script, at, ev, open_wall, plan, sky, warning, week, BLUE
+from board_mock import LIFT, PANEL, Script, at, ev, open_wall, plan, sky, warning, week, BLUE
 from ui import OUT, TZ, serve
 
 # every card inside the stage, none over another, nothing cut inside
@@ -117,6 +117,19 @@ def main():
             check(f'{name}: on a day with hours, in one line under them', not busy['bad'] and busy['slot'] is None and busy['strip'].startswith('Fuerza A') and busy['strip'].endswith('Hoy y 2 más') and busy['top']['strip'] > busy['top']['day'] and 'lists' in busy['cards'], busy)
             done = wall(at(28, 20, 5), page, script=dict(events=few()), viewport=size, hoy=plan(at(28, 20, 5), {**LIFT, 'done': True}, 0))
             check(f'{name}: all done, it goes away', 'strip' not in done['cards'] and 'Fuerza' not in (done['slot'] or ''), done)
+
+        # a tap on a task opens the panel at its project; on the TV nothing does
+        for when, script, taps in ((at(28, 8, 5), dict(events=few()), {'.todo li:nth-child(2)': '#viaje', '.todo li:nth-child(3)': '', '.plan .work': '#fitness'}),
+                                   (at(21, 12, 10), None, {'.strip1 .t b': '#coche', '.strip1 .n': '', '.strip1 .w': '#fitness'})):
+            ctx, pg, *_ = wall(when, close=False, script=script, hoy=plan(when))
+            pg.evaluate('window.__page = []; window.wallOpenPage = (u) => window.__page.push(u); null')
+            for sel in taps: pg.click(sel); pg.wait_for_timeout(100)
+            got = pg.evaluate('window.__page')
+            check(f'a tap opens the panel at that project ({len(taps)} places, {when:%d})', got == [PANEL + h for h in taps.values()] and pg.evaluate("document.getElementById('v5Detail').hidden"), got)
+            ctx.close()
+        ctx, pg, *_ = wall(at(28, 8, 5), 'tv', close=False, script=dict(events=few()), hoy=plan(at(28, 8, 5)))
+        check('TV: the tasks open nothing', pg.locator('.todo li').count() == 3 and pg.locator('[data-open=panel]').count() == 0)
+        ctx.close()
 
         # pairing it, in Ajustes
         ctx, pg, s, _ = wall(at(28, 8, 5), close=False, script=dict(events=few()), hoy=None)

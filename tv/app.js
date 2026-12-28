@@ -3721,8 +3721,8 @@ void main() {
         trip = { min: DEMO_TRIP_MIN };
         demo = true;
       }
-      const go = travelLine(ev, trip, t);
-      return { ev, go, demo, place: ev.place && (go == null ? void 0 : go.state) !== "place" ? ev.place : "", after: afterOuting(state2.agenda.events, ev, t) };
+      const go2 = travelLine(ev, trip, t);
+      return { ev, go: go2, demo, place: ev.place && (go2 == null ? void 0 : go2.state) !== "place" ? ev.place : "", after: afterOuting(state2.agenda.events, ev, t) };
     }
     function tripNow(t = now2()) {
       var _a2, _b2, _c, _d;
@@ -3745,12 +3745,12 @@ void main() {
         el.innerHTML = state2.agenda.at ? '<p class="next-label">Pr\xF3ximo</p><p class="next-empty">Nada en el calendario en las pr\xF3ximas 24 horas.</p>' : "";
         return;
       }
-      const { ev, go, demo, after } = info;
+      const { ev, go: go2, demo, after } = info;
       const place = info.place ? esc6(info.place) : "";
       el.innerHTML = `<p class="next-label">Pr\xF3ximo \xB7 ${dayWord2(ev, t).toLowerCase()}</p>
       <p class="next-main">${dot4(ev.color, "next-dot")}<span class="next-time">${fmtTime(ev.start)}</span><span class="next-title">${esc6(ev.title)}</span></p>
       ${place ? `<p class="next-when">${place}</p>` : ""}
-      ${go ? `<p class="next-go go-${go.state}">${go.state === "place" ? "" : CAR}<span>${esc6(go.text)}</span>${demo ? demoTag : ""}</p>` : ""}
+      ${go2 ? `<p class="next-go go-${go2.state}">${go2.state === "place" ? "" : CAR}<span>${esc6(go2.text)}</span>${demo ? demoTag : ""}</p>` : ""}
       ${after ? `<p class="next-after"><span class="next-after-label">Despu\xE9s</span>${dot4(after.color)}<span class="next-after-time">${fmtTime(after.start)}</span><span class="next-after-title">${esc6(after.title)}</span></p>` : ""}`;
     }
     async function refreshTrip() {
@@ -4138,13 +4138,13 @@ void main() {
     const soon = (w, hours) => w.from.getTime() <= t.getTime() + hours * H;
     const serious = warnings.find((w) => w.rank >= 3 && (!w.coastal || w.rank >= 4) && soon(w, 12));
     if (serious) return { kind: "warning", tone: serious.rank >= 4 || serious.from <= t ? "now" : "soon", icon: "alert", text: warningText(serious, t) };
-    const go = next == null ? void 0 : next.go;
+    const go2 = next == null ? void 0 : next.go;
     const ev = next == null ? void 0 : next.ev;
     const wet = ev && rainBetween(f, t, new Date((_c = (_b2 = (_a2 = ev.end) == null ? void 0 : _a2.getTime) == null ? void 0 : _b2.call(_a2)) != null ? _c : ev.start.getTime() + H));
-    const drive = (_e = (_d = go == null ? void 0 : go.text) == null ? void 0 : _d.match(/(\d+ min (?:en coche|andando))/)) == null ? void 0 : _e[1];
-    if ((go == null ? void 0 : go.state) === "now") return { kind: "go", tone: "now", icon: wet ? "umbrella" : "car", text: `Sal ya \xB7 ${wet ? "coge paraguas" : drive}` };
-    if ((go == null ? void 0 : go.state) === "soon") {
-      const at = (_f = go.text.match(/Sal a las (\d{1,2}:\d\d)/)) == null ? void 0 : _f[1];
+    const drive = (_e = (_d = go2 == null ? void 0 : go2.text) == null ? void 0 : _d.match(/(\d+ min (?:en coche|andando))/)) == null ? void 0 : _e[1];
+    if ((go2 == null ? void 0 : go2.state) === "now") return { kind: "go", tone: "now", icon: wet ? "umbrella" : "car", text: `Sal ya \xB7 ${wet ? "coge paraguas" : drive}` };
+    if ((go2 == null ? void 0 : go2.state) === "soon") {
+      const at = (_f = go2.text.match(/Sal a las (\d{1,2}:\d\d)/)) == null ? void 0 : _f[1];
       return { kind: "go", tone: "soon", icon: wet ? "umbrella" : "car", text: `Sal a las ${at} \xB7 ${wet ? "coge paraguas" : drive}` };
     }
     const due = events.find((e) => !e.allDay && e.end - e.start <= 30 * 6e4 && e.start - t <= 10 * 6e4 && t - e.start <= 15 * 6e4);
@@ -4155,7 +4155,7 @@ void main() {
       const r2 = rainNow(f, t);
       if (r2) return { kind: "rain", tone: "rain", icon: "umbrella", text: r2 };
     }
-    const later = (go == null ? void 0 : go.state) === "later" && ev && sameDay4(ev.start, t) && ev.start - t <= 3 * H ? { kind: "go", tone: "plain", icon: wet ? "umbrella" : "car", text: `${short(ev.title)}: sal a las ${(_g = go.text.match(/sal a las (\d{1,2}:\d\d)/)) == null ? void 0 : _g[1]}${wet ? " con paraguas" : ""}` } : null;
+    const later = (go2 == null ? void 0 : go2.state) === "later" && ev && sameDay4(ev.start, t) && ev.start - t <= 3 * H ? { kind: "go", tone: "plain", icon: wet ? "umbrella" : "car", text: `${short(ev.title)}: sal a las ${(_g = go2.text.match(/sal a las (\d{1,2}:\d\d)/)) == null ? void 0 : _g[1]}${wet ? " con paraguas" : ""}` } : null;
     const advice = f ? strip(adviceLine(f, t)) : "";
     const adviceAction = advice ? { kind: "advice", tone: /paraguas/i.test(advice) ? "rain" : "plain", icon: /paraguas/i.test(advice) ? "umbrella" : "shirt", text: advice } : null;
     if (mode === "manana") return (_h = later != null ? later : adviceAction) != null ? _h : null;
@@ -4558,11 +4558,11 @@ void main() {
         el.innerHTML = state2.agenda.at ? '<p class="v3-label">Pr\xF3ximo</p><p class="v3-next-empty">Nada en el calendario en las pr\xF3ximas 24 horas.</p>' : "";
         return;
       }
-      const { ev, go, after } = info;
+      const { ev, go: go2, after } = info;
       el.innerHTML = `<p class="v3-label">Pr\xF3ximo \xB7 ${esc2(dayWord2(ev, t).toLowerCase())}</p>
       <p class="v3-next-main">${dot2(ev.color, "v3-dot big")}<span class="v3-next-time">${fmtTime(ev.start)}</span><span class="v3-next-title">${esc2(ev.title)}</span></p>
       ${info.place ? `<p class="v3-next-place">${esc2(info.place)}</p>` : ""}
-      ${go && !(glance && (action == null ? void 0 : action.kind) === "go") ? `<p class="v3-go go-${go.state}">${go.state === "place" ? "" : CAR2}<span>${esc2(go.text)}</span></p>` : ""}
+      ${go2 && !(glance && (action == null ? void 0 : action.kind) === "go") ? `<p class="v3-go go-${go2.state}">${go2.state === "place" ? "" : CAR2}<span>${esc2(go2.text)}</span></p>` : ""}
       ${after ? `<p class="v3-after"><span>Despu\xE9s</span>${dot2(after.color)}<b>${fmtTime(after.start)}</b><span class="v3-after-title">${esc2(after.title)}</span></p>` : ""}`;
     }
     function renderMusic() {
@@ -5811,7 +5811,7 @@ void main() {
       out.leave = fmtTime(leave);
       out.walk = trip.mode === "walk";
       if (wait <= LEAVE_WINDOW) {
-        const go = wait > 0 ? leave : t, slow = trip.free ? trip.min / trip.free : null;
+        const go2 = wait > 0 ? leave : t, slow = trip.free ? trip.min / trip.free : null;
         hero2 = {
           kind: "leave",
           walk: out.walk,
@@ -5821,7 +5821,7 @@ void main() {
           time: fmtTime(out.start),
           place: out.place,
           min: trip.min,
-          arrive: fmtTime(new Date(+go + trip.min * MIN2)),
+          arrive: fmtTime(new Date(+go2 + trip.min * MIN2)),
           traffic: out.walk || slow == null ? null : slow < 1.2 ? "fluido" : slow < 1.5 ? "denso" : "atasco",
           wet: rainBetween(f, t, out.end > out.start ? out.end : new Date(+out.start + H4)),
           map: !out.walk && !!trip.map
@@ -5899,29 +5899,34 @@ void main() {
   var HOY_EVERY = 5 * 6e4;
   var TASKS_LAST = 36 * 36e5;
   var MOST = 3;
+  var PANEL = /^https:\/\/claude\.ai\/artifact\/[\w-]+$/;
+  var ROOM = /^[\w-]{1,60}$/;
+  var WORK_ROOM = "fitness";
   var pad6 = (n) => String(n).padStart(2, "0");
   var ymd5 = (d2) => `${d2.getFullYear()}-${pad6(d2.getMonth() + 1)}-${pad6(d2.getDate())}`;
   var text = (s, n) => String(s != null ? s : "").trim().slice(0, n);
   var num3 = (v) => Number(v) > 0 ? Number(v) : null;
   var cleanCode = (s) => String(s != null ? s : "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
   function parseHoy(j) {
-    var _a2, _b2;
+    var _a2, _b2, _c;
     if (!j || typeof j !== "object" || !/^\d{4}-\d\d-\d\d$/.test(j.day)) return null;
     const w = j.workout, at = new Date((_a2 = j.tasksAt) != null ? _a2 : NaN);
     return {
       day: j.day,
       work: w && w.type ? { label: text(w.label, 60), type: String(w.type), exercises: (_b2 = num3(w.exercises)) != null ? _b2 : 0, km: num3(w.km), min: num3(w.min), done: w.done === true } : null,
+      panel: PANEL.test((_c = j.panel) != null ? _c : "") ? j.panel : null,
       tasks: (Array.isArray(j.tasks) ? j.tasks : []).filter((x) => text(x == null ? void 0 : x.title, 1)).map((x) => {
-        var _a3, _b3;
-        return { title: text(x.title, 90), project: text(x.project, 30), icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test((_a3 = x.color) != null ? _a3 : "") ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test((_b3 = x.date) != null ? _b3 : "") ? x.date : null };
+        var _a3, _b3, _c2;
+        return { title: text(x.title, 90), project: text(x.project, 30), room: ROOM.test((_a3 = x.room) != null ? _a3 : "") ? x.room : null, icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test((_b3 = x.color) != null ? _b3 : "") ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test((_c2 = x.date) != null ? _c2 : "") ? x.date : null };
       }),
       tasksAt: Number.isNaN(at.getTime()) ? null : at.toISOString()
     };
   }
   var ICONS3 = { email: "mail", movil: "mobile", hablar: "users", presentar: "briefcase", firmar: "pencil", casa: "home", comprar: "shopping-cart", llamar: "phone", estudiar: "book", viaje: "plane", reunion: "calendar-event" };
   var COLORS2 = ["#7fb4ff", "#f2a2cf", "#ffb98a"];
+  var panelUrl = (panel, room) => panel ? panel + (room ? `#${room}` : "") : null;
   function planFor(d2, t) {
-    var _a2;
+    var _a2, _b2;
     if (!d2) return null;
     const today = ymd5(t), w = d2.day === today ? d2.work : null;
     let work = null;
@@ -5931,6 +5936,7 @@ void main() {
       work = {
         title: rest ? "Descanso" : w.label || "Entreno",
         sub: w.done ? "Hecho" : sub2,
+        room: WORK_ROOM,
         rest,
         done: w.done,
         icon: w.done ? "check" : rest ? "moon" : w.type === "cardio" ? (_a2 = eventIcon(w.label)) != null ? _a2 : "run" : "barbell",
@@ -5939,10 +5945,10 @@ void main() {
     }
     const fresh = d2.tasksAt && t - new Date(d2.tasksAt) < TASKS_LAST;
     const tasks = (fresh ? d2.tasks : []).slice(0, MOST).map((x, i) => {
-      var _a3, _b2;
-      return { title: x.title, project: x.project, icon: (_a3 = ICONS3[x.icon]) != null ? _a3 : "pencil", color: (_b2 = x.color) != null ? _b2 : COLORS2[i], due: !!x.date && x.date <= today };
+      var _a3, _b3;
+      return { title: x.title, project: x.project, room: x.room, icon: (_a3 = ICONS3[x.icon]) != null ? _a3 : "pencil", color: (_b3 = x.color) != null ? _b3 : COLORS2[i], due: !!x.date && x.date <= today };
     });
-    return tasks.length || work && !work.rest && !work.done ? { work, tasks } : null;
+    return tasks.length || work && !work.rest && !work.done ? { work, tasks, panel: (_b2 = d2.panel) != null ? _b2 : null } : null;
   }
   var hex2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   async function ask(name, body) {
@@ -6067,12 +6073,12 @@ void main() {
     const x = m.hero;
     if (x.kind === "warn") return `<div class="info w-row"><p class="go">${ti2(x.warn.icon)}<b class="fit">Aviso ${x.warn.level} por ${esc3(x.warn.what)}</b></p><div class="w-side"><p class="what">${x.warn.when}</p></div></div>`;
     if (x.kind === "remind") return `<div class="info w-row" data-open="event" data-ref="${x.ref}"><p class="go">${ti2(x.icon)}<b class="fit">${esc3(x.title)}</b></p><div class="w-side"><p class="what">${x.time}</p><p class="how"><span>${x.when}</span></p></div></div>`;
-    const go = x.wait > 0 ? `Sal en ${x.wait} min` : "Sal ya", wet = x.wet ? `<span class="wet">${ti2("umbrella")}coge paraguas</span>` : "";
+    const go2 = x.wait > 0 ? `Sal en ${x.wait} min` : "Sal ya", wet = x.wet ? `<span class="wet">${ti2("umbrella")}coge paraguas</span>` : "";
     if (x.walk || !x.map) {
-      return `<div class="info w-row" data-open="event" data-ref="${x.ref}"><p class="go">${ti2(x.walk ? "walk" : "car")}<b>${go}</b></p><div class="w-side"><p class="what">${esc3(x.title)} a las ${x.time}</p><p class="how"><span>${x.min} min ${x.walk ? "andando" : "en coche"}</span>${wet || (x.walk ? "" : `<span>llegas a las ${x.arrive}</span>`)}</p></div></div>`;
+      return `<div class="info w-row" data-open="event" data-ref="${x.ref}"><p class="go">${ti2(x.walk ? "walk" : "car")}<b>${go2}</b></p><div class="w-side"><p class="what">${esc3(x.title)} a las ${x.time}</p><p class="how"><span>${x.min} min ${x.walk ? "andando" : "en coche"}</span>${wet || (x.walk ? "" : `<span>llegas a las ${x.arrive}</span>`)}</p></div></div>`;
     }
     const jam = { fluido: ["ok", "tr\xE1fico fluido"], denso: ["mid", "tr\xE1fico denso"], atasco: ["bad", "mucho tr\xE1fico"] }[x.traffic];
-    return `<div class="info" data-open="event" data-ref="${x.ref}"><p class="go">${ti2("car")}<b>${go}</b></p><p class="what">${esc3(x.title)} a las ${x.time}${x.place ? ` <span>en ${esc3(x.place)}</span>` : ""}</p>
+    return `<div class="info" data-open="event" data-ref="${x.ref}"><p class="go">${ti2("car")}<b>${go2}</b></p><p class="what">${esc3(x.title)} a las ${x.time}${x.place ? ` <span>en ${esc3(x.place)}</span>` : ""}</p>
     <p class="how"><span>${x.min} min en coche</span>${jam ? `<span class="${jam[0]}"><i></i>${jam[1]}</span>` : ""}<span>llegas a las ${x.arrive}</span>${wet}</p></div><div class="map" data-map></div>`;
   }
   function arc(x, w, h) {
@@ -6102,11 +6108,12 @@ void main() {
     while (fs > 40 && widthOf(x.title, size(fs)) > room * 0.97) fs -= 2;
     const small = Math.round(most * 0.66), two = fs < small;
     const pic = sun2 ? arc(x, aw, Math.min(h - 40, Math.round((aw - 90) / 2) + 72)) : x.art ? feastArt(x.art) : `<span class="disc" style="border-color:${x.color};background:${mix2(x.color, CARD, 0.62)}">${ti2(x.icon)}</span>`;
-    const open = x.ref != null ? ` data-open="event" data-ref="${x.ref}"` : sun2 ? ' data-open="hours"' : m.calendar === "ok" && !x.xmas ? ' data-open="agenda"' : "";
+    const open = x.open ? x.open : x.ref != null ? ` data-open="event" data-ref="${x.ref}"` : sun2 ? ' data-open="hours"' : m.calendar === "ok" && !x.xmas ? ' data-open="agenda"' : "";
     return `<div class="tell${x.xmas ? " v5-xmas" : ""}"${x.xmas ? ' role="button"' : ""}${open} style="padding:0 ${padX}px"><div class="pic" style="width:${aw}px;${sun2 ? "" : `height:${a}px`}">${pic}</div><div class="txt"><p class="ti2${two ? " two" : ""}" style="font-size:${two ? small : fs}px">${esc3(x.title)}</p>
     <p class="more2">${x.tag ? `<b>${x.tag}</b>` : ""}${x.sub.map((s) => `<span>${esc3(s)}</span>`).join("")}</p></div></div>`;
   }
   var disc = (icon2, color, d2) => `<span class="disc" style="width:${d2}px;height:${d2}px;border-color:${color};color:${color}">${ti2(icon2)}</span>`;
+  var go = (p, tv, room) => p.panel && !tv ? ` data-open="panel"${room ? ` data-room="${room}"` : ""}` : "";
   var fitted = (text2, room, most, least) => {
     let s = most;
     while (s > least && widthOf(text2, `700 ${s}px`) > room * 0.97) s -= 2;
@@ -6114,13 +6121,13 @@ void main() {
   };
   function plan(m, g, w, h) {
     const { work, tasks } = m.slot, tv = g.name === "tv", wide = !tasks.length;
-    if (wide) return slot({ ...m, calendar: "off", slot: { ...work, sub: work.sub ? [work.sub] : [] } }, g, w, h);
+    if (wide) return slot({ ...m, calendar: "off", slot: { ...work, sub: work.sub ? [work.sub] : [], open: go(m.slot, tv, work.room) } }, g, w, h);
     const lw = work ? Math.round(w * 0.36) : 0, tall = h >= 290, padX = tv ? 40 : 30, big = tv ? 50 : 42;
     const d2 = tall ? Math.round(Math.min(h - (tv ? 178 : 156), tv ? 190 : 170)) : tv ? 104 : 88, room = tall ? lw - 40 : lw - padX - d2 - 38;
-    const side = work ? `<div class="work${tall ? "" : " flat"}" style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d2)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc3(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ""}>${work.sub}</span>` : ""}</div></div>` : "";
+    const side = work ? `<div class="work${tall ? "" : " flat"}"${go(m.slot, tv, work.room)} style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d2)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc3(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ""}>${work.sub}</span>` : ""}</div></div>` : "";
     const row = tv ? 88 : 76, n = Math.max(1, Math.min(tasks.length, Math.floor((h - 32) / row)));
     const each = Math.round(Math.min((h - 32) / n, row * 1.35)), two = each >= (tv ? 116 : 100);
-    return `<div class="plan">${side}<ul class="todo${work ? " by" : ""}${two ? " two" : ""}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li style="height:${each}px">${disc(x.icon, mix2(x.color, WHITE2, 0.4), tv ? 64 : 56)}<div><b>${esc3(x.title)}</b>${x.project ? `<span>${esc3(x.project)}</span>` : ""}</div>${x.due ? "<em>Hoy</em>" : ""}</li>`).join("")}</ul></div>`;
+    return `<div class="plan">${side}<ul class="todo${work ? " by" : ""}${two ? " two" : ""}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li${go(m.slot, tv, x.room)} style="height:${each}px">${disc(x.icon, mix2(x.color, WHITE2, 0.4), tv ? 64 : 56)}<div><b>${esc3(x.title)}</b>${x.project ? `<span>${esc3(x.project)}</span>` : ""}</div>${x.due ? "<em>Hoy</em>" : ""}</li>`).join("")}</ul></div>`;
   }
   function strip2(m, g, w) {
     const { work, tasks } = m.strip, x = tasks[0], d2 = 50, tv = g.name === "tv", pad8 = tv ? 52 : 40;
@@ -6129,7 +6136,7 @@ void main() {
     const over = () => (work ? pad8 + d2 + 14 + big(work.title) + small(sub2) : 0) + pad8 + d2 + 14 + big(x.title) + small(project2) + (x.due ? 90 : 0) + (tasks.length > 1 ? small("y 2 m\xE1s") + 18 : 0) > w;
     if (x && over()) project2 = null;
     if (x && work && !work.done && over()) sub2 = null;
-    return `<div class="strip1">${work ? `<div class="w${x ? "" : " alone"}">${disc(work.icon, work.color, d2)}<b>${esc3(work.title)}</b>${sub2 ? `<span${work.done ? ' class="ok"' : ""}>${sub2}</span>` : ""}</div>` : ""}${x ? `<div class="t${work ? " by" : ""}">${disc(x.icon, mix2(x.color, WHITE2, 0.4), d2)}<b>${esc3(x.title)}</b>${project2 ? `<span>${esc3(project2)}</span>` : ""}${x.due ? "<em>Hoy</em>" : ""}${tasks.length > 1 ? `<span class="n">y ${tasks.length - 1} m\xE1s</span>` : ""}</div>` : ""}</div>`;
+    return `<div class="strip1">${work ? `<div class="w${x ? "" : " alone"}"${go(m.strip, tv, work.room)}>${disc(work.icon, work.color, d2)}<b>${esc3(work.title)}</b>${sub2 ? `<span${work.done ? ' class="ok"' : ""}>${sub2}</span>` : ""}</div>` : ""}${x ? `<div class="t${work ? " by" : ""}"${go(m.strip, tv, x.room)}>${disc(x.icon, mix2(x.color, WHITE2, 0.4), d2)}<b>${esc3(x.title)}</b>${project2 ? `<span>${esc3(project2)}</span>` : ""}${x.due ? "<em>Hoy</em>" : ""}${tasks.length > 1 ? `<span class="n"${go(m.strip, tv)}>y ${tasks.length - 1} m\xE1s</span>` : ""}</div>` : ""}</div>`;
   }
   var LINK = /^(con|de|del|en|y|a|al|la|el|los|las|para|por)$/i;
   function shorter(title) {
@@ -7406,7 +7413,7 @@ void main() {
         const c = tint(e.color, dark());
         const ic = eventIcon(e.title);
         const w = eventWhen(e, t);
-        const go = trip && trip.ev.start.getTime() === ((_a4 = e.start) == null ? void 0 : _a4.getTime()) && trip.ev.title === e.title ? (_b3 = trip.text) != null ? _b3 : "" : "";
+        const go2 = trip && trip.ev.start.getTime() === ((_a4 = e.start) == null ? void 0 : _a4.getTime()) && trip.ev.title === e.title ? (_b3 = trip.text) != null ? _b3 : "" : "";
         const row = (icon2, text2) => text2 ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc5(text2)}</span></p>` : "";
         const more = canEdit(e) ? `<button class="v5-ev-more" data-act="evmore" data-i="${i}" aria-label="Editar o eliminar">${ti("dots")}</button>
         ${(ed == null ? void 0 : ed.mode) === "menu" && ed.i === i ? `<div class="v5-ev-menu"><button data-act="evedit" data-i="${i}">${ti("pencil")}Editar</button><button class="danger" data-act="evdel" data-i="${i}">${ti("trash")}Eliminar</button></div>` : ""}` : "";
@@ -7414,7 +7421,7 @@ void main() {
         <span class="v5-ev-dot" style="background:${c.fill};border-color:${c.edge};color:${c.ink}">${ic ? ti(ic) : `<b>${esc5(e.title.trim().charAt(0).toUpperCase())}</b>`}</span>
         <div class="v5-ev-text"><h3>${esc5(e.title)}</h3>
           <p class="v5-ev-when">${esc5(w.day)} \xB7 ${esc5(w.time)}</p>${w.rel ? `<p class="v5-ev-rel">${esc5(w.rel)}</p>` : ""}
-          ${row("map-pin", e.place)}${row((trip == null ? void 0 : trip.mode) === "walk" ? "run" : "car", go)}${row("calendar-event", e.calendar ? `Calendario ${e.calendar}` : "")}
+          ${row("map-pin", e.place)}${row((trip == null ? void 0 : trip.mode) === "walk" ? "run" : "car", go2)}${row("calendar-event", e.calendar ? `Calendario ${e.calendar}` : "")}
           ${e.notes ? `<p class="v5-ev-row notes">${ti("notes")}<span>${esc5(e.notes)}</span></p>` : ""}
         </div></article>`;
       };
@@ -7807,13 +7814,17 @@ void main() {
       if (e.target.closest("li[data-id]")) onListTap(e);
     }
     function tapTarget(e) {
-      var _a3, _b2;
+      var _a3, _b2, _c, _d;
       const el = e.target.closest("#v5Stage [data-open]");
       if (!el) return null;
       const kind = el.dataset.open, from = (_a3 = el.closest(".w-card")) != null ? _a3 : el;
       if (kind === "event") {
         const list = String((_b2 = el.dataset.ref) != null ? _b2 : "").split(",").map((i) => events[+i]).filter(Boolean);
         return list.length ? ["event", from, { events: list }] : null;
+      }
+      if (kind === "panel") {
+        (_d = window.wallOpenPage) == null ? void 0 : _d.call(window, panelUrl((_c = state2.hoy) == null ? void 0 : _c.panel, el.dataset.room));
+        return null;
       }
       if (kind === "agenda" && !scriptUrl()) return null;
       if (kind === "music") loadMusicExtra(true);

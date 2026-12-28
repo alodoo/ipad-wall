@@ -173,13 +173,16 @@ def prices(when):
 
 
 LIFT = {'label': 'Fuerza A', 'type': 'lift', 'exercises': 7, 'km': None, 'min': None, 'done': False}
-TASKS = [{'title': 'Llamar al taller para pedir la cita', 'project': 'Coche', 'icon': 'llamar', 'color': '#1f77d0', 'date': '2026-12-21'}, {'title': 'Mandar las fotos a Laura', 'project': 'Viaje', 'icon': 'email', 'color': '#d6568c'},
+TASKS = [{'title': 'Llamar al taller para pedir la cita', 'project': 'Coche', 'room': 'coche', 'icon': 'llamar', 'color': '#1f77d0', 'date': '2026-12-21'}, {'title': 'Mandar las fotos a Laura', 'project': 'Viaje', 'room': 'viaje', 'icon': 'email', 'color': '#d6568c'},
          {'title': 'Probar la versión nueva en el móvil y apuntar lo que falle', 'project': 'App', 'icon': 'movil'}]
+
+
+PANEL = 'https://claude.ai/artifact/prueba'
 
 
 def plan(when, workout=LIFT, tasks=3):
     """The answer of the Fitness app's database: today's workout and the tasks written this morning."""
-    return {'day': f'{when:%Y-%m-%d}', 'workout': workout, 'tasks': TASKS[:tasks], 'tasksAt': when.replace(hour=5, minute=40).isoformat()}
+    return {'day': f'{when:%Y-%m-%d}', 'workout': workout, 'tasks': TASKS[:tasks], 'panel': PANEL, 'tasksAt': when.replace(hour=5, minute=40).isoformat()}
 
 
 def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None, app=None, hoy=None):

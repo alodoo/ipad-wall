@@ -39,7 +39,8 @@ y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajust
 - **Entreno y tareas** (desde el 28 de diciembre de 2026, `js/hoy.js`): lo primero que sale arriba si no hay nada con hora es el entreno de
   hoy de la app de Fitness y hasta tres tareas; en un día con horas es una línea debajo de ellas, si cabe. Desaparece cuando no queda nada por
   hacer. Sale de un sitio privado en la base de datos de Fitness (Supabase), que solo contesta a una pared emparejada: el iPad con un código que
-  se escribe una vez en Ajustes › Entreno y tareas; la tele entra sola porque comparte el script del calendario. En este repositorio, que es
+  se escribe una vez en Ajustes › Entreno y tareas; la tele entra sola porque comparte el script del calendario. En el iPad, tocar una tarea abre su proyecto en el
+  panel de proyectos (hay que haber iniciado sesión en la web); la dirección del panel también llega de la base de datos. En este repositorio, que es
   público, no hay códigos, entrenos ni tareas: los de las pruebas son inventados. Pruebas: `tests/hoy.test.js` y `tests/ui_v5.py`.
 - El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 
