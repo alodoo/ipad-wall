@@ -101,8 +101,8 @@
       return false;
     }
   }).join(",");
-  function toPx(text, el) {
-    const s = String(text || "").trim();
+  function toPx(text2, el) {
+    const s = String(text2 || "").trim();
     if (!s || s === "normal") return 0;
     const m = s.match(/^(-?[\d.]+)(px|vh|vw|vmin|vmax|rem|em)?$/);
     if (!m) return 0;
@@ -897,6 +897,8 @@
     // globe: 'lines' or 'satellite'
     marina: "rcnv",
     calendarUrl: "",
+    hoyCode: "",
+    // pairs the wall with the workout and the tasks (js/hoy.js)
     warnZone: "Litoral norte de Valencia",
     events: [],
     cards: { sunset: true, boat: true, air: true, prices: true, countdown: true, radar: true }
@@ -912,6 +914,7 @@
         night: { ...DEFAULTS.night, ...(_d = s.night) != null ? _d : {} },
         marina: (_e = s.marina) != null ? _e : DEFAULTS.marina,
         calendarUrl: typeof s.calendarUrl === "string" ? s.calendarUrl : "",
+        hoyCode: typeof s.hoyCode === "string" ? s.hoyCode : "",
         warnZone: (_f = s.warnZone) != null ? _f : DEFAULTS.warnZone,
         events: Array.isArray(s.events) ? s.events : [],
         cards: { ...DEFAULTS.cards, ...(_g = s.cards) != null ? _g : {} }
@@ -2084,12 +2087,12 @@ void main() {
         g.clearRect(0, 0, px2, px2);
         g.lineJoin = "round";
         g.lineCap = "round";
-        const disc = new Path2D();
-        disc.arc(cx, cy, R, 0, 2 * Math.PI);
+        const disc2 = new Path2D();
+        disc2.arc(cx, cy, R, 0, 2 * Math.PI);
         g.fillStyle = "#000";
-        g.fill(disc);
+        g.fill(disc2);
         g.save();
-        g.clip(disc);
+        g.clip(disc2);
         g.fillStyle = LOOK.dayFill;
         g.fill(dayShape(basis, sun2, cx, cy, R));
         const gl = split(grid, basis, sun2, cx, cy, R);
@@ -2108,7 +2111,7 @@ void main() {
         g.restore();
         g.lineWidth = ratio;
         g.strokeStyle = LOOK.rim;
-        g.stroke(disc);
+        g.stroke(disc2);
         if (dot(home, basis.C) > 0.05) {
           const hx = cx + R * dot(home, basis.E), hy = cy - R * dot(home, basis.N);
           g.beginPath();
@@ -2920,7 +2923,7 @@ void main() {
     return clean;
   }
   function solidRain(levels, min = 15, clutterKm = 15, clutterMin = 60) {
-    const N = RADAR.size, keep = new Uint8Array(levels.length), seen = new Uint8Array(levels.length);
+    const N = RADAR.size, keep2 = new Uint8Array(levels.length), seen = new Uint8Array(levels.length);
     const near = clutterKm / RADAR.kmPerPx;
     for (let s = 0; s < levels.length; s++) {
       if (seen[s] || !levels[s]) continue;
@@ -2941,9 +2944,9 @@ void main() {
       if (blob.length < min) continue;
       const byRadar = Math.hypot(sx / blob.length - RADAR.cx, sy / blob.length - RADAR.cy) < near;
       if (byRadar && blob.length < clutterMin) continue;
-      for (const at of blob) keep[at] = levels[at];
+      for (const at of blob) keep2[at] = levels[at];
     }
-    return keep;
+    return keep2;
   }
   function project(lat, lon) {
     const k = Math.cos(RADAR.lat * Math.PI / 180) * 111.32 / RADAR.kmPerPx;
@@ -3873,10 +3876,10 @@ void main() {
       return (_a2 = v.tasks) != null ? _a2 : v.tasksDemo ? DEMO : null;
     };
     function renderMusic(t = Date.now()) {
-      const strip2 = $2("music");
+      const strip3 = $2("music");
       const song = v.song;
       const visible = v.songDemo ? !!song : showStrip(song, t, v.pausedAt);
-      strip2.hidden = !visible;
+      strip3.hidden = !visible;
       if (!visible) return;
       $2("musicTitle").innerHTML = `${esc6(song.title)}${v.songDemo ? demoTag : ""}`;
       $2("musicArtist").textContent = song.artist;
@@ -4322,12 +4325,12 @@ void main() {
     function renderScene(g, t, mood) {
       var _a2, _b2, _c, _d;
       const f = state2.forecast;
-      const { W, hz, pad: pad7, span } = g;
+      const { W, hz, pad: pad8, span } = g;
       const { from, to } = horizonWindow(t, { span });
       const sea2 = on().boat ? boatSummary(state2.extras.boat, t, parseWarnings(state2.warnings.json, t), state2.forecast) : null;
       const boatW = sea2 ? g.portrait ? 104 : 124 : 0;
-      const padR = sea2 ? boatW + 26 : pad7;
-      const x = (d2) => pad7 + (d2 - from) / (to - from) * (W - pad7 - padR);
+      const padR = sea2 ? boatW + 26 : pad8;
+      const x = (d2) => pad8 + (d2 - from) / (to - from) * (W - pad8 - padR);
       const { lat, lon } = place();
       const textBottom = Math.max(0, ...[".v3-left", ".v3-right", ".v4-action:not([hidden])"].map((sel) => {
         var _a3, _b3;
@@ -4372,7 +4375,7 @@ void main() {
       s += path(sunAlt, ySun, () => true, "rgba(255,236,190,.85)", mood.light === "night" ? "rgba(255,220,160,.35)" : "rgba(255,255,255,.42)");
       s += path(moonAlt, yMoon, (d2) => sunAlt(d2) < -4, "rgba(225,232,245,.75)", "rgba(225,232,245,.3)");
       const aSun = sunAlt(t), aMoon = moonAlt(t);
-      const disc = aSun > 0 ? [x(t), ySun(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yMoon(aMoon)] : null;
+      const disc2 = aSun > 0 ? [x(t), ySun(aSun)] : aMoon > 0 && aSun < -4 ? [x(t), yMoon(aMoon)] : null;
       s += `<line x1="0" y1="${hz}" x2="${sea2 ? W - boatW + 4 : W}" y2="${hz}" stroke="rgba(255,255,255,.72)" stroke-width="1.2"/>`;
       if ((_a2 = f == null ? void 0 : f.hourly) == null ? void 0 : _a2.length) {
         const hours = f.hourly.filter((h) => h.time >= new Date(from.getTime() - 36e5) && h.time <= new Date(to.getTime() + 36e5) && h.temp != null);
@@ -4386,7 +4389,7 @@ void main() {
           const pts = hours.map((h) => `${x(h.time).toFixed(1)} ${ty(h.temp).toFixed(1)}`);
           s += `<clipPath id="v3clip"><rect x="0" y="0" width="${W - padR + 24}" height="${hz}"/></clipPath>`;
           s += `<path d="M${pts.join(" L")}" clip-path="url(#v3clip)" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.2" stroke-linejoin="round"/>`;
-          const near = (px2, py, r2) => disc && Math.hypot(px2 - disc[0], py - disc[1]) < r2;
+          const near = (px2, py, r2) => disc2 && Math.hypot(px2 - disc2[0], py - disc2[1]) < r2;
           for (const h of inside) {
             if (h.time.getHours() % 2 !== 0) continue;
             const px2 = x(h.time), py = ty(h.temp), op = h.time < t ? 0.45 : 1;
@@ -4395,8 +4398,8 @@ void main() {
               let base = py - 14;
               const box = () => ({ top: base - 30, bottom: base + 5, left: px2 - 40, right: px2 + 54 });
               let b = box();
-              if (disc && disc[0] + 22 > b.left && disc[0] - 22 < b.right && b.bottom > disc[1] - 22 && b.top < disc[1] + 22) {
-                const up = disc[1] - 24 - b.bottom, down = disc[1] + 24 - b.top;
+              if (disc2 && disc2[0] + 22 > b.left && disc2[0] - 22 < b.right && b.bottom > disc2[1] - 22 && b.top < disc2[1] + 22) {
+                const up = disc2[1] - 24 - b.bottom, down = disc2[1] + 24 - b.top;
                 if (b.top + up >= textBottom + 6) base += up;
                 else if (b.bottom + down <= hz - 6) base += down;
                 else continue;
@@ -4448,13 +4451,13 @@ void main() {
           s += `<path d="M${px2 - 9} ${hz} a9 9 0 0 1 18 0" fill="${rise ? "rgba(255,220,160,.75)" : "#f2b84b"}"/><text x="${px2}" y="${hz - 16}" text-anchor="middle" class="${rise ? "v3-s-rise" : "v3-s-set"}">${fmtTime(when)}</text>`;
           if (!rise && look && look.time.getTime() === when.getTime()) {
             const vis = visibilityText(look.visibility);
-            const right = px2 + 150 < W - padR + pad7;
+            const right = px2 + 150 < W - padR + pad8;
             const dots2 = [0, 1, 2, 3].map((i) => {
               var _a3;
               return `<circle cx="${right ? (vis ? 70 : 0) + i * 10 : -36 + i * 10}" cy="-4" r="3.3" fill="${i < ((_a3 = look.score) != null ? _a3 : 0) ? "#f2b84b" : "rgba(246,244,239,.25)"}"/>`;
             }).join("");
-            const text = vis ? `<text x="${right ? 0 : -46}" text-anchor="${right ? "start" : "end"}" class="v3-s-vis">vis. ${vis}</text>` : "";
-            s += `<g transform="translate(${right ? px2 + 16 : px2 - 16} ${hz + 20})">${text}${dots2}</g>`;
+            const text2 = vis ? `<text x="${right ? 0 : -46}" text-anchor="${right ? "start" : "end"}" class="v3-s-vis">vis. ${vis}</text>` : "";
+            s += `<g transform="translate(${right ? px2 + 16 : px2 - 16} ${hz + 20})">${text2}${dots2}</g>`;
           }
         }
       }
@@ -4536,11 +4539,11 @@ void main() {
       }
       el.className = `v4-action tone-${action.tone}`;
       el.innerHTML = `<i class="v4-action-icon">${actionIcon(action.icon)}</i><span class="v4-action-text">${esc2(action.text)}</span>`;
-      const text = el.querySelector(".v4-action-text");
+      const text2 = el.querySelector(".v4-action-text");
       el.classList.remove("wrap");
       for (let size = 42; size >= 34; size -= 2) {
-        text.style.fontSize = `${size}px`;
-        if (text.scrollWidth <= text.clientWidth + 1) return;
+        text2.style.fontSize = `${size}px`;
+        if (text2.scrollWidth <= text2.clientWidth + 1) return;
       }
       el.classList.add("wrap");
     }
@@ -4910,8 +4913,8 @@ void main() {
     const s = plain(title);
     return (_b2 = (_a2 = EVENT_ICONS.find(([re]) => re.test(s))) == null ? void 0 : _a2[1]) != null ? _b2 : null;
   }
-  function tint(hex2, dark = false) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex2 != null ? hex2 : "").trim());
+  function tint(hex3, dark = false) {
+    const m = /^#?([0-9a-f]{6})$/i.exec(String(hex3 != null ? hex3 : "").trim());
     const [r2, g, b] = m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16)) : [128, 128, 128];
     const mix3 = (c, to, k) => Math.round(c + (to - c) * k);
     const rgb2 = (a) => `rgb(${a.join(", ")})`;
@@ -5031,8 +5034,8 @@ void main() {
   };
   function understand(said, now2) {
     var _a2, _b2, _c, _d, _e, _f, _g, _h;
-    const text = String(said != null ? said : "").normalize("NFC").replace(/\s+/g, " ").trim();
-    const n = plain2(text);
+    const text2 = String(said != null ? said : "").normalize("NFC").replace(/\s+/g, " ").trim();
+    const n = plain2(text2);
     const cuts = [];
     const cut = (re) => {
       const out = [];
@@ -5124,29 +5127,29 @@ void main() {
     const wall = cut(WALL).length > 0;
     let shop = false;
     if (!when && !wall) {
-      const kept = plain2(keep());
+      const kept = plain2(keep2());
       const start2 = SHOP_START.exec(kept);
       const span = start2 ? [start2[0].length - start2[1].length, start2[0].length] : null;
       if (new RegExp(SHOP_ANY.source).test(kept)) shop = true;
       else if (start2 && !start2[1].startsWith("necesit")) shop = true;
       else if (start2) shop = looksLikeThings(kept.slice(span[1]));
-      else if (generic) shop = looksLikeThings(tidy(keep()));
+      else if (generic) shop = looksLikeThings(tidy(keep2()));
       if (shop) {
         cut(SHOP_ANY);
         if (span) cuts.push(span);
       }
     }
-    const left = tidy(keep());
+    const left = tidy(keep2());
     if (shop) {
       const items = left.split(/\s*,\s*|\s+(?:y|e)\s+/i).map((s) => cap2(tidy(s.replace(/^(?:de|del|unas?|unos?)\s+/i, "")))).filter(Boolean);
-      return { kind: "compra", title: items.join(", "), items, when: null, said: text };
+      return { kind: "compra", title: items.join(", "), items, when: null, said: text2 };
     }
-    if (when && !wall) return { kind: "recordatorio", title: cap2(left) || "Recordatorio", items: [], when, said: text };
-    return { kind: "pared", title: cap2(left), items: [], when: null, said: text };
-    function keep() {
-      const gone = new Array(text.length).fill(false);
+    if (when && !wall) return { kind: "recordatorio", title: cap2(left) || "Recordatorio", items: [], when, said: text2 };
+    return { kind: "pared", title: cap2(left), items: [], when: null, said: text2 };
+    function keep2() {
+      const gone = new Array(text2.length).fill(false);
       for (const [a, b] of cuts) for (let i = a; i < b; i++) gone[i] = true;
-      return [...text].map((c, i) => gone[i] ? " " : c).join("");
+      return [...text2].map((c, i) => gone[i] ? " " : c).join("");
     }
   }
   function tidy(s) {
@@ -5782,7 +5785,7 @@ void main() {
     return { kind: "next", ref: e.ref, title: e.title, icon: e.icon, art: null, color: e.color, tag: n > 1 ? `en ${n} d\xEDas` : null, sub: [cap1(e.allDay ? `${dayWord3(when(e), t)}, todo el d\xEDa` : `${dayWord3(e.start, t)} a las ${fmtTime(e.start)}`), ...e.place ? [e.place] : []] };
   }
   function board(x) {
-    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n;
+    var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o;
     const { t, forecast: f = null, xmas = false } = x;
     const h = hoursIn(t, t);
     const daily = (n) => {
@@ -5830,7 +5833,7 @@ void main() {
     if (!hero2 && big) hero2 = { kind: "warn", warn: warnView(big, t) };
     const due = timed.find((e) => e.end - e.start <= 30 * MIN2 && e.start - t <= 10 * MIN2 && t - e.start <= 15 * MIN2);
     if (!hero2 && due) hero2 = { kind: "remind", ref: due.ref, title: due.title, icon: due.icon === "calendar-event" ? "bell" : due.icon, time: fmtTime(due.start), when: due.start > t ? inText(due.start - t) : "ahora" };
-    const strip2 = land.find((w2) => !((hero2 == null ? void 0 : hero2.kind) === "warn" && w2 === big) && w2.from - t <= 30 * H4);
+    const strip3 = land.find((w2) => !((hero2 == null ? void 0 : hero2.kind) === "warn" && w2 === big) && w2.from - t <= 30 * H4);
     const rest = ahead.filter((e) => e.ref !== (hero2 == null ? void 0 : hero2.ref));
     const hold = xmas ? holdToday(t) : null;
     const near = feast(t, { count: xmas }), hoy = x.calendar === "loading" || hero2 ? null : (_c = todaySlot(events, t)) != null ? _c : (near == null ? void 0 : near.days) === 0 ? feastSlot(near, t, xmas) : null;
@@ -5841,7 +5844,8 @@ void main() {
       if (rest.some((e) => sameDay7(e.start, t)) || hero2 && hold && t < hold) line = dayLine("Hoy", dayAfter(t, 0), today, t, sun2, { dusk: sunset && !sunset.tomorrow ? sunset.score : null, fest: xmas ? festMark(t) : null });
       else if (!hero2 && !hoy && h >= 19 && next.length) line = dayLine("Ma\xF1ana", tomorrow, next, null, sunOf(1), { fest: xmas ? festMark(tomorrow) : null });
     }
-    const slot2 = hero2 || line || x.calendar === "loading" ? null : (_e = (_d = hoy != null ? hoy : feastSlot(near, t, xmas)) != null ? _d : nextSlot(events, t)) != null ? _e : sunCard(f, t, sunOf);
+    const plan2 = x.calendar === "loading" ? null : (_d = x.plan) != null ? _d : null;
+    const slot2 = hero2 || line || x.calendar === "loading" ? null : plan2 ? { kind: "plan", ...plan2 } : (_f = (_e = hoy != null ? hoy : feastSlot(near, t, xmas)) != null ? _e : nextSlot(events, t)) != null ? _f : sunCard(f, t, sunOf);
     const row = (e) => ({ ref: e.ref, title: e.title, color: e.color, place: e.place, from: e.allDay ? null : fmtTime(e.start), to: e.allDay ? null : fmtTime(e.end), when: e.allDay ? "todo el d\xEDa" : e.start <= t ? "ahora" : inText(e.start - t) });
     const groups = [];
     for (let i = 1; i < 9; i++) {
@@ -5850,7 +5854,7 @@ void main() {
       if (list.length) groups.push({ name: i === 1 ? "Ma\xF1ana" : `${WEEK2[d2.getDay()]} ${d2.getDate()}`, list: list.map(row) });
     }
     const lists2 = x.lists && (x.lists.compra.length || x.lists.pared.length) ? { compra: x.lists.compra, notas: x.lists.pared } : null;
-    const lit = ((_g = (_f = x.lights) == null ? void 0 : _f.list) != null ? _g : []).filter((l) => {
+    const lit = ((_h = (_g = x.lights) == null ? void 0 : _g.list) != null ? _h : []).filter((l) => {
       var _a3;
       return l.on && ((_a3 = l.kind) != null ? _a3 : "light") === "light";
     }).length;
@@ -5861,29 +5865,131 @@ void main() {
     if (f && staleNote(x.fetchedAt, t)) pills.unshift({ text: "Sin conexi\xF3n", icon: "alert-triangle", color: "#ffb25e" });
     const kind = (f == null ? void 0 : f.current) ? weatherKind(f.current.code, true) : null;
     const w = weather(f, t, sun2.set, x.triedFetch);
-    if (f && !strip2 && h >= 9 && h < 18) w.air = airLine(x.air, f, t);
+    if (f && !strip3 && h >= 9 && h < 18) w.air = airLine(x.air, f, t);
     return {
       clock: fmtTime(t),
       date: `${WD[t.getDay()]} ${t.getDate()} ${MONTH[t.getMonth()]}`,
       pills,
-      bg: backdrop(h, sun2.rise, sun2.set, (_h = { storm: "storm", rain: "rain", snow: "cloud", cloud: "cloud", fog: "cloud" }[kind]) != null ? _h : null),
+      bg: backdrop(h, sun2.rise, sun2.set, (_i = { storm: "storm", rain: "rain", snow: "cloud", cloud: "cloud", fog: "cloud" }[kind]) != null ? _i : null),
       hero: hero2,
       line,
       slot: slot2,
+      strip: slot2 ? null : plan2,
       today: rest.map(row),
       groups,
       calendar: x.calendar,
       lists: lists2,
-      music: x.song ? { title: x.song.title, artist: x.song.artist, art: (_i = x.song.art) != null ? _i : null, playing: !!x.song.playing } : null,
+      music: x.song ? { title: x.song.title, artist: x.song.artist, art: (_j = x.song.art) != null ? _j : null, playing: !!x.song.playing } : null,
       weather: w,
-      warn: strip2 ? warnView(strip2, t) : null,
-      sea: x.boat ? sea(x.boat, t, (_j = x.warnings) != null ? _j : [], f) : null,
-      power: ((_k = x.prices) == null ? void 0 : _k.length) ? power(x.prices, t) : null,
-      lights: ((_m = (_l = x.lights) == null ? void 0 : _l.list) == null ? void 0 : _m.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: (_n = action[3]) != null ? _n : action[0] }, name: x.lights.list.some((l) => {
+      warn: strip3 ? warnView(strip3, t) : null,
+      sea: x.boat ? sea(x.boat, t, (_k = x.warnings) != null ? _k : [], f) : null,
+      power: ((_l = x.prices) == null ? void 0 : _l.length) ? power(x.prices, t) : null,
+      lights: ((_n = (_m = x.lights) == null ? void 0 : _m.list) == null ? void 0 : _n.length) ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: (_o = action[3]) != null ? _o : action[0] }, name: x.lights.list.some((l) => {
         var _a3;
         return ((_a3 = l.kind) != null ? _a3 : "light") !== "light";
       }) ? "Casa" : "Luces" } : null
     };
+  }
+
+  // js/hoy.js
+  var API2 = "https://fddploeseaizodobaksy.supabase.co/rest/v1/rpc/";
+  var KEY5 = "sb_publishable_2V0yzhV0zNu7QygnxXu8Uw_NR-uL921";
+  var SAVED = "ipad-wall:hoy";
+  var LINKED = "ipad-wall:hoy-enlace";
+  var HOY_EVERY = 5 * 6e4;
+  var TASKS_LAST = 36 * 36e5;
+  var MOST = 3;
+  var pad6 = (n) => String(n).padStart(2, "0");
+  var ymd5 = (d2) => `${d2.getFullYear()}-${pad6(d2.getMonth() + 1)}-${pad6(d2.getDate())}`;
+  var text = (s, n) => String(s != null ? s : "").trim().slice(0, n);
+  var num3 = (v) => Number(v) > 0 ? Number(v) : null;
+  var cleanCode = (s) => String(s != null ? s : "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  function parseHoy(j) {
+    var _a2, _b2;
+    if (!j || typeof j !== "object" || !/^\d{4}-\d\d-\d\d$/.test(j.day)) return null;
+    const w = j.workout, at = new Date((_a2 = j.tasksAt) != null ? _a2 : NaN);
+    return {
+      day: j.day,
+      work: w && w.type ? { label: text(w.label, 60), type: String(w.type), exercises: (_b2 = num3(w.exercises)) != null ? _b2 : 0, km: num3(w.km), min: num3(w.min), done: w.done === true } : null,
+      tasks: (Array.isArray(j.tasks) ? j.tasks : []).filter((x) => text(x == null ? void 0 : x.title, 1)).map((x) => {
+        var _a3, _b3;
+        return { title: text(x.title, 90), project: text(x.project, 30), icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test((_a3 = x.color) != null ? _a3 : "") ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test((_b3 = x.date) != null ? _b3 : "") ? x.date : null };
+      }),
+      tasksAt: Number.isNaN(at.getTime()) ? null : at.toISOString()
+    };
+  }
+  var ICONS3 = { email: "mail", movil: "mobile", hablar: "users", presentar: "briefcase", firmar: "pencil", casa: "home", comprar: "shopping-cart", llamar: "phone", estudiar: "book", viaje: "plane", reunion: "calendar-event" };
+  var COLORS2 = ["#7fb4ff", "#f2a2cf", "#ffb98a"];
+  function planFor(d2, t) {
+    var _a2;
+    if (!d2) return null;
+    const today = ymd5(t), w = d2.day === today ? d2.work : null;
+    let work = null;
+    if (w) {
+      const rest = w.type === "rest", n = w.exercises, km = w.km ? `${String(w.km).replace(".", ",")} km` : w.min ? `${w.min} min` : null;
+      const sub2 = rest ? "Sin entreno" : [n ? `${n} ${n > 1 ? "ejercicios" : "ejercicio"}` : null, km].filter(Boolean).join(" y ");
+      work = {
+        title: rest ? "Descanso" : w.label || "Entreno",
+        sub: w.done ? "Hecho" : sub2,
+        rest,
+        done: w.done,
+        icon: w.done ? "check" : rest ? "moon" : w.type === "cardio" ? (_a2 = eventIcon(w.label)) != null ? _a2 : "run" : "barbell",
+        color: w.done ? "#8fe0a0" : rest ? "#b9c3d8" : "#8fb8ff"
+      };
+    }
+    const fresh = d2.tasksAt && t - new Date(d2.tasksAt) < TASKS_LAST;
+    const tasks = (fresh ? d2.tasks : []).slice(0, MOST).map((x, i) => {
+      var _a3, _b2;
+      return { title: x.title, project: x.project, icon: (_a3 = ICONS3[x.icon]) != null ? _a3 : "pencil", color: (_b2 = x.color) != null ? _b2 : COLORS2[i], due: !!x.date && x.date <= today };
+    });
+    return tasks.length || work && !work.rest && !work.done ? { work, tasks } : null;
+  }
+  var hex2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  async function ask(name, body) {
+    const r2 = await fetch(API2 + name, { method: "POST", headers: { apikey: KEY5, "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+    if (!r2.ok) throw new Error(`Hoy ${r2.status}`);
+    return r2.json();
+  }
+  var keep = (k, v) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+    }
+  };
+  async function fetchHoy({ hoyCode, calendarUrl }, tv = false) {
+    if (!hoyCode && !(tv && calendarUrl)) return null;
+    const d2 = parseHoy(await ask("wall_today", { k: hoyCode || await hex2(calendarUrl) }));
+    if (d2) keep(SAVED, JSON.stringify(d2));
+    else forgetHoy();
+    if (d2 && hoyCode && calendarUrl) await link(hoyCode, calendarUrl).catch((e) => console.warn("Hoy: the TV is not let in yet", e));
+    return d2;
+  }
+  async function link(code, calendarUrl) {
+    const other = await hex2(calendarUrl);
+    let had = null;
+    try {
+      had = localStorage.getItem(LINKED);
+    } catch {
+    }
+    if (had !== other && await ask("wall_link", { k: code, other })) keep(LINKED, other);
+  }
+  async function unpairHoy({ hoyCode }) {
+    if (hoyCode) await ask("wall_link", { k: hoyCode, other: null });
+    forgetHoy();
+  }
+  function loadCachedHoy() {
+    try {
+      return JSON.parse(localStorage.getItem(SAVED) || "null");
+    } catch {
+      return null;
+    }
+  }
+  function forgetHoy() {
+    try {
+      localStorage.removeItem(SAVED);
+      localStorage.removeItem(LINKED);
+    } catch {
+    }
   }
 
   // js/boarddraw.js
@@ -5899,6 +6005,9 @@ void main() {
     power: S('<path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/>'),
     moon: S('<path d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454"/>'),
     "door-exit": S('<path d="M13 12v.01"/><path d="M3 21h18"/><path d="M5 21v-16a2 2 0 0 1 2 -2h7.5m2.5 10.5v7.5"/><path d="M14 7h7m-3 -3l3 3l-3 3"/>'),
+    mail: S('<path d="M3 7a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-10z"/><path d="M3 7l9 6l9 -6"/>'),
+    mobile: S('<path d="M6 5a2 2 0 0 1 2 -2h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14z"/><path d="M11 4h2"/><path d="M12 17v.01"/>'),
+    home: S('<path d="M5 12l-2 0l9 -9l9 9l-2 0"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7"/>'),
     next: S('<path fill="currentColor" d="M4 5v14l11 -7z"/><path d="M19 5v14"/>'),
     play: S('<path fill="currentColor" d="M7 4.5v15l12 -7.5z"/>'),
     pause: S('<path fill="currentColor" d="M7 5h3v14h-3z"/><path fill="currentColor" d="M14 5h3v14h-3z"/>')
@@ -5908,20 +6017,20 @@ void main() {
     return (_a2 = MORE[n]) != null ? _a2 : ti(n);
   };
   var esc3 = (s) => String(s != null ? s : "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  var rgb = (hex2) => {
-    const n = parseInt(hex2.slice(1), 16);
+  var rgb = (hex3) => {
+    const n = parseInt(hex3.slice(1), 16);
     return [n >> 16, n >> 8 & 255, n & 255];
   };
-  var mix2 = (hex2, to, k) => `rgb(${rgb(hex2).map((c, i) => Math.round(c + (to[i] - c) * k)).join(",")})`;
+  var mix2 = (hex3, to, k) => `rgb(${rgb(hex3).map((c, i) => Math.round(c + (to[i] - c) * k)).join(",")})`;
   var WHITE2 = [255, 255, 255];
   var CARD = [22, 27, 44];
   var euro3 = (v) => v.toFixed(2).replace(".", ",");
   var comma3 = (v) => String(v).replace(".", ",");
   var ctx = null;
-  var widthOf = (text, font) => {
+  var widthOf = (text2, font) => {
     ctx = ctx != null ? ctx : document.createElement("canvas").getContext("2d");
     ctx.font = `${font} Archivo, system-ui, sans-serif`;
-    return ctx.measureText(text).width;
+    return ctx.measureText(text2).width;
   };
   function clock(m) {
     const pill = (p) => `<span class="pill${p.xmas ? " v5-xmas" : ""}"${p.xmas ? ` role="button" title="${esc3(p.text)}"` : ""}${p.ref != null ? ` data-open="event" data-ref="${p.ref}"` : ""}${p.short ? ` data-short="${esc3(p.short)}"` : ""}><span class="pi" style="color:${mix2(p.color, WHITE2, 0.35)}">${ti2(p.icon)}</span><span class="pt">${esc3(p.text)}</span></span>`;
@@ -5996,6 +6105,31 @@ void main() {
     const open = x.ref != null ? ` data-open="event" data-ref="${x.ref}"` : sun2 ? ' data-open="hours"' : m.calendar === "ok" && !x.xmas ? ' data-open="agenda"' : "";
     return `<div class="tell${x.xmas ? " v5-xmas" : ""}"${x.xmas ? ' role="button"' : ""}${open} style="padding:0 ${padX}px"><div class="pic" style="width:${aw}px;${sun2 ? "" : `height:${a}px`}">${pic}</div><div class="txt"><p class="ti2${two ? " two" : ""}" style="font-size:${two ? small : fs}px">${esc3(x.title)}</p>
     <p class="more2">${x.tag ? `<b>${x.tag}</b>` : ""}${x.sub.map((s) => `<span>${esc3(s)}</span>`).join("")}</p></div></div>`;
+  }
+  var disc = (icon2, color, d2) => `<span class="disc" style="width:${d2}px;height:${d2}px;border-color:${color};color:${color}">${ti2(icon2)}</span>`;
+  var fitted = (text2, room, most, least) => {
+    let s = most;
+    while (s > least && widthOf(text2, `700 ${s}px`) > room * 0.97) s -= 2;
+    return s;
+  };
+  function plan(m, g, w, h) {
+    const { work, tasks } = m.slot, tv = g.name === "tv", wide = !tasks.length;
+    if (wide) return slot({ ...m, calendar: "off", slot: { ...work, sub: work.sub ? [work.sub] : [] } }, g, w, h);
+    const lw = work ? Math.round(w * 0.36) : 0, tall = h >= 290, padX = tv ? 40 : 30, big = tv ? 50 : 42;
+    const d2 = tall ? Math.round(Math.min(h - (tv ? 178 : 156), tv ? 190 : 170)) : tv ? 104 : 88, room = tall ? lw - 40 : lw - padX - d2 - 38;
+    const side = work ? `<div class="work${tall ? "" : " flat"}" style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d2)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc3(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ""}>${work.sub}</span>` : ""}</div></div>` : "";
+    const row = tv ? 88 : 76, n = Math.max(1, Math.min(tasks.length, Math.floor((h - 32) / row)));
+    const each = Math.round(Math.min((h - 32) / n, row * 1.35)), two = each >= (tv ? 116 : 100);
+    return `<div class="plan">${side}<ul class="todo${work ? " by" : ""}${two ? " two" : ""}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li style="height:${each}px">${disc(x.icon, mix2(x.color, WHITE2, 0.4), tv ? 64 : 56)}<div><b>${esc3(x.title)}</b>${x.project ? `<span>${esc3(x.project)}</span>` : ""}</div>${x.due ? "<em>Hoy</em>" : ""}</li>`).join("")}</ul></div>`;
+  }
+  function strip2(m, g, w) {
+    const { work, tasks } = m.strip, x = tasks[0], d2 = 50, tv = g.name === "tv", pad8 = tv ? 52 : 40;
+    const big = (s) => widthOf(s, `650 ${tv ? 29 : 27}px`), small = (s) => s ? widthOf(s, `600 ${tv ? 26 : 24}px`) + 16 : 0;
+    let sub2 = work == null ? void 0 : work.sub, project2 = x == null ? void 0 : x.project;
+    const over = () => (work ? pad8 + d2 + 14 + big(work.title) + small(sub2) : 0) + pad8 + d2 + 14 + big(x.title) + small(project2) + (x.due ? 90 : 0) + (tasks.length > 1 ? small("y 2 m\xE1s") + 18 : 0) > w;
+    if (x && over()) project2 = null;
+    if (x && work && !work.done && over()) sub2 = null;
+    return `<div class="strip1">${work ? `<div class="w${x ? "" : " alone"}">${disc(work.icon, work.color, d2)}<b>${esc3(work.title)}</b>${sub2 ? `<span${work.done ? ' class="ok"' : ""}>${sub2}</span>` : ""}</div>` : ""}${x ? `<div class="t${work ? " by" : ""}">${disc(x.icon, mix2(x.color, WHITE2, 0.4), d2)}<b>${esc3(x.title)}</b>${project2 ? `<span>${esc3(project2)}</span>` : ""}${x.due ? "<em>Hoy</em>" : ""}${tasks.length > 1 ? `<span class="n">y ${tasks.length - 1} m\xE1s</span>` : ""}</div>` : ""}</div>`;
   }
   var LINK = /^(con|de|del|en|y|a|al|la|el|los|las|para|por)$/i;
   function shorter(title) {
@@ -6082,7 +6216,7 @@ void main() {
     }
     return `<h4>${ti2("calendar-event")}Agenda</h4>${today}${m.more ? `<p class="sub-h">y ${m.more} m\xE1s hoy</p>` : ""}${out}`;
   }
-  var note = (text) => `<h4>${ti2("calendar-event")}Agenda</h4><p class="msg">${text}</p>`;
+  var note = (text2) => `<h4>${ti2("calendar-event")}Agenda</h4><p class="msg">${text2}</p>`;
   function lists(m, rows) {
     const col = (key, name, ic, list) => {
       if (!list.length) return "";
@@ -6144,6 +6278,7 @@ void main() {
     // at KMIN the smallest letter of the agenda is 24: the least that reads well from the sofa
     calm: 640,
     slot: [220, 400],
+    strip: 92,
     heroCar: 264,
     heroRow: 158,
     powerW: 380,
@@ -6167,6 +6302,7 @@ void main() {
     LMAX: 1.4,
     calm: 820,
     slot: [200, 400],
+    strip: 82,
     heroCar: 240,
     heroRow: 142,
     powerW: 340,
@@ -6242,9 +6378,9 @@ void main() {
     agenda(m, w, room, maxRows = 9) {
       const { KMIN, KMAX } = this.g;
       if (m.calendar === "off" || !m.today.length && !m.groups.length) {
-        const text = m.calendar === "off" ? "Conecta tu Google Calendar en Ajustes." : m.calendar === "loading" ? "Cargando la agenda\u2026" : null;
-        if (!text) return null;
-        const html = note(text), k = Math.min(KMAX, KMIN + 0.15);
+        const text2 = m.calendar === "off" ? "Conecta tu Google Calendar en Ajustes." : m.calendar === "loading" ? "Cargando la agenda\u2026" : null;
+        if (!text2) return null;
+        const html = note(text2), k = Math.min(KMAX, KMIN + 0.15);
         return { html, k, rows: 0, x: 0, h: this.need("w-agenda", html, w, k) };
       }
       const total = sum(m.groups.map((g) => g.list.length));
@@ -6330,18 +6466,18 @@ void main() {
       m.mini = !!m.music && compact && (!!m.lists || !!m.lights || !m.hero.walk) && !(upright && !m.lists);
       const inCol = extras.filter((p) => !taken.includes(p) && !(p === "music" && m.mini));
       const heroH = m.hero ? m.hero.kind === "leave" && m.hero.map ? g.heroCar : g.heroRow : 0;
-      const plan = (at) => {
+      const plan2 = (at, strip3) => {
         m.powerAt = m.power && !taken.includes("luz") ? at : null;
-        const lineH = m.line ? dayHeight(m, g, ZW) : 0, y2 = top + (heroH ? heroH + GAP : 0) + (lineH ? lineH + GAP : 0), room = bottom - y2;
+        const lineH = m.line ? dayHeight(m, g, ZW) : 0, y2 = top + (heroH ? heroH + GAP : 0) + (lineH ? lineH + GAP : 0) + (strip3 ? g.strip + GAP : 0), room = bottom - y2;
         const parts = inCol.filter((p) => p !== "luz" || at === "col");
-        return { at, lineH, y: y2, room: room - least, parts, floor: m.slot ? room - g.slot[1] - GAP : 0 };
+        return { at, strip: strip3, lineH, y: y2, room: room - least, parts, floor: m.slot ? room - g.slot[1] - GAP : 0 };
       };
       const order = !m.line ? ["col"] : g.name === "tv" ? m.lists && m.lights ? ["line", "col"] : ["col", "line"] : ["col", "line"];
       let P2 = null, A = null, R = null;
       const calm = !m.hero && !m.line;
       const least = m.slot ? g.slot[0] + GAP : 0;
-      for (const at of order) {
-        const p = plan(at), two = p.parts.length > 0;
+      for (const [at, strip3] of [...m.strip ? order.map((x) => [x, true]) : [], ...order.map((x) => [x, false])]) {
+        const p = plan2(at, strip3), two = p.parts.length > 0;
         const cap5 = calm ? Math.min(p.room, g.calm + (m.lists ? 76 : 0)) : p.room;
         let a = this.agenda(m, two ? g.AW : ZW, cap5, calm ? 6 : 9), r2 = null;
         if (two && a) {
@@ -6367,8 +6503,8 @@ void main() {
           p.room = Math.min(p.room, Math.max(a.h, p.floor));
           p.y = bottom - p.room;
         }
-        const good = !r2 || r2.ok;
-        if (!P2 || good) {
+        const good = (!r2 || r2.ok) && !(strip3 && (p.room < 340 || /más hoy/.test(a == null ? void 0 : a.html)));
+        if (!P2 || good || P2.strip && !strip3) {
           P2 = p;
           A = a;
           R = r2;
@@ -6385,9 +6521,10 @@ void main() {
         put("day", "day", ZX, y, ZW, P2.lineH, day(m, g, ZW));
         y += P2.lineH + GAP;
       }
+      if (P2.strip) put("strip", "today1", ZX, y, ZW, g.strip, strip2(m, g, ZW));
       if (m.slot) {
         const h = Math.min(g.slot[1] + 60, (A || R ? P2.y - GAP : bottom) - top);
-        if (h >= g.slot[0] - 1) put("slot", `slot s-${m.slot.kind}`, ZX, top, ZW, h, slot(m, g, ZW, h));
+        if (h >= g.slot[0] - 1) put("slot", `slot s-${m.slot.kind}`, ZX, top, ZW, h, m.slot.kind === "plan" ? plan(m, g, ZW, h) : slot(m, g, ZW, h));
       }
       y = P2.y;
       if (A == null ? void 0 : A.cards) this.stack(put, m, A.cards, ZX, y);
@@ -6619,7 +6756,7 @@ void main() {
   }
 
   // js/remote.js
-  var KEY5 = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 10009, esc: 27, imeDone: 65376, imeCancel: 65385 };
+  var KEY6 = { left: 37, up: 38, right: 39, down: 40, ok: 13, back: 10009, esc: 27, imeDone: 65376, imeCancel: 65385 };
   var DIR = { 37: "left", 38: "up", 39: "right", 40: "down" };
   var HIDE_AFTER = 12e3;
   var mid = ([a, b]) => (a + b) / 2;
@@ -6692,14 +6829,14 @@ void main() {
         if (ring.classList.contains("on")) ring.classList.remove("on");
         return;
       }
-      const r2 = p.rect, rr = root.getBoundingClientRect(), row = p.el.matches(".ev, li") || p.box.tagName === "H4", pad7 = row ? 14 : 7, up = p.box.tagName === "H4" ? 4 : row ? 0 : 7;
+      const r2 = p.rect, rr = root.getBoundingClientRect(), row = p.el.matches(".ev, li") || p.box.tagName === "H4", pad8 = row ? 14 : 7, up = p.box.tagName === "H4" ? 4 : row ? 0 : 7;
       const round = parseFloat(getComputedStyle(p.box).borderTopLeftRadius) || 0, w = r2.right - r2.left, h = r2.bottom - r2.top;
       if (!ring.isConnected) root.append(ring);
       for (const [k, v] of Object.entries({
-        width: `${Math.round(w + pad7 * 2)}px`,
+        width: `${Math.round(w + pad8 * 2)}px`,
         height: `${Math.round(h + up * 2)}px`,
-        borderRadius: `${Math.round(Math.min(round ? round + pad7 : 18, (Math.min(w, h) + up * 2) / 2))}px`,
-        transform: `translate(${Math.round(r2.left - rr.left - pad7)}px, ${Math.round(r2.top - rr.top - up)}px)`
+        borderRadius: `${Math.round(Math.min(round ? round + pad8 : 18, (Math.min(w, h) + up * 2) / 2))}px`,
+        transform: `translate(${Math.round(r2.left - rr.left - pad8)}px, ${Math.round(r2.top - rr.top - up)}px)`
       })) if (drawn[k] !== v) {
         ring.style[k] = v;
         drawn[k] = v;
@@ -6802,18 +6939,18 @@ void main() {
     function key(code) {
       var _a2;
       const typing = ((_a2 = document.activeElement) == null ? void 0 : _a2.tagName) === "INPUT" ? document.activeElement : null;
-      if (code === KEY5.imeDone || code === KEY5.imeCancel) {
+      if (code === KEY6.imeDone || code === KEY6.imeCancel) {
         typing == null ? void 0 : typing.blur();
         return true;
       }
-      if (typing && (code === KEY5.left || code === KEY5.right || code === KEY5.ok)) return false;
-      if (!DIR[code] && code !== KEY5.ok && code !== KEY5.back && code !== KEY5.esc) return false;
+      if (typing && (code === KEY6.left || code === KEY6.right || code === KEY6.ok)) return false;
+      if (!DIR[code] && code !== KEY6.ok && code !== KEY6.back && code !== KEY6.esc) return false;
       typing == null ? void 0 : typing.blur();
       seen = Date.now();
       start2();
       if (scope() !== board2) touched();
       if (DIR[code]) move(DIR[code]);
-      else if (code === KEY5.ok) press();
+      else if (code === KEY6.ok) press();
       else if (!back()) {
         if (ring.classList.contains("on")) stop();
         exit();
@@ -6950,6 +7087,7 @@ void main() {
         boat: on5.boat ? state2.extras.boat : null,
         air: on5.air ? state2.extras.air : null,
         lights: house(),
+        plan: planFor(state2.hoy, t),
         xmas: !!xmas(t)
       });
       const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4e3;
@@ -7053,7 +7191,7 @@ void main() {
         sheet.rec = null;
         if (failed) return;
         const s = (final || heard).trim();
-        if (s) keep(s);
+        if (s) keep2(s);
         else nothingHeard();
       };
       try {
@@ -7091,12 +7229,12 @@ void main() {
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          if (input.value.trim()) keep(input.value.trim());
+          if (input.value.trim()) keep2(input.value.trim());
         }
       });
       setTimeout(() => input.focus(), 50);
     }
-    async function keep(said) {
+    async function keep2(said) {
       var _a3, _b2;
       if (sheet.busy) return;
       sheet.busy = true;
@@ -7165,7 +7303,7 @@ void main() {
       else if (act === "undo") undoIt();
       else if (act === "save") {
         const v = (_b2 = $2("v5Type")) == null ? void 0 : _b2.value.trim();
-        if (v) keep(v);
+        if (v) keep2(v);
       }
     }
     const OPEN_FOR = 15e3;
@@ -7269,7 +7407,7 @@ void main() {
         const ic = eventIcon(e.title);
         const w = eventWhen(e, t);
         const go = trip && trip.ev.start.getTime() === ((_a4 = e.start) == null ? void 0 : _a4.getTime()) && trip.ev.title === e.title ? (_b3 = trip.text) != null ? _b3 : "" : "";
-        const row = (icon2, text) => text ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc5(text)}</span></p>` : "";
+        const row = (icon2, text2) => text2 ? `<p class="v5-ev-row">${ti(icon2)}<span>${esc5(text2)}</span></p>` : "";
         const more = canEdit(e) ? `<button class="v5-ev-more" data-act="evmore" data-i="${i}" aria-label="Editar o eliminar">${ti("dots")}</button>
         ${(ed == null ? void 0 : ed.mode) === "menu" && ed.i === i ? `<div class="v5-ev-menu"><button data-act="evedit" data-i="${i}">${ti("pencil")}Editar</button><button class="danger" data-act="evdel" data-i="${i}">${ti("trash")}Eliminar</button></div>` : ""}` : "";
         return `<article class="v5-ev${big ? " big" : ""}${more ? " has-more" : ""}">${more}
@@ -7821,8 +7959,8 @@ void main() {
   }
 
   // js/agenda.js
-  var pad6 = (n) => String(n).padStart(2, "0");
-  var ymd5 = (d2) => `${d2.getFullYear()}-${pad6(d2.getMonth() + 1)}-${pad6(d2.getDate())}`;
+  var pad7 = (n) => String(n).padStart(2, "0");
+  var ymd6 = (d2) => `${d2.getFullYear()}-${pad7(d2.getMonth() + 1)}-${pad7(d2.getDate())}`;
   var dayFmt3 = new Intl.DateTimeFormat("es-ES", { weekday: "long" });
   var cap4 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   var EVENT_COLORS = {
@@ -7868,7 +8006,7 @@ void main() {
         start: start2,
         end: Number.isNaN(end.getTime()) ? start2 : end,
         allDay: !!e.todoElDia,
-        day: e.todoElDia ? (_b2 = e.dia) != null ? _b2 : ymd5(start2) : ymd5(start2),
+        day: e.todoElDia ? (_b2 = e.dia) != null ? _b2 : ymd6(start2) : ymd6(start2),
         color: eventColor(e),
         sendsOwnColor: "colorEvento" in e,
         // an older script does not send event colours
@@ -7884,16 +8022,16 @@ void main() {
     }).filter(Boolean).sort((a, b) => a.day === b.day ? b.allDay - a.allDay || a.start - b.start : a.day.localeCompare(b.day));
   }
   function labelFor(day2, now2) {
-    const today = ymd5(now2);
+    const today = ymd6(now2);
     const t = new Date(now2);
     t.setDate(t.getDate() + 1);
     if (day2 === today) return "Hoy";
-    if (day2 === ymd5(t)) return "Ma\xF1ana";
+    if (day2 === ymd6(t)) return "Ma\xF1ana";
     const [y, m, d2] = day2.split("-").map(Number);
     return cap4(dayFmt3.format(new Date(y, m - 1, d2)));
   }
   function agendaView(events, now2, max = 4) {
-    const today = ymd5(now2);
+    const today = ymd6(now2);
     const upcoming = events.filter((e) => e.allDay ? e.day >= today : e.end > now2);
     const groups = [];
     let shown = 0;
@@ -7914,17 +8052,17 @@ void main() {
   function whenText2(e, now2) {
     const t = new Date(now2);
     t.setDate(t.getDate() + 1);
-    const word = e.day === ymd5(now2) ? "hoy" : e.day === ymd5(t) ? "ma\xF1ana" : `el ${longFmt.format(e.allDay ? /* @__PURE__ */ new Date(`${e.day}T12:00`) : e.start).replace(",", "")}`;
+    const word = e.day === ymd6(now2) ? "hoy" : e.day === ymd6(t) ? "ma\xF1ana" : `el ${longFmt.format(e.allDay ? /* @__PURE__ */ new Date(`${e.day}T12:00`) : e.start).replace(",", "")}`;
     return e.allDay ? `${word}, todo el d\xEDa` : `${word} a las ${fmtTime(e.start)}`;
   }
   function nightLine(forecast, events, now2) {
     var _a2, _b2, _c, _d, _e;
     const target = new Date(now2);
     if (now2.getHours() >= 12) target.setDate(target.getDate() + 1);
-    const day2 = ymd5(target);
-    const label = day2 === ymd5(now2) ? "Hoy" : "Ma\xF1ana";
-    const w = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((d2) => ymd5(d2.date) === day2);
-    const today = ymd5(now2);
+    const day2 = ymd6(target);
+    const label = day2 === ymd6(now2) ? "Hoy" : "Ma\xF1ana";
+    const w = (_a2 = forecast == null ? void 0 : forecast.daily) == null ? void 0 : _a2.find((d2) => ymd6(d2.date) === day2);
+    const today = ymd6(now2);
     const next = (_c = (_b2 = events.find((e) => !e.allDay && e.start > now2)) != null ? _b2 : events.find((e) => e.allDay && e.day >= today)) != null ? _c : null;
     return {
       label,
@@ -7933,10 +8071,10 @@ void main() {
       event: next ? { when: whenText2(next, now2), title: next.title } : null
     };
   }
-  var KEY6 = "ipad-wall:agenda";
+  var KEY7 = "ipad-wall:agenda";
   function loadCachedAgenda(url) {
     try {
-      const c = JSON.parse(localStorage.getItem(KEY6));
+      const c = JSON.parse(localStorage.getItem(KEY7));
       return c && c.url === url ? { events: parseAgenda(c.json), at: new Date(c.at) } : null;
     } catch {
       return null;
@@ -7948,7 +8086,7 @@ void main() {
     const json = await res.json();
     if (!Array.isArray(json == null ? void 0 : json.eventos)) throw new Error("Respuesta sin eventos");
     try {
-      localStorage.setItem(KEY6, JSON.stringify({ url, at: Date.now(), json }));
+      localStorage.setItem(KEY7, JSON.stringify({ url, at: Date.now(), json }));
     } catch {
     }
     return parseAgenda(json);
@@ -7997,7 +8135,7 @@ void main() {
   var STATION_EVERY = 5 * 6e4;
   var STATION_MAX_AGE = 30 * 6e4;
   var NEAR_KM = 15;
-  var KEY7 = "ipad-wall:estacion";
+  var KEY8 = "ipad-wall:estacion";
   function nearStation(place, st = STATION) {
     if (!place || place.lat == null || place.lon == null) return false;
     const rad = Math.PI / 180;
@@ -8031,14 +8169,14 @@ void main() {
     if (!res.ok) throw new Error(`Estaci\xF3n ${res.status}`);
     const s = parseStation(await res.json());
     if (s) try {
-      localStorage.setItem(KEY7, JSON.stringify(s));
+      localStorage.setItem(KEY8, JSON.stringify(s));
     } catch {
     }
     return s;
   }
   function loadCachedStation() {
     try {
-      const s = JSON.parse(localStorage.getItem(KEY7) || "null");
+      const s = JSON.parse(localStorage.getItem(KEY8) || "null");
       return s ? { ...s, at: new Date(s.at) } : null;
     } catch {
       return null;
@@ -8096,6 +8234,8 @@ void main() {
     warnings: { json: null, error: null },
     station: loadCachedStation(),
     // the thermometer near home (Meteoclimatic), for the big temperature
+    hoy: loadCachedHoy(),
+    // today's workout and tasks (js/hoy.js)
     cards: [],
     cardIndex: 0,
     cardTimer: null,
@@ -8287,8 +8427,8 @@ void main() {
     state.cards = cards;
     $("cardSlot").hidden = cards.length === 0;
     if (!cards.length) return;
-    const keep = cards.findIndex((c) => c.id === currentId);
-    showCard(keep >= 0 ? keep : 0, false);
+    const keep2 = cards.findIndex((c) => c.id === currentId);
+    showCard(keep2 >= 0 ? keep2 : 0, false);
   }
   function showCard(i, animate = true, dir = "left") {
     var _a2;
@@ -8411,6 +8551,14 @@ void main() {
       renderWeather();
       buildCards();
     }
+  }
+  async function refreshHoy() {
+    try {
+      state.hoy = await fetchHoy(state.settings, !!window.__tvScale);
+    } catch (e) {
+      console.warn("Hoy unavailable", e);
+    }
+    v3 == null ? void 0 : v3.render();
   }
   function agendaHtml(t, max) {
     const v = agendaView(v2 ? v2.agendaEvents(state.agenda.events, t) : state.agenda.events, t, max);
@@ -8698,12 +8846,12 @@ void main() {
       return;
     }
     state.photoOrder = shuffled(ids);
-    let keep = null;
+    let keep2 = null;
     try {
-      keep = sessionStorage.getItem("ipad-wall:photo");
+      keep2 = sessionStorage.getItem("ipad-wall:photo");
     } catch {
     }
-    const at = keep == null ? -1 : state.photoOrder.findIndex((id) => String(id) === keep);
+    const at = keep2 == null ? -1 : state.photoOrder.findIndex((id) => String(id) === keep2);
     if (at > 0) state.photoOrder.unshift(...state.photoOrder.splice(at, 1));
     state.photoPos = 0;
     try {
@@ -8798,6 +8946,8 @@ void main() {
     $("marina").value = s.marina;
     $("calUrl").value = s.calendarUrl;
     updateCalStatus();
+    $("hoyCode").value = s.hoyCode;
+    updateHoyStatus();
     for (const box of document.querySelectorAll("[data-card]")) box.checked = !!s.cards[box.dataset.card];
     renderEvents();
   }
@@ -8843,12 +8993,12 @@ void main() {
   }
   $("calPaste").addEventListener("click", async () => {
     try {
-      const text = (await navigator.clipboard.readText()).trim();
-      if (!text) {
+      const text2 = (await navigator.clipboard.readText()).trim();
+      if (!text2) {
         updateCalStatus("El portapapeles est\xE1 vac\xEDo. Copia primero la URL del script.");
         return;
       }
-      $("calUrl").value = text;
+      $("calUrl").value = text2;
       $("calSave").click();
     } catch {
       updateCalStatus("No he podido leer el portapapeles. Mant\xE9n pulsado el campo y elige Pegar.");
@@ -8883,6 +9033,50 @@ void main() {
     updateCalStatus();
     renderAgenda();
     renderNightLine();
+  });
+  function updateHoyStatus(msg) {
+    var _a2, _b2;
+    const s = state.settings, p = planFor(state.hoy, now());
+    $("hoyStatus").textContent = msg != null ? msg : !state.hoy ? s.hoyCode ? "Conectado, pero ahora no responde." : "Sin conectar." : `Conectado. Hoy: ${[(_b2 = (_a2 = p == null ? void 0 : p.work) == null ? void 0 : _a2.title) != null ? _b2 : "sin entreno", (p == null ? void 0 : p.tasks.length) ? `${p.tasks.length} ${p.tasks.length > 1 ? "tareas" : "tarea"}` : "sin tareas"].join(" y ")}.`;
+  }
+  $("hoySave").addEventListener("click", async () => {
+    const code = cleanCode($("hoyCode").value);
+    if (code.length < 10) {
+      updateHoyStatus("El c\xF3digo tiene 10 letras y n\xFAmeros.");
+      return;
+    }
+    updateHoyStatus("Probando\u2026");
+    try {
+      const d2 = await fetchHoy({ ...state.settings, hoyCode: code });
+      if (!d2) {
+        updateHoyStatus("Ese c\xF3digo no vale. M\xEDralo otra vez.");
+        return;
+      }
+      state.settings.hoyCode = code;
+      saveSettings(state.settings);
+      state.hoy = d2;
+      $("hoyCode").value = code;
+      updateHoyStatus();
+      v3 == null ? void 0 : v3.render();
+    } catch (e) {
+      console.warn(e);
+      updateHoyStatus("No he podido comprobarlo. Prueba otra vez en un momento.");
+    }
+  });
+  $("hoyRemove").addEventListener("click", async () => {
+    try {
+      await unpairHoy(state.settings);
+    } catch (e) {
+      console.warn(e);
+      updateHoyStatus("No he podido quitarlo tambi\xE9n de la tele. Prueba otra vez en un momento.");
+      return;
+    }
+    state.settings.hoyCode = "";
+    saveSettings(state.settings);
+    state.hoy = null;
+    $("hoyCode").value = "";
+    updateHoyStatus();
+    v3 == null ? void 0 : v3.render();
   });
   $("marina").addEventListener("change", (e) => {
     state.settings.marina = e.target.value;
@@ -9204,6 +9398,7 @@ void main() {
     setInterval(() => safe(refreshRadar), RADAR_EVERY);
     setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
     setInterval(() => safe(refreshStation), STATION_EVERY);
+    setInterval(() => safe(refreshHoy), HOY_EVERY);
     setInterval(() => {
       if (state.forecast) safe(renderWeather);
       safe(renderAgenda);
@@ -9239,6 +9434,7 @@ void main() {
       refreshAgenda,
       refreshWarnings,
       refreshStation,
+      refreshHoy,
       refreshRadar,
       setupPhotos,
       keepAwake,

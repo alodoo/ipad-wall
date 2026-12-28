@@ -36,6 +36,11 @@ y las luces necesitan el script al día: `docs/calendario.md`. Se elige en Ajust
 - `js/board.js` decide qué se cuenta (sin dibujar), `js/boardlayout.js` mide y coloca, `js/boarddraw.js` escribe cada tarjeta,
   `js/lights.js` lleva las luces, los enchufes y la tele (Home Assistant) y `css/board.css` el aspecto. El diseño, en `docs/superpowers/specs/2026-12-21-vistazo-dinamico-design.md`.
 - Pruebas: `tests/board.test.js`, `tests/slot.test.js`, `tests/script.test.js` (el script de Google) y `tests/ui_v5.py` (iPad y tele). Iconos de Tabler (MIT).
+- **Entreno y tareas** (desde el 28 de diciembre de 2026, `js/hoy.js`): lo primero que sale arriba si no hay nada con hora es el entreno de
+  hoy de la app de Fitness y hasta tres tareas; en un día con horas es una línea debajo de ellas, si cabe. Desaparece cuando no queda nada por
+  hacer. Sale de un sitio privado en la base de datos de Fitness (Supabase), que solo contesta a una pared emparejada: el iPad con un código que
+  se escribe una vez en Ajustes › Entreno y tareas; la tele entra sola porque comparte el script del calendario. En este repositorio, que es
+  público, no hay códigos, entrenos ni tareas: los de las pruebas son inventados. Pruebas: `tests/hoy.test.js` y `tests/ui_v5.py`.
 - El Vistazo anterior está en la rama `vistazo-2026-12-21`.
 
 **En el navegador de la tele** (desde el 14 de diciembre de 2026): Vistazo para el navegador de la tele Samsung (modelo

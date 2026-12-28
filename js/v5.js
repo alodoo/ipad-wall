@@ -15,6 +15,7 @@ import { understand, whenText, save as saveSaid, undo as undoSaid } from './voic
 import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
 import { season, FLIGHT_GAP, fireworksNow, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
 import { board } from './board.js';
+import { planFor } from './hoy.js';
 import { Stage } from './boardlayout.js';
 import { createLights } from './lights.js';
 import { switchKey, houseIcon } from './boarddraw.js';
@@ -105,7 +106,7 @@ export function createV5(ctx) {
       lists: url ? v2?.listData?.() ?? null : null, song: v2?.songNow?.() ?? null,
       warnings: parseWarnings(state.warnings.json, t),
       prices: on5.prices ? priceSeries(state.extras.prices) : null, boat: on5.boat ? state.extras.boat : null, air: on5.air ? state.extras.air : null,
-      lights: house(), xmas: !!xmas(t),
+      lights: house(), plan: planFor(state.hoy, t), xmas: !!xmas(t),
     });
     const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4000; // while the first data comes in, nothing slides about
     const sig = JSON.stringify([m, w, h, still, trip?.map?.length ?? 0]);

@@ -260,7 +260,7 @@ function nextSlot(events, t) {
 
 /**
  * in: { t, forecast, triedFetch, fetchedAt, calendar: 'off'|'loading'|'ok', events, trip: { start, min, mode, km, free, map } | null,
- *       lists: { compra, pared } | null, song, warnings (parsed), prices (series) | null, boat | null, air | null, lights | null, xmas }
+ *       lists: { compra, pared } | null, song, warnings (parsed), prices (series) | null, boat | null, air | null, lights | null, plan (js/hoy.js) | null, xmas }
  */
 export function board(x) {
   const { t, forecast: f = null, xmas = false } = x;
@@ -307,7 +307,9 @@ export function board(x) {
   }
 
   // with neither, the top is not left empty: what lasts all day, a day everybody knows (or how long to it), what comes next, or the sun
-  const slot = hero || line || x.calendar === 'loading' ? null : hoy ?? feastSlot(near, t, xmas) ?? nextSlot(events, t) ?? sunCard(f, t, sunOf);
+  // what there is to do today goes before all of them; on a day with hours it is a strip under the line
+  const plan = x.calendar === 'loading' ? null : x.plan ?? null;
+  const slot = hero || line || x.calendar === 'loading' ? null : plan ? { kind: 'plan', ...plan } : hoy ?? feastSlot(near, t, xmas) ?? nextSlot(events, t) ?? sunCard(f, t, sunOf);
 
   // 3 · the agenda: what is left today (not what the top slot already says), then the days after
   const row = (e) => ({ ref: e.ref, title: e.title, color: e.color, place: e.place, from: e.allDay ? null : fmtTime(e.start), to: e.allDay ? null : fmtTime(e.end), when: e.allDay ? 'todo el día' : e.start <= t ? 'ahora' : inText(e.start - t) });
@@ -337,7 +339,7 @@ export function board(x) {
   return {
     clock: fmtTime(t), date: `${WD[t.getDay()]} ${t.getDate()} ${MONTH[t.getMonth()]}`, pills,
     bg: backdrop(h, sun.rise, sun.set, { storm: 'storm', rain: 'rain', snow: 'cloud', cloud: 'cloud', fog: 'cloud' }[kind] ?? null),
-    hero, line, slot, today: rest.map(row), groups, calendar: x.calendar, lists, music: x.song ? { title: x.song.title, artist: x.song.artist, art: x.song.art ?? null, playing: !!x.song.playing } : null,
+    hero, line, slot, strip: slot ? null : plan, today: rest.map(row), groups, calendar: x.calendar, lists, music: x.song ? { title: x.song.title, artist: x.song.artist, art: x.song.art ?? null, playing: !!x.song.playing } : null,
     weather: w, warn: strip ? warnView(strip, t) : null, sea: x.boat ? sea(x.boat, t, x.warnings ?? [], f) : null, power: x.prices?.length ? power(x.prices, t) : null,
     lights: x.lights?.list?.length ? { list: x.lights.list, lit, off: !!x.lights.off, action: { label: action[0], icon: action[1], id: action[2], short: action[3] ?? action[0] }, name: x.lights.list.some((l) => (l.kind ?? 'light') !== 'light') ? 'Casa' : 'Luces' } : null,
   };

@@ -23,6 +23,7 @@ import { agendaView, nightLine, fetchAgenda, loadCachedAgenda, isScriptUrl } fro
 import { ZONES, parseWarnings, warningText, fetchWarnings, loadCachedWarnings } from './warnings.js';
 import { xmasOn, staysAwake, XMAS_KEY } from './xmas.js';
 import { connectTvApp } from './tvapp.js';
+import { HOY_EVERY, cleanCode, fetchHoy, loadCachedHoy, unpairHoy, planFor } from './hoy.js';
 import { STATION_EVERY, nearStation, fetchStation, loadCachedStation, withStation } from './station.js';
 
 const $ = (id) => document.getElementById(id);
@@ -75,6 +76,7 @@ const state = {
   agenda: { events: [], at: null, error: false },
   warnings: { json: null, error: null },
   station: loadCachedStation(), // the thermometer near home (Meteoclimatic), for the big temperature
+  hoy: loadCachedHoy(), // today's workout and tasks (js/hoy.js)
   cards: [],
   cardIndex: 0,
   cardTimer: null,
@@ -362,6 +364,12 @@ async function refreshStation() {
     console.warn('Station unavailable', e);
   }
   if (state.forecast) { renderWeather(); buildCards(); }
+}
+
+/** Today's workout and tasks, if this wall has been paired. What it had stays if it fails. */
+async function refreshHoy() {
+  try { state.hoy = await fetchHoy(state.settings, !!window.__tvScale); } catch (e) { console.warn('Hoy unavailable', e); }
+  v3?.render();
 }
 
 /* ---------- agenda ---------- */
@@ -751,6 +759,8 @@ function fillSettings() {
   $('marina').value = s.marina;
   $('calUrl').value = s.calendarUrl;
   updateCalStatus();
+  $('hoyCode').value = s.hoyCode;
+  updateHoyStatus();
   for (const box of document.querySelectorAll('[data-card]')) box.checked = !!s.cards[box.dataset.card];
   renderEvents();
 }
@@ -837,6 +847,45 @@ $('calRemove').addEventListener('click', () => {
   updateCalStatus();
   renderAgenda();
   renderNightLine();
+});
+
+function updateHoyStatus(msg) {
+  const s = state.settings, p = planFor(state.hoy, now());
+  $('hoyStatus').textContent = msg ?? (!state.hoy ? (s.hoyCode ? 'Conectado, pero ahora no responde.' : 'Sin conectar.')
+    : `Conectado. Hoy: ${[p?.work?.title ?? 'sin entreno', p?.tasks.length ? `${p.tasks.length} ${p.tasks.length > 1 ? 'tareas' : 'tarea'}` : 'sin tareas'].join(' y ')}.`);
+}
+
+$('hoySave').addEventListener('click', async () => {
+  const code = cleanCode($('hoyCode').value);
+  if (code.length < 10) { updateHoyStatus('El código tiene 10 letras y números.'); return; }
+  updateHoyStatus('Probando…');
+  try {
+    const d = await fetchHoy({ ...state.settings, hoyCode: code });
+    if (!d) { updateHoyStatus('Ese código no vale. Míralo otra vez.'); return; }
+    state.settings.hoyCode = code;
+    saveSettings(state.settings);
+    state.hoy = d;
+    $('hoyCode').value = code;
+    updateHoyStatus();
+    v3?.render();
+  } catch (e) {
+    console.warn(e);
+    updateHoyStatus('No he podido comprobarlo. Prueba otra vez en un momento.');
+  }
+});
+
+$('hoyRemove').addEventListener('click', async () => {
+  try { await unpairHoy(state.settings); } catch (e) {
+    console.warn(e);
+    updateHoyStatus('No he podido quitarlo también de la tele. Prueba otra vez en un momento.');
+    return;
+  }
+  state.settings.hoyCode = '';
+  saveSettings(state.settings);
+  state.hoy = null;
+  $('hoyCode').value = '';
+  updateHoyStatus();
+  v3?.render();
 });
 
 $('marina').addEventListener('change', (e) => {
@@ -1146,6 +1195,7 @@ function start() {
   setInterval(() => safe(refreshRadar), RADAR_EVERY);
   setInterval(() => safe(refreshWarnings), WEATHER_EVERY);
   setInterval(() => safe(refreshStation), STATION_EVERY);
+  setInterval(() => safe(refreshHoy), HOY_EVERY);
   setInterval(() => { if (state.forecast) safe(renderWeather); safe(renderAgenda); }, 60000); // rain sentence and agenda move with time
   setInterval(checkVersion, 5 * 60000);
   setTimeout(checkVersion, 15000);
@@ -1165,7 +1215,7 @@ function start() {
     state.radar.summary = radarSummary(state.radar.frames, state.settings.place);
   });
   for (const step of [() => renderSky(true), renderWeather, renderAgenda, applyAmbient, renderNight, renderWarnings,
-    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshStation, refreshRadar, setupPhotos, keepAwake,
+    refreshWeather, refreshExtras, refreshAgenda, refreshWarnings, refreshStation, refreshHoy, refreshRadar, setupPhotos, keepAwake,
     () => v2?.start()]) safe(step);
   window.wallStarted = true;
   markReadyWhenShown();

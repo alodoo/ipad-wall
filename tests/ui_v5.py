@@ -10,7 +10,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 import ui
-from board_mock import Script, at, ev, open_wall, sky, warning, week, BLUE
+from board_mock import LIFT, Script, at, ev, open_wall, plan, sky, warning, week, BLUE
 from ui import OUT, TZ, serve
 
 # every card inside the stage, none over another, nothing cut inside
@@ -33,7 +33,7 @@ LOOK = """() => {
     }
   }
   return { cards: bs.map((b) => b.id).sort(), top: Object.fromEntries(bs.map((b) => [b.id, b.y])), bad: [...new Set(bad)], clock: t('.w-clock'), date: t('.w-date'), temp: t('.w-temp'), dark: st.classList.contains('dark'),
-    hero: t('[data-card="hero"]'), slot: t('[data-card="slot"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
+    hero: t('[data-card="hero"]'), slot: t('[data-card="slot"]'), strip: t('[data-card="strip"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
     sea: t('.seabox'), wx: t('[data-card="wx"]'), price: !!q('.pbars'), lights: [...document.querySelectorAll('[data-light]')].map((e) => e.innerText.trim() + (e.classList.contains('on') ? '*' : '')), mic: !q('#v5Mic').hidden };
 }"""
 WET = sky(at(22, 10, 20), codes=[3] * 6 + [61] * 6 + [3] * 4 + [0] * 8, wet=range(6, 12))
@@ -106,6 +106,35 @@ def main():
 
         up = wall(at(21, 17, 35), shot='upright', viewport=(810, 1080))
         check('iPad upright: everything there', not up['bad'] and {'agenda', 'day', 'hero', 'lights', 'lists', 'wx'} <= set(up['cards']), up)
+
+        # what to do today: big on a free day, one line under the hours on a busy one, and gone when it is all done
+        few = lambda: [ev('Pádel', at(29, 18), at(29, 19, 30), BLUE)]
+        for page, size in (('ipad', None), ('ipad', (810, 1080)), ('tv', None)):
+            name = f'{page} upright' if size else page
+            free = wall(at(28, 8, 5), page, f'hoy{"-upright" if size else ""}', viewport=size, script=dict(events=few()), hoy=plan(at(28, 8, 5)))
+            check(f'{name}: today\'s workout and three tasks on top', not free['bad'] and free['slot'].startswith('Fuerza A 7 ejercicios Llamar al taller') and 'Coche Hoy' in free['slot'] and 'Probar la versión' in free['slot'], free)
+            busy = wall(at(21, 12, 10), page, f'hoy-busy{"-upright" if size else ""}', viewport=size, hoy=plan(at(21, 12, 10)))
+            check(f'{name}: on a day with hours, in one line under them', not busy['bad'] and busy['slot'] is None and busy['strip'].startswith('Fuerza A') and busy['strip'].endswith('Hoy y 2 más') and busy['top']['strip'] > busy['top']['day'] and 'lists' in busy['cards'], busy)
+            done = wall(at(28, 20, 5), page, script=dict(events=few()), viewport=size, hoy=plan(at(28, 20, 5), {**LIFT, 'done': True}, 0))
+            check(f'{name}: all done, it goes away', 'strip' not in done['cards'] and 'Fuerza' not in (done['slot'] or ''), done)
+
+        # pairing it, in Ajustes
+        ctx, pg, s, _ = wall(at(28, 8, 5), close=False, script=dict(events=few()), hoy=None)
+        sent = []
+        pg.on('request', lambda r: 'supabase' in r.url and sent.append((r.url.split('/')[-1], json.loads(r.post_data))))
+        pg.click('#v5Gear')
+        pg.fill('#hoyCode', 'abcd-efgh jk'); pg.click('#hoySave'); pg.wait_for_timeout(300)
+        check('a code that is not good says so and is not kept', 'no vale' in pg.inner_text('#hoyStatus') and 'ABCDEFGHJK' not in pg.evaluate("localStorage.getItem('ipad-wall:settings')"), pg.inner_text('#hoyStatus'))
+        pg.unroute('https://fddploeseaizodobaksy.supabase.co/**')
+        pg.route('https://fddploeseaizodobaksy.supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, body=json.dumps(True if 'wall_link' in r.request.url else plan(at(28, 8, 5)))))
+        pg.click('#hoySave'); pg.wait_for_timeout(500)
+        look = pg.evaluate(LOOK)
+        check('a good one is kept and the card is there', pg.inner_text('#hoyStatus') == 'Conectado. Hoy: Fuerza A y 3 tareas.' and (look['slot'] or '').startswith('Fuerza A') and '"hoyCode":"ABCDEFGHJK"' in pg.evaluate("localStorage.getItem('ipad-wall:settings')"), [pg.inner_text('#hoyStatus'), look['slot']])
+        link = [b for n, b in sent if n == 'wall_link']
+        check('and it lets the TV in, without sending the calendar\'s address', len(link) == 1 and len(link[0]['other']) == 64 and not any('script.google' in json.dumps(b) for _, b in sent), sent)
+        pg.click('#hoyRemove'); pg.wait_for_timeout(300)
+        check('taking it away, from the TV too', sent[-1] == ('wall_link', {'k': 'ABCDEFGHJK', 'other': None}) and pg.inner_text('#hoyStatus') == 'Sin conectar.' and not (pg.evaluate(LOOK)['slot'] or '').startswith('Fuerza'), pg.inner_text('#hoyStatus'))
+        ctx.close()
 
         # no calendar, nothing at all, a reminder that is due
         none = wall(at(21, 16, 20), shot='nocalendar', init="localStorage.setItem('ipad-wall:settings', JSON.stringify({ night: { on: false } }));")
