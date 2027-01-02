@@ -15,7 +15,7 @@ test('a code reads the same however it is typed', () => {
 
 test('an answer from a wall that is not paired, or a broken one, is nothing', () => {
   for (const x of [null, undefined, 'x', {}, { day: 'hoy' }]) assert.equal(parseHoy(x), null);
-  assert.deepEqual(parseHoy({ day: '2027-01-11', workout: null, tasks: 'x', tasksAt: null }), { day: '2027-01-11', work: null, panel: null, tasks: [], tasksAt: null });
+  assert.deepEqual(parseHoy({ day: '2027-01-11', workout: null, tasks: 'x', tasksAt: null }), { day: '2027-01-11', work: null, tasks: [], tasksAt: null });
   assert.equal(answer(lift, [{ title: 'a', color: 'red;}' }]).tasks[0].color, null);
 });
 
@@ -33,6 +33,11 @@ test('three tasks at most, and "Hoy" only on what is due', () => {
   assert.deepEqual(p.tasks.map((x) => [x.title, x.icon, x.due]), [['Escribir a Ana', 'mail', true], ['Pintar', 'pencil', false], ['Medir', 'pencil', false]]);
 });
 
+test('a task without an icon gets it from what it says', () => {
+  const icon = (title) => planFor(answer(null, [{ title }]), t).tasks[0].icon;
+  assert.deepEqual(['Llamar al taller', 'Escribir a Ana', 'Preparar la charla', 'Pintar'].map(icon), ['phone', 'mail', 'book', 'pencil']);
+});
+
 test('yesterday\'s workout and old tasks are not shown', () => {
   const next = new Date(2027, 0, 12, 0, 3), p = planFor(answer(lift, TASKS), next);
   assert.equal(p.work, null);
@@ -41,12 +46,11 @@ test('yesterday\'s workout and old tasks are not shown', () => {
   assert.equal(planFor(null, t), null);
 });
 
-test('a tap goes to the panel, at the task\'s project; an address or a project that is not one is left out', () => {
-  const at = (panel, room) => { const p = planFor(answer(lift, [{ title: 'a', room }], { panel }), t); return [panelUrl(p.panel, p.tasks[0].room), panelUrl(p.panel, p.work.room), panelUrl(p.panel)]; };
-  const P = 'https://claude.ai/artifact/abc';
-  assert.deepEqual(at(P, 'barco'), [`${P}#barco`, `${P}#fitness`, P]);
-  assert.deepEqual(at(P, '"><b>'), [P, `${P}#fitness`, P]);
-  for (const bad of [undefined, 'javascript:alert(1)', 'https://example.com/artifact/a', `${P}"x`]) assert.deepEqual(at(bad, 'barco'), [null, null, null]);
+test('a tap goes to the panel, at the task\'s project; a project that is not one is left out', () => {
+  const at = (room) => { const p = planFor(answer(lift, [{ title: 'a', room }]), t); return [panelUrl(p.tasks[0].room), panelUrl(p.work.room), panelUrl()]; };
+  const P = 'proyectos/?desde=pared';
+  assert.deepEqual(at('barco'), [`${P}#barco`, `${P}#fitness`, P]);
+  assert.deepEqual(at('"><b>'), [P, `${P}#fitness`, P]);
 });
 
 test('nothing left to do: it goes away', () => {

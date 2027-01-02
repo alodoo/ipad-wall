@@ -5899,7 +5899,6 @@ void main() {
   var HOY_EVERY = 5 * 6e4;
   var TASKS_LAST = 36 * 36e5;
   var MOST = 3;
-  var PANEL = /^https:\/\/claude\.ai\/artifact\/[\w-]+$/;
   var ROOM = /^[\w-]{1,60}$/;
   var WORK_ROOM = "fitness";
   var pad6 = (n) => String(n).padStart(2, "0");
@@ -5908,25 +5907,38 @@ void main() {
   var num3 = (v) => Number(v) > 0 ? Number(v) : null;
   var cleanCode = (s) => String(s != null ? s : "").toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
   function parseHoy(j) {
-    var _a2, _b2, _c;
+    var _a2, _b2;
     if (!j || typeof j !== "object" || !/^\d{4}-\d\d-\d\d$/.test(j.day)) return null;
     const w = j.workout, at = new Date((_a2 = j.tasksAt) != null ? _a2 : NaN);
     return {
       day: j.day,
       work: w && w.type ? { label: text(w.label, 60), type: String(w.type), exercises: (_b2 = num3(w.exercises)) != null ? _b2 : 0, km: num3(w.km), min: num3(w.min), done: w.done === true } : null,
-      panel: PANEL.test((_c = j.panel) != null ? _c : "") ? j.panel : null,
       tasks: (Array.isArray(j.tasks) ? j.tasks : []).filter((x) => text(x == null ? void 0 : x.title, 1)).map((x) => {
-        var _a3, _b3, _c2;
-        return { title: text(x.title, 90), project: text(x.project, 30), room: ROOM.test((_a3 = x.room) != null ? _a3 : "") ? x.room : null, icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test((_b3 = x.color) != null ? _b3 : "") ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test((_c2 = x.date) != null ? _c2 : "") ? x.date : null };
+        var _a3, _b3, _c;
+        return { title: text(x.title, 90), project: text(x.project, 30), room: ROOM.test((_a3 = x.room) != null ? _a3 : "") ? x.room : null, icon: text(x.icon, 20), color: /^#[0-9a-f]{6}$/i.test((_b3 = x.color) != null ? _b3 : "") ? x.color : null, date: /^\d{4}-\d\d-\d\d$/.test((_c = x.date) != null ? _c : "") ? x.date : null };
       }),
       tasksAt: Number.isNaN(at.getTime()) ? null : at.toISOString()
     };
   }
   var ICONS3 = { email: "mail", movil: "mobile", hablar: "users", presentar: "briefcase", firmar: "pencil", casa: "home", comprar: "shopping-cart", llamar: "phone", estudiar: "book", viaje: "plane", reunion: "calendar-event" };
+  var WORDS2 = [
+    [/email|correo|escribir|mandar|responder|contestar|confirma/i, "email"],
+    [/llamar/i, "llamar"],
+    [/hablar|preguntar|reuni/i, "hablar"],
+    [/compra/i, "comprar"],
+    [/present/i, "presentar"],
+    [/estudiar|preparar|repasar/i, "estudiar"],
+    [/probar|comprobar|m[oó]vil/i, "movil"],
+    [/casa|tele|llegada/i, "casa"]
+  ];
+  var iconOf = (title) => {
+    var _a2;
+    return (_a2 = WORDS2.find(([r2]) => r2.test(title))) == null ? void 0 : _a2[1];
+  };
   var COLORS2 = ["#7fb4ff", "#f2a2cf", "#ffb98a"];
-  var panelUrl = (panel, room) => panel ? panel + (room ? `#${room}` : "") : null;
+  var panelUrl = (room) => `proyectos/?desde=pared${room ? `#${room}` : ""}`;
   function planFor(d2, t) {
-    var _a2, _b2;
+    var _a2;
     if (!d2) return null;
     const today = ymd5(t), w = d2.day === today ? d2.work : null;
     let work = null;
@@ -5945,10 +5957,10 @@ void main() {
     }
     const fresh = d2.tasksAt && t - new Date(d2.tasksAt) < TASKS_LAST;
     const tasks = (fresh ? d2.tasks : []).slice(0, MOST).map((x, i) => {
-      var _a3, _b3;
-      return { title: x.title, project: x.project, room: x.room, icon: (_a3 = ICONS3[x.icon]) != null ? _a3 : "pencil", color: (_b3 = x.color) != null ? _b3 : COLORS2[i], due: !!x.date && x.date <= today };
+      var _a3, _b2, _c;
+      return { title: x.title, project: x.project, room: x.room, icon: (_b2 = (_a3 = ICONS3[x.icon]) != null ? _a3 : ICONS3[iconOf(x.title)]) != null ? _b2 : "pencil", color: (_c = x.color) != null ? _c : COLORS2[i], due: !!x.date && x.date <= today };
     });
-    return tasks.length || work && !work.rest && !work.done ? { work, tasks, panel: (_b2 = d2.panel) != null ? _b2 : null } : null;
+    return tasks.length || work && !work.rest && !work.done ? { work, tasks } : null;
   }
   var hex2 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   async function ask(name, body) {
@@ -6113,7 +6125,7 @@ void main() {
     <p class="more2">${x.tag ? `<b>${x.tag}</b>` : ""}${x.sub.map((s) => `<span>${esc3(s)}</span>`).join("")}</p></div></div>`;
   }
   var disc = (icon2, color, d2) => `<span class="disc" style="width:${d2}px;height:${d2}px;border-color:${color};color:${color}">${ti2(icon2)}</span>`;
-  var go = (p, tv, room) => p.panel && !tv ? ` data-open="panel"${room ? ` data-room="${room}"` : ""}` : "";
+  var go = (tv, room) => !tv ? ` data-open="panel"${room ? ` data-room="${room}"` : ""}` : "";
   var fitted = (text2, room, most, least) => {
     let s = most;
     while (s > least && widthOf(text2, `700 ${s}px`) > room * 0.97) s -= 2;
@@ -6121,13 +6133,13 @@ void main() {
   };
   function plan(m, g, w, h) {
     const { work, tasks } = m.slot, tv = g.name === "tv", wide = !tasks.length;
-    if (wide) return slot({ ...m, calendar: "off", slot: { ...work, sub: work.sub ? [work.sub] : [], open: go(m.slot, tv, work.room) } }, g, w, h);
+    if (wide) return slot({ ...m, calendar: "off", slot: { ...work, sub: work.sub ? [work.sub] : [], open: go(tv, work.room) } }, g, w, h);
     const lw = work ? Math.round(w * 0.36) : 0, tall = h >= 290, padX = tv ? 40 : 30, big = tv ? 50 : 42;
     const d2 = tall ? Math.round(Math.min(h - (tv ? 178 : 156), tv ? 190 : 170)) : tv ? 104 : 88, room = tall ? lw - 40 : lw - padX - d2 - 38;
-    const side = work ? `<div class="work${tall ? "" : " flat"}"${go(m.slot, tv, work.room)} style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d2)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc3(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ""}>${work.sub}</span>` : ""}</div></div>` : "";
+    const side = work ? `<div class="work${tall ? "" : " flat"}"${go(tv, work.room)} style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d2)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc3(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ""}>${work.sub}</span>` : ""}</div></div>` : "";
     const row = tv ? 88 : 76, n = Math.max(1, Math.min(tasks.length, Math.floor((h - 32) / row)));
     const each = Math.round(Math.min((h - 32) / n, row * 1.35)), two = each >= (tv ? 116 : 100);
-    return `<div class="plan">${side}<ul class="todo${work ? " by" : ""}${two ? " two" : ""}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li${go(m.slot, tv, x.room)} style="height:${each}px">${disc(x.icon, mix2(x.color, WHITE2, 0.4), tv ? 64 : 56)}<div><b>${esc3(x.title)}</b>${x.project ? `<span>${esc3(x.project)}</span>` : ""}</div>${x.due ? "<em>Hoy</em>" : ""}</li>`).join("")}</ul></div>`;
+    return `<div class="plan">${side}<ul class="todo${work ? " by" : ""}${two ? " two" : ""}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li${go(tv, x.room)} style="height:${each}px">${disc(x.icon, mix2(x.color, WHITE2, 0.4), tv ? 64 : 56)}<div><b>${esc3(x.title)}</b>${x.project ? `<span>${esc3(x.project)}</span>` : ""}</div>${x.due ? "<em>Hoy</em>" : ""}</li>`).join("")}</ul></div>`;
   }
   function strip2(m, g, w) {
     const { work, tasks } = m.strip, x = tasks[0], d2 = 50, tv = g.name === "tv", pad8 = tv ? 52 : 40;
@@ -6136,7 +6148,7 @@ void main() {
     const over = () => (work ? pad8 + d2 + 14 + big(work.title) + small(sub2) : 0) + pad8 + d2 + 14 + big(x.title) + small(project2) + (x.due ? 90 : 0) + (tasks.length > 1 ? small("y 2 m\xE1s") + 18 : 0) > w;
     if (x && over()) project2 = null;
     if (x && work && !work.done && over()) sub2 = null;
-    return `<div class="strip1">${work ? `<div class="w${x ? "" : " alone"}"${go(m.strip, tv, work.room)}>${disc(work.icon, work.color, d2)}<b>${esc3(work.title)}</b>${sub2 ? `<span${work.done ? ' class="ok"' : ""}>${sub2}</span>` : ""}</div>` : ""}${x ? `<div class="t${work ? " by" : ""}"${go(m.strip, tv, x.room)}>${disc(x.icon, mix2(x.color, WHITE2, 0.4), d2)}<b>${esc3(x.title)}</b>${project2 ? `<span>${esc3(project2)}</span>` : ""}${x.due ? "<em>Hoy</em>" : ""}${tasks.length > 1 ? `<span class="n"${go(m.strip, tv)}>y ${tasks.length - 1} m\xE1s</span>` : ""}</div>` : ""}</div>`;
+    return `<div class="strip1">${work ? `<div class="w${x ? "" : " alone"}"${go(tv, work.room)}>${disc(work.icon, work.color, d2)}<b>${esc3(work.title)}</b>${sub2 ? `<span${work.done ? ' class="ok"' : ""}>${sub2}</span>` : ""}</div>` : ""}${x ? `<div class="t${work ? " by" : ""}"${go(tv, x.room)}>${disc(x.icon, mix2(x.color, WHITE2, 0.4), d2)}<b>${esc3(x.title)}</b>${project2 ? `<span>${esc3(project2)}</span>` : ""}${x.due ? "<em>Hoy</em>" : ""}${tasks.length > 1 ? `<span class="n"${go(tv)}>y ${tasks.length - 1} m\xE1s</span>` : ""}</div>` : ""}</div>`;
   }
   var LINK = /^(con|de|del|en|y|a|al|la|el|los|las|para|por)$/i;
   function shorter(title) {
@@ -7105,13 +7117,19 @@ void main() {
       stage.render(m, { w, h, mapSrc: (_j = trip == null ? void 0 : trip.map) != null ? _j : null, xmas: !!xmas(t) });
       placeButtons();
     }
+    const HOUSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11 12 3l10 8M4.500 9.500V21h15V9.500"/>${[["8.2", "10.2", "#ffd36a"], ["12.8", "10.2", "#ff8f6b"], ["8.2", "14.8", "#6fa0ff"], ["12.8", "14.8", "#7fd6e8"]].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="3" height="3" rx=".6" fill="${c}" stroke="none"/>`).join("")}</svg>`;
     function placeButtons() {
-      const mic = $2("v5Mic"), gear = $2("v5Gear"), g = stage.g;
+      const mic = $2("v5Mic"), gear = $2("v5Gear"), house2 = $2("v5Panel"), g = stage.g;
       const left = Math.round((g.PAD + g.LEFT) * g.k - 48), top = Math.round((g.PAD + g.TOP - 20) * g.k - 28);
       gear.hidden = !!TV;
       if (!TV && !gear.firstElementChild) gear.innerHTML = ti("settings");
       gear.style.left = `${left + 10}px`;
       gear.style.top = `${Math.round(g.PAD * g.k) + 4}px`;
+      house2.hidden = !!TV;
+      if (!TV && !house2.firstElementChild) house2.innerHTML = HOUSE;
+      const from = Math.round(g.PAD * g.k) + 42;
+      house2.style.left = `${left + 10}px`;
+      house2.style.top = `${Math.round((from + top - 38) / 2)}px`;
       mic.hidden = !!TV || !scriptUrl();
       if (mic.hidden) return;
       if (!mic.firstElementChild) mic.innerHTML = ti("microphone");
@@ -7813,8 +7831,12 @@ void main() {
       }
       if (e.target.closest("li[data-id]")) onListTap(e);
     }
+    const openPanel = (room2) => {
+      var _a3;
+      return (_a3 = window.wallOpen) == null ? void 0 : _a3.call(window, new URL(panelUrl(room2), location.href).href);
+    };
     function tapTarget(e) {
-      var _a3, _b2, _c, _d;
+      var _a3, _b2;
       const el = e.target.closest("#v5Stage [data-open]");
       if (!el) return null;
       const kind = el.dataset.open, from = (_a3 = el.closest(".w-card")) != null ? _a3 : el;
@@ -7823,7 +7845,7 @@ void main() {
         return list.length ? ["event", from, { events: list }] : null;
       }
       if (kind === "panel") {
-        (_d = window.wallOpenPage) == null ? void 0 : _d.call(window, panelUrl((_c = state2.hoy) == null ? void 0 : _c.panel, el.dataset.room));
+        openPanel(el.dataset.room);
         return null;
       }
       if (kind === "agenda" && !scriptUrl()) return null;
@@ -7886,6 +7908,11 @@ void main() {
       if (e.target.closest("#v5Gear")) {
         closeDetail();
         (_a3 = ctx2.openSettings) == null ? void 0 : _a3.call(ctx2);
+        return;
+      }
+      if (e.target.closest("#v5Panel")) {
+        closeDetail();
+        openPanel();
         return;
       }
       if (e.target.closest(".v5-xmas")) {

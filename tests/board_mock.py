@@ -177,12 +177,12 @@ TASKS = [{'title': 'Llamar al taller para pedir la cita', 'project': 'Coche', 'r
          {'title': 'Probar la versión nueva en el móvil y apuntar lo que falle', 'project': 'App', 'icon': 'movil'}]
 
 
-PANEL = 'https://claude.ai/artifact/prueba'
+PANEL = '/proyectos/?desde=pared'
 
 
 def plan(when, workout=LIFT, tasks=3):
     """The answer of the Fitness app's database: today's workout and the tasks written this morning."""
-    return {'day': f'{when:%Y-%m-%d}', 'workout': workout, 'tasks': TASKS[:tasks], 'panel': PANEL, 'tasksAt': when.replace(hour=5, minute=40).isoformat()}
+    return {'day': f'{when:%Y-%m-%d}', 'workout': workout, 'tasks': TASKS[:tasks], 'tasksAt': when.replace(hour=5, minute=40).isoformat()}
 
 
 def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None, app=None, hoy=None):

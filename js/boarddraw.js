@@ -112,18 +112,18 @@ export function slot(m, g, w, h) {
 
 const disc = (icon, color, d) => `<span class="disc" style="width:${d}px;height:${d}px;border-color:${color};color:${color}">${ti(icon)}</span>`;
 /** A tap opens the projects' panel at that project (or the whole of it). Not on the TV: it has no way to sign in there. */
-const go = (p, tv, room) => (p.panel && !tv ? ` data-open="panel"${room ? ` data-room="${room}"` : ''}` : '');
+const go = (tv, room) => (!tv ? ` data-open="panel"${room ? ` data-room="${room}"` : ''}` : '');
 /** The biggest letter, from `most` down to `least`, at which the text fits. */
 const fitted = (text, room, most, least) => { let s = most; while (s > least && widthOf(text, `700 ${s}px`) > room * 0.97) s -= 2; return s; };
 export function plan(m, g, w, h) {
   const { work, tasks } = m.slot, tv = g.name === 'tv', wide = !tasks.length;
-  if (wide) return slot({ ...m, calendar: 'off', slot: { ...work, sub: work.sub ? [work.sub] : [], open: go(m.slot, tv, work.room) } }, g, w, h);
+  if (wide) return slot({ ...m, calendar: 'off', slot: { ...work, sub: work.sub ? [work.sub] : [], open: go(tv, work.room) } }, g, w, h);
   const lw = work ? Math.round(w * 0.36) : 0, tall = h >= 290, padX = tv ? 40 : 30, big = tv ? 50 : 42;
   const d = tall ? Math.round(Math.min(h - (tv ? 178 : 156), tv ? 190 : 170)) : tv ? 104 : 88, room = tall ? lw - 40 : lw - padX - d - 38;
-  const side = work ? `<div class="work${tall ? '' : ' flat'}"${go(m.slot, tv, work.room)} style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ''}>${work.sub}</span>` : ''}</div></div>` : '';
+  const side = work ? `<div class="work${tall ? '' : ' flat'}"${go(tv, work.room)} style="width:${lw}px;padding:0 ${tall ? 20 : 0}px 0 ${tall ? 20 : padX}px">${disc(work.icon, work.color, d)}<div><b style="font-size:${fitted(work.title, room, big, 28)}px">${esc(work.title)}</b>${work.sub ? `<span${work.done ? ' class="ok"' : ''}>${work.sub}</span>` : ''}</div></div>` : '';
   const row = tv ? 88 : 76, n = Math.max(1, Math.min(tasks.length, Math.floor((h - 32) / row)));
   const each = Math.round(Math.min((h - 32) / n, row * 1.35)), two = each >= (tv ? 116 : 100); // a long one takes two lines if there is room
-  return `<div class="plan">${side}<ul class="todo${work ? ' by' : ''}${two ? ' two' : ''}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li${go(m.slot, tv, x.room)} style="height:${each}px">${disc(x.icon, mix(x.color, WHITE, 0.4), tv ? 64 : 56)}<div><b>${esc(x.title)}</b>${x.project ? `<span>${esc(x.project)}</span>` : ''}</div>${x.due ? '<em>Hoy</em>' : ''}</li>`).join('')}</ul></div>`;
+  return `<div class="plan">${side}<ul class="todo${work ? ' by' : ''}${two ? ' two' : ''}" style="padding:0 ${padX}px">${tasks.slice(0, n).map((x) => `<li${go(tv, x.room)} style="height:${each}px">${disc(x.icon, mix(x.color, WHITE, 0.4), tv ? 64 : 56)}<div><b>${esc(x.title)}</b>${x.project ? `<span>${esc(x.project)}</span>` : ''}</div>${x.due ? '<em>Hoy</em>' : ''}</li>`).join('')}</ul></div>`;
 }
 /** The same in one line, for a day that already has hours to tell. */
 export function strip(m, g, w) {
@@ -134,7 +134,7 @@ export function strip(m, g, w) {
   const over = () => (work ? pad + d + 14 + big(work.title) + small(sub) : 0) + pad + d + 14 + big(x.title) + small(project) + (x.due ? 90 : 0) + (tasks.length > 1 ? small('y 2 más') + 18 : 0) > w;
   if (x && over()) project = null;
   if (x && work && !work.done && over()) sub = null;
-  return `<div class="strip1">${work ? `<div class="w${x ? '' : ' alone'}"${go(m.strip, tv, work.room)}>${disc(work.icon, work.color, d)}<b>${esc(work.title)}</b>${sub ? `<span${work.done ? ' class="ok"' : ''}>${sub}</span>` : ''}</div>` : ''}${x ? `<div class="t${work ? ' by' : ''}"${go(m.strip, tv, x.room)}>${disc(x.icon, mix(x.color, WHITE, 0.4), d)}<b>${esc(x.title)}</b>${project ? `<span>${esc(project)}</span>` : ''}${x.due ? '<em>Hoy</em>' : ''}${tasks.length > 1 ? `<span class="n"${go(m.strip, tv)}>y ${tasks.length - 1} más</span>` : ''}</div>` : ''}</div>`;
+  return `<div class="strip1">${work ? `<div class="w${x ? '' : ' alone'}"${go(tv, work.room)}>${disc(work.icon, work.color, d)}<b>${esc(work.title)}</b>${sub ? `<span${work.done ? ' class="ok"' : ''}>${sub}</span>` : ''}</div>` : ''}${x ? `<div class="t${work ? ' by' : ''}"${go(tv, x.room)}>${disc(x.icon, mix(x.color, WHITE, 0.4), d)}<b>${esc(x.title)}</b>${project ? `<span>${esc(project)}</span>` : ''}${x.due ? '<em>Hoy</em>' : ''}${tasks.length > 1 ? `<span class="n"${go(tv)}>y ${tasks.length - 1} más</span>` : ''}</div>` : ''}</div>`;
 }
 
 /* ---------- the day, and next to it the price ---------- */

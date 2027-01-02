@@ -122,7 +122,8 @@ def main():
         for when, script, taps in ((at(28, 8, 5), dict(events=few()), {'.todo li:nth-child(2)': '#viaje', '.todo li:nth-child(3)': '', '.plan .work': '#fitness'}),
                                    (at(21, 12, 10), None, {'.strip1 .t b': '#coche', '.strip1 .n': '', '.strip1 .w': '#fitness'})):
             ctx, pg, *_ = wall(when, close=False, script=script, hoy=plan(when))
-            pg.evaluate('window.__page = []; window.wallOpenPage = (u) => window.__page.push(u); null')
+            pg.evaluate('window.__page = []; window.wallOpen = (u) => { const a = new URL(u); window.__page.push(a.pathname + a.search + a.hash); }; null')
+            taps = {**taps, '#v5Panel': ''}  # and the little house, always there
             for sel in taps: pg.click(sel); pg.wait_for_timeout(100)
             got = pg.evaluate('window.__page')
             check(f'a tap opens the panel at that project ({len(taps)} places, {when:%d})', got == [PANEL + h for h in taps.values()] and pg.evaluate("document.getElementById('v5Detail').hidden"), got)
@@ -217,15 +218,16 @@ def main():
         GEAR = """() => { const q = (s) => document.querySelector(s), b = (e) => e.getBoundingClientRect(), g = b(q('#v5Gear')), t = document.createRange(); t.selectNodeContents(q('.w-time'));
           const off = (r) => g.right <= r.left || g.left >= r.right || g.bottom <= r.top || g.top >= r.bottom;
           const hit = (x, y) => document.elementFromPoint(x, y)?.closest('#v5Gear'); // 44 px or more for the finger
-          return { shown: !!hit(g.left - 4, g.top - 4) && !!hit(g.right + 4, g.bottom + 4), gap: Math.round(g.left - b(t).right), bad: [['time', b(t)], ['mic', b(q('#v5Mic'))], ...[...document.querySelectorAll('.stage > .w-card')].map((e) => [e.dataset.card, b(e)])].filter(([, r]) => r.width && !off(r)).map(([n]) => n), old: !q('#openSettings').hidden }; }"""
+          const p = b(q('#v5Panel')), m = b(q('#v5Mic')); // the house of the projects, between the gear and the microphone
+          return { house: p.top - g.bottom >= 8 && m.top - p.bottom >= 8 && ['#v5Panel', '#v5Panel', '#v5Panel'].every((s, i) => document.elementFromPoint(p.left + 19, p.top + [-2, 19, 39][i])?.closest(s)) && b(t).right <= p.left, shown: !!hit(g.left - 4, g.top - 4) && !!hit(g.right + 4, g.bottom + 4), gap: Math.round(g.left - b(t).right), bad: [['time', b(t)], ['mic', b(q('#v5Mic'))], ['panel', b(q('#v5Panel'))], ...[...document.querySelectorAll('.stage > .w-card')].map((e) => [e.dataset.card, b(e)])].filter(([, r]) => r.width && !off(r)).map(([n]) => n), old: !q('#openSettings').hidden }; }"""
         for name, size in {'on its side': (1080, 810), 'upright': (810, 1080), 'small': (1024, 768), 'Pro': (1366, 1024)}.items():
             for when in (at(21, 20, 0), at(21, 17, 35)):
                 ctx, pg, _, _ = wall(when, close=False, viewport=size)
                 g = pg.evaluate(GEAR)
-                check(f'iPad {name}, {when:%H:%M}: the gear is there and covers nothing', g['shown'] and not g['bad'] and not g['old'], g)
+                check(f'iPad {name}, {when:%H:%M}: the gear and the house are there and cover nothing', g['shown'] and g['house'] and not g['bad'] and not g['old'], g)
                 ctx.close()
         ctx, pg, _, _ = wall(at(21, 16, 20), 'tv', close=False)
-        check('the TV has no gear', not pg.is_visible('#v5Gear'))
+        check('the TV has no gear and no house', not pg.is_visible('#v5Gear') and not pg.is_visible('#v5Panel'))
         ctx.close()
 
         # his house: two lights in the bedroom, four elsewhere, the TV and two plugs
