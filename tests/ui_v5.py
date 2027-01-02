@@ -10,7 +10,7 @@ import json
 from playwright.sync_api import sync_playwright
 
 import ui
-from board_mock import Script, at, ev, open_wall, sky, warning, week, BLUE
+from board_mock import LIFT, PANEL, Script, at, ev, open_wall, plan, sky, warning, week, BLUE
 from ui import OUT, TZ, serve
 
 # every card inside the stage, none over another, nothing cut inside
@@ -33,7 +33,7 @@ LOOK = """() => {
     }
   }
   return { cards: bs.map((b) => b.id).sort(), top: Object.fromEntries(bs.map((b) => [b.id, b.y])), bad: [...new Set(bad)], clock: t('.w-clock'), date: t('.w-date'), temp: t('.w-temp'), dark: st.classList.contains('dark'),
-    hero: t('[data-card="hero"]'), slot: t('[data-card="slot"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
+    hero: t('[data-card="hero"]'), slot: t('[data-card="slot"]'), strip: t('[data-card="strip"]'), map: !!q('[data-card="hero"] .map img'), day: t('[data-card="day"]'), agenda: t('[data-card="agenda"]'), lists: [...document.querySelectorAll('.w-lists li')].map((e) => e.innerText.trim()),
     sea: t('.seabox'), wx: t('[data-card="wx"]'), price: !!q('.pbars'), lights: [...document.querySelectorAll('[data-light]')].map((e) => e.innerText.trim() + (e.classList.contains('on') ? '*' : '')), mic: !q('#v5Mic').hidden };
 }"""
 WET = sky(at(22, 10, 20), codes=[3] * 6 + [61] * 6 + [3] * 4 + [0] * 8, wet=range(6, 12))
@@ -107,6 +107,49 @@ def main():
         up = wall(at(21, 17, 35), shot='upright', viewport=(810, 1080))
         check('iPad upright: everything there', not up['bad'] and {'agenda', 'day', 'hero', 'lights', 'lists', 'wx'} <= set(up['cards']), up)
 
+        # what to do today: big on a free day, one line under the hours on a busy one, and gone when it is all done
+        few = lambda: [ev('Pádel', at(29, 18), at(29, 19, 30), BLUE)]
+        for page, size in (('ipad', None), ('ipad', (810, 1080)), ('tv', None)):
+            name = f'{page} upright' if size else page
+            free = wall(at(28, 8, 5), page, f'hoy{"-upright" if size else ""}', viewport=size, script=dict(events=few()), hoy=plan(at(28, 8, 5)))
+            check(f'{name}: today\'s workout and three tasks on top', not free['bad'] and free['slot'].startswith('Fuerza A 7 ejercicios Llamar al taller') and 'Coche Hoy' in free['slot'] and 'Probar la versión' in free['slot'], free)
+            busy = wall(at(21, 12, 10), page, f'hoy-busy{"-upright" if size else ""}', viewport=size, hoy=plan(at(21, 12, 10)))
+            check(f'{name}: on a day with hours, in one line under them', not busy['bad'] and busy['slot'] is None and busy['strip'].startswith('Fuerza A') and busy['strip'].endswith('Hoy y 2 más') and busy['top']['strip'] > busy['top']['day'] and 'lists' in busy['cards'], busy)
+            done = wall(at(28, 20, 5), page, script=dict(events=few()), viewport=size, hoy=plan(at(28, 20, 5), {**LIFT, 'done': True}, 0))
+            check(f'{name}: all done, it goes away', 'strip' not in done['cards'] and 'Fuerza' not in (done['slot'] or ''), done)
+
+        # a tap on a task opens the panel at its project; on the TV nothing does
+        for when, script, taps in ((at(28, 8, 5), dict(events=few()), {'.todo li:nth-child(2)': '#viaje', '.todo li:nth-child(3)': '', '.plan .work': '#fitness'}),
+                                   (at(21, 12, 10), None, {'.strip1 .t b': '#coche', '.strip1 .n': '', '.strip1 .w': '#fitness'})):
+            ctx, pg, *_ = wall(when, close=False, script=script, hoy=plan(when))
+            pg.evaluate('window.__page = []; window.wallOpen = (u) => { const a = new URL(u); window.__page.push(a.pathname + a.search + a.hash); }; null')
+            taps = {**taps, '#v5Panel': ''}  # and the little house, always there
+            for sel in taps: pg.click(sel); pg.wait_for_timeout(100)
+            got = pg.evaluate('window.__page')
+            check(f'a tap opens the panel at that project ({len(taps)} places, {when:%d})', got == [PANEL + h for h in taps.values()] and pg.evaluate("document.getElementById('v5Detail').hidden"), got)
+            ctx.close()
+        ctx, pg, *_ = wall(at(28, 8, 5), 'tv', close=False, script=dict(events=few()), hoy=plan(at(28, 8, 5)))
+        check('TV: the tasks open nothing', pg.locator('.todo li').count() == 3 and pg.locator('[data-open=panel]').count() == 0)
+        ctx.close()
+
+        # pairing it, in Ajustes
+        ctx, pg, s, _ = wall(at(28, 8, 5), close=False, script=dict(events=few()), hoy=None)
+        sent = []
+        pg.on('request', lambda r: 'supabase' in r.url and sent.append((r.url.split('/')[-1], json.loads(r.post_data))))
+        pg.click('#v5Gear')
+        pg.fill('#hoyCode', 'abcd-efgh jk'); pg.click('#hoySave'); pg.wait_for_timeout(300)
+        check('a code that is not good says so and is not kept', 'no vale' in pg.inner_text('#hoyStatus') and 'ABCDEFGHJK' not in pg.evaluate("localStorage.getItem('ipad-wall:settings')"), pg.inner_text('#hoyStatus'))
+        pg.unroute('https://fddploeseaizodobaksy.supabase.co/**')
+        pg.route('https://fddploeseaizodobaksy.supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={'access-control-allow-origin': '*', 'access-control-allow-headers': '*'}, body=json.dumps(True if 'wall_link' in r.request.url else plan(at(28, 8, 5)))))
+        pg.click('#hoySave'); pg.wait_for_timeout(500)
+        look = pg.evaluate(LOOK)
+        check('a good one is kept and the card is there', pg.inner_text('#hoyStatus') == 'Conectado. Hoy: Fuerza A y 3 tareas.' and (look['slot'] or '').startswith('Fuerza A') and '"hoyCode":"ABCDEFGHJK"' in pg.evaluate("localStorage.getItem('ipad-wall:settings')"), [pg.inner_text('#hoyStatus'), look['slot']])
+        link = [b for n, b in sent if n == 'wall_link']
+        check('and it lets the TV in, without sending the calendar\'s address', len(link) == 1 and len(link[0]['other']) == 64 and not any('script.google' in json.dumps(b) for _, b in sent), sent)
+        pg.click('#hoyRemove'); pg.wait_for_timeout(300)
+        check('taking it away, from the TV too', sent[-1] == ('wall_link', {'k': 'ABCDEFGHJK', 'other': None}) and pg.inner_text('#hoyStatus') == 'Sin conectar.' and not (pg.evaluate(LOOK)['slot'] or '').startswith('Fuerza'), pg.inner_text('#hoyStatus'))
+        ctx.close()
+
         # no calendar, nothing at all, a reminder that is due
         none = wall(at(21, 16, 20), shot='nocalendar', init="localStorage.setItem('ipad-wall:settings', JSON.stringify({ night: { on: false } }));")
         check('no calendar connected: it says so, nothing breaks', not none['bad'] and 'day' not in none['cards'] and none['temp'] == '18°', none)
@@ -175,15 +218,16 @@ def main():
         GEAR = """() => { const q = (s) => document.querySelector(s), b = (e) => e.getBoundingClientRect(), g = b(q('#v5Gear')), t = document.createRange(); t.selectNodeContents(q('.w-time'));
           const off = (r) => g.right <= r.left || g.left >= r.right || g.bottom <= r.top || g.top >= r.bottom;
           const hit = (x, y) => document.elementFromPoint(x, y)?.closest('#v5Gear'); // 44 px or more for the finger
-          return { shown: !!hit(g.left - 4, g.top - 4) && !!hit(g.right + 4, g.bottom + 4), gap: Math.round(g.left - b(t).right), bad: [['time', b(t)], ['mic', b(q('#v5Mic'))], ...[...document.querySelectorAll('.stage > .w-card')].map((e) => [e.dataset.card, b(e)])].filter(([, r]) => r.width && !off(r)).map(([n]) => n), old: !q('#openSettings').hidden }; }"""
+          const p = b(q('#v5Panel')), m = b(q('#v5Mic')); // the house of the projects, between the gear and the microphone
+          return { house: p.top - g.bottom >= 8 && m.top - p.bottom >= 8 && ['#v5Panel', '#v5Panel', '#v5Panel'].every((s, i) => document.elementFromPoint(p.left + 19, p.top + [-2, 19, 39][i])?.closest(s)) && b(t).right <= p.left, shown: !!hit(g.left - 4, g.top - 4) && !!hit(g.right + 4, g.bottom + 4), gap: Math.round(g.left - b(t).right), bad: [['time', b(t)], ['mic', b(q('#v5Mic'))], ['panel', b(q('#v5Panel'))], ...[...document.querySelectorAll('.stage > .w-card')].map((e) => [e.dataset.card, b(e)])].filter(([, r]) => r.width && !off(r)).map(([n]) => n), old: !q('#openSettings').hidden }; }"""
         for name, size in {'on its side': (1080, 810), 'upright': (810, 1080), 'small': (1024, 768), 'Pro': (1366, 1024)}.items():
             for when in (at(21, 20, 0), at(21, 17, 35)):
                 ctx, pg, _, _ = wall(when, close=False, viewport=size)
                 g = pg.evaluate(GEAR)
-                check(f'iPad {name}, {when:%H:%M}: the gear is there and covers nothing', g['shown'] and not g['bad'] and not g['old'], g)
+                check(f'iPad {name}, {when:%H:%M}: the gear and the house are there and cover nothing', g['shown'] and g['house'] and not g['bad'] and not g['old'], g)
                 ctx.close()
         ctx, pg, _, _ = wall(at(21, 16, 20), 'tv', close=False)
-        check('the TV has no gear', not pg.is_visible('#v5Gear'))
+        check('the TV has no gear and no house', not pg.is_visible('#v5Gear') and not pg.is_visible('#v5Panel'))
         ctx.close()
 
         # his house: two lights in the bedroom, four elsewhere, the TV and two plugs

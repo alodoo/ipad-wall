@@ -96,6 +96,24 @@
 .tell .more2 { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; font-size: 38px; color: var(--soft); } .tell .more2 span, .tell .more2 b { margin: 6px 26px 0 0; } .tell .more2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tell .more2 b { flex: none; padding: 4px 20px; border-radius: 16px; background: #ffd98a; color: #3f2b00; font-weight: 700; }
 .pad .tell .more2 { font-size: 32px; }
 
+/* what to do today: the workout, and up to three tasks */
+.plan, .strip1 { display: flex; align-items: center; height: 100%; }
+.plan .disc, .strip1 .disc { flex: none; display: flex; align-items: center; justify-content: center; border: 3px solid; border-radius: 50%; } .plan .disc svg, .strip1 .disc svg { width: 56%; height: 56%; }
+.plan .work { flex: none; text-align: center; } .plan .work .disc { margin: 0 auto 14px; border-width: 5px; } .plan .work b { display: block; font-weight: 700; line-height: 1.12; } .plan .work span { font-size: 32px; } .plan .work div > span { color: var(--soft); }
+.plan .work.flat { display: flex; align-items: center; text-align: left; } .plan .work.flat .disc { margin: 0 20px 0 0; } .plan .work.flat div { min-width: 0; }
+.plan .ok, .plan .work div > span.ok, .strip1 .ok { color: var(--ok); font-weight: 600; }
+.todo { flex: 1; min-width: 0; } .todo.by, .strip1 .by { border-left: 1px solid var(--rule); }
+.todo li { display: flex; align-items: center; } .todo li > div { flex: 1; min-width: 0; margin-left: 20px; }
+.todo b { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; font-size: 34px; font-weight: 650; line-height: 1.16; } 
+.todo.two b { -webkit-line-clamp: 2; }
+.todo li > div span { display: block; font-size: 27px; line-height: 1.2; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plan em, .strip1 em { flex: none; margin-left: 14px; padding: 3px 15px; border-radius: 14px; background: #ffd98a; color: #3f2b00; font-size: 26px; font-style: normal; font-weight: 700; }
+.pad .plan .work span { font-size: 28px; } .pad .todo b { font-size: 30px; } .pad .todo li > div span { font-size: 25px; } .pad .plan em, .pad .strip1 em { font-size: 24px; }
+.strip1 { white-space: nowrap; font-size: 29px; } .strip1 > div { display: flex; align-items: center; height: 60px; padding: 0 26px; min-width: 0; } .strip1 .w { flex: none; } .strip1 .t { flex: 1; }
+.strip1 .disc { margin-right: 14px; } .strip1 b { font-weight: 650; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .strip1 div > span:not(.disc) { flex: none; margin-left: 14px; font-size: 26px; color: var(--soft); } .strip1 div > span.ok:not(.disc) { color: var(--ok); }
+.strip1 .t .n { margin-left: auto !important; padding-left: 16px; }
+.pad .strip1 { font-size: 27px; } .pad .strip1 > div { padding: 0 20px; } .pad .strip1 div > span:not(.disc) { font-size: 24px; }
+
 /* the day, and next to it the price of electricity */
 .day .in { display: flex; } .w-hours { flex: 1; min-width: 0; position: relative; } .day .sep { width: 1px; margin: 26px 0; background: var(--rule); }
 .w-hours .name { position: absolute; font-size: 36px; font-weight: 650; line-height: 1; } .w-hours .name small { display: block; font-size: 25px; font-weight: 400; color: var(--soft); margin-top: 7px; }
@@ -173,6 +191,7 @@ body.is-v5 .board .v5-wd { justify-content: space-evenly; }
 /* Ajustes: smaller, so it does not read as part of the time; the finger still gets 52 px */
 .v5-mic.quiet.gear { width: 38px; height: 38px; } .v5-mic.quiet.gear svg { width: 22px; height: 22px; }
 .v5-mic.gear::after { content: ''; position: absolute; left: -7px; right: -7px; top: -7px; bottom: -7px; }
+#v5Panel::after { top: -3px; bottom: -3px; } /* it has a button above and another below */
 
 /* the TV's remote (tizen/): a ring round the place the arrows are on */
 .v5-ring { position: absolute; left: 0; top: 0; z-index: 10; box-sizing: border-box; pointer-events: none; opacity: 0; border: 5px solid #fff; box-shadow: 0 0 0 3px rgba(8, 13, 28, 0.55), inset 0 0 0 2px rgba(8, 13, 28, 0.35);

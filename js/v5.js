@@ -15,6 +15,7 @@ import { understand, whenText, save as saveSaid, undo as undoSaid } from './voic
 import { canEdit, fromForm, changed, deleteEvent, editEvent, problem, dateValue, timeValue } from './eventedit.js';
 import { season, FLIGHT_GAP, fireworksNow, sleighArt, camelsArt, snowHtml, fireworksHtml } from './xmas.js';
 import { board } from './board.js';
+import { panelUrl, planFor } from './hoy.js';
 import { Stage } from './boardlayout.js';
 import { createLights } from './lights.js';
 import { switchKey, houseIcon } from './boarddraw.js';
@@ -105,7 +106,7 @@ export function createV5(ctx) {
       lists: url ? v2?.listData?.() ?? null : null, song: v2?.songNow?.() ?? null,
       warnings: parseWarnings(state.warnings.json, t),
       prices: on5.prices ? priceSeries(state.extras.prices) : null, boat: on5.boat ? state.extras.boat : null, air: on5.air ? state.extras.air : null,
-      lights: house(), xmas: !!xmas(t),
+      lights: house(), plan: planFor(state.hoy, t), xmas: !!xmas(t),
     });
     const w = root.clientWidth, h = root.clientHeight, still = Date.now() - born < 4000; // while the first data comes in, nothing slides about
     const sig = JSON.stringify([m, w, h, still, trip?.map?.length ?? 0]);
@@ -118,12 +119,18 @@ export function createV5(ctx) {
 
   // "Apuntar": a quiet round button at the end of the date's line (the TV has no microphone, and no keyboard to speak of)
   // and over it, next to the time, the gear that opens Ajustes: always there (the TV keeps the button that comes with a touch)
+  const HOUSE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 11 12 3l10 8M4.500 9.500V21h15V9.500"/>${[['8.2', '10.2', '#ffd36a'], ['12.8', '10.2', '#ff8f6b'], ['8.2', '14.8', '#6fa0ff'], ['12.8', '14.8', '#7fd6e8']].map(([x, y, c]) => `<rect x="${x}" y="${y}" width="3" height="3" rx=".6" fill="${c}" stroke="none"/>`).join('')}</svg>`;
   function placeButtons() {
-    const mic = $('v5Mic'), gear = $('v5Gear'), g = stage.g;
+    const mic = $('v5Mic'), gear = $('v5Gear'), house = $('v5Panel'), g = stage.g;
     const left = Math.round((g.PAD + g.LEFT) * g.k - 48), top = Math.round((g.PAD + g.TOP - 20) * g.k - 28); // at the end of the date's line
     gear.hidden = !!TV;
     if (!TV && !gear.firstElementChild) gear.innerHTML = ti('settings');
     gear.style.left = `${left + 10}px`; gear.style.top = `${Math.round(g.PAD * g.k) + 4}px`; // level with the top of the time, its right edge over the microphone's
+    // and between the two, the house of the projects' panel, with its rooms lit
+    house.hidden = !!TV;
+    if (!TV && !house.firstElementChild) house.innerHTML = HOUSE;
+    const from = Math.round(g.PAD * g.k) + 42;
+    house.style.left = `${left + 10}px`; house.style.top = `${Math.round((from + top - 38) / 2)}px`;
     mic.hidden = !!TV || !scriptUrl();
     if (mic.hidden) return;
     if (!mic.firstElementChild) mic.innerHTML = ti('microphone');
@@ -679,6 +686,9 @@ export function createV5(ctx) {
     if (e.target.closest('li[data-id]')) onListTap(e);
   }
 
+  /** The projects' panel takes the wall's place on the same screen; it has a button back, and comes back alone. */
+  const openPanel = (room) => window.wallOpen?.(new URL(panelUrl(room), location.href).href);
+
   /** What a tap opens: [kind, element it grows from, extra] or null. */
   function tapTarget(e) {
     const el = e.target.closest('#v5Stage [data-open]');
@@ -688,6 +698,7 @@ export function createV5(ctx) {
       const list = String(el.dataset.ref ?? '').split(',').map((i) => events[+i]).filter(Boolean);
       return list.length ? ['event', from, { events: list }] : null;
     }
+    if (kind === 'panel') { openPanel(el.dataset.room); return null; }
     if (kind === 'agenda' && !scriptUrl()) return null;
     if (kind === 'music') loadMusicExtra(true);
     return [kind, from];
@@ -726,6 +737,7 @@ export function createV5(ctx) {
     if (holding()) return; // editing or deleting an event: a tap outside does not lose it
     if (e.target.closest('#v5Mic')) { closeDetail(); listen(); return; }
     if (e.target.closest('#v5Gear')) { closeDetail(); ctx.openSettings?.(); return; }
+    if (e.target.closest('#v5Panel')) { closeDetail(); openPanel(); return; }
     if (e.target.closest('.v5-xmas')) { const s = xmas(now()); if (s) fly(s.kind); return; }
     const light = e.target.closest('[data-light]');
     if (light) { lights.tap(light.dataset.light); return; }

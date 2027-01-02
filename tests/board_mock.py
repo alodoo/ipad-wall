@@ -172,8 +172,21 @@ def prices(when):
     return {'included': [{'type': 'PVPC', 'attributes': {'values': vals}}]}
 
 
-def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None, app=None):
-    """page: 'ipad' (app.html) or 'tv' (the built TV page). app: the address of the TV's app, which shows that page in a frame."""
+LIFT = {'label': 'Fuerza A', 'type': 'lift', 'exercises': 7, 'km': None, 'min': None, 'done': False}
+TASKS = [{'title': 'Llamar al taller para pedir la cita', 'project': 'Coche', 'room': 'coche', 'icon': 'llamar', 'color': '#1f77d0', 'date': '2026-12-21'}, {'title': 'Mandar las fotos a Laura', 'project': 'Viaje', 'room': 'viaje', 'icon': 'email', 'color': '#d6568c'},
+         {'title': 'Probar la versión nueva en el móvil y apuntar lo que falle', 'project': 'App', 'icon': 'movil'}]
+
+
+PANEL = '/proyectos/?desde=pared'
+
+
+def plan(when, workout=LIFT, tasks=3):
+    """The answer of the Fitness app's database: today's workout and the tasks written this morning."""
+    return {'day': f'{when:%Y-%m-%d}', 'workout': workout, 'tasks': TASKS[:tasks], 'tasksAt': when.replace(hour=5, minute=40).isoformat()}
+
+
+def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weather=None, song=False, cards=None, errors=None, init='', scale=1, wait=1500, settled=True, winds=None, app=None, hoy=None):
+    """page: 'ipad' (app.html) or 'tv' (the built TV page). app: the address of the TV's app, which shows that page in a frame. hoy: what the database says of today (`plan`)."""
     script = script or Script(when)
     viewport = viewport or ((1920, 1080) if page == 'tv' else (1080, 810))
     ctx = browser.new_context(viewport={'width': viewport[0], 'height': viewport[1]}, device_scale_factor=scale, timezone_id='Europe/Madrid', locale='es-ES', has_touch=page != 'tv')
@@ -182,7 +195,7 @@ def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weat
         p.on('console', lambda m: m.type == 'error' and errors.append(f'{when:%d %H:%M} {page}: {m.text}'))
         p.on('pageerror', lambda e: errors.append(f'{when:%d %H:%M} {page}: {e}'))
     p.clock.install(time=when) if app else p.clock.set_fixed_time(when)
-    conf = {'calendarUrl': CAL_URL, 'night': {'on': False, 'from': '00:30', 'to': '07:30'}, **({'cards': cards} if cards else {})}
+    conf = {'calendarUrl': CAL_URL, 'night': {'on': False, 'from': '00:30', 'to': '07:30'}, **({'cards': cards} if cards else {}), **({'hoyCode': 'ABCDEFGHJK'} if hoy and page != 'tv' else {})}  # the TV has no code: it goes with the calendar
     if not app:  # there the calendar comes from the app
         p.add_init_script(f"localStorage.setItem('ipad-wall:settings', {json.dumps(json.dumps(conf))});{init}")
     mock_routes(p, when)
@@ -190,6 +203,7 @@ def open_wall(browser, base, when, script=None, page='ipad', viewport=None, weat
     p.route('https://api.open-meteo.com/**', lambda r: r.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps((winds or ui.wind_mock(when)) if 'wind_gusts_10m' in r.request.url else fc)))
     p.route('https://apidatos.ree.es/**', lambda r: r.fulfill(status=200, content_type='application/json', headers=CORS, body=json.dumps(prices(when))))
     p.route('https://script.google.com/**', script.handle)
+    p.route('https://fddploeseaizodobaksy.supabase.co/**', lambda r: r.fulfill(status=200, content_type='application/json', headers={**CORS, 'access-control-allow-headers': '*'}, body=json.dumps(True if 'wall_link' in r.request.url else hoy)))
     if song:
         from ui_v2 import spotify_api
         h, art = spotify_api([])
